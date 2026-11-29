@@ -14,6 +14,9 @@ iPhones only allow sound that starts from a tap, so the first tap anywhere unloc
 - Single kana: **Open JTalk** with the **Mei** voice (`mei_normal.htsvoice`, © Nagoya Institute of Technology, CC BY 3.0).
   Neural voices add stray sounds to a lone syllable (tested: あ came out as "wa", か as "ga", し as "ushi"),
   so single kana use Open JTalk, which always says the exact sound.
+  A lone Open JTalk syllable is only 0.15-0.3 s long, too fast to hear (and phones clip the first milliseconds), so `scripts/kana_voice.py` renders it slower
+  (speed 0.55, then tempo 0.8), peak-normalises it, and adds 0.18 s of silence before and 0.25 s after: about 0.9 s per kana. `python scripts/kana_voice.py` redoes every kana clip.
+  In the app, tapping a basic hiragana plays the kana and then its example word (`speakKana`).
 
 ## Checked by a listener
 Every word take is transcribed by Whisper (faster-whisper, medium) and must be heard as exactly that word;

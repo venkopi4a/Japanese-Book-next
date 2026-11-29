@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { toRomaji } from 'wanakana';
 import { useApp } from '../app/state';
 import { speak, speechSupported } from '../app/speech';
+import { speakKana } from '../app/speakKana';
 import { Blossom, Icon } from '../app/icons';
 import { mulberry32, shuffle } from '../domain/distractors';
 import { KANA_BY_ID, kanaOf, type KanaChar, type KanaRow } from '../domain/kanaCourse';
 import { KANA_EXAMPLES } from '../domain/kanaExamples';
-import { Origin, TraceButton, Writing } from './KanaWriting';
+import { Hint, Origin, TraceButton, Writing } from './KanaWriting';
 import { REVIEW_SESSION, kanaQuestion, lessonSteps, planKana, type KanaItem, type KanaQuestion, type LessonStep } from '../domain/kanaPlan';
 
 /** What a kana session is: a lesson (one row) or a review of due kana. */
@@ -49,7 +50,8 @@ export function KanaSession({ mode, onClose, onStart }: { mode: KanaMode; onClos
   useEffect(() => {
     shownAt.current = Date.now(); setPicked(null); setBusy(false);
     if (!step || !auto) return;
-    if (step.kind === 'learn' || (step.kind === 'quiz' && step.skill === 'listening')) speak(step.kana.char, settings.speechRate);
+    if (step.kind === 'learn') speakKana(step.kana.char, settings.speechRate);
+    else if (step.kind === 'quiz' && step.skill === 'listening') speak(step.kana.char, settings.speechRate);
   }, [step?.uid]);
   useEffect(() => { if (!step && !finished) { setFinished(true); void reload(); } }, [step, finished]);
 
@@ -157,14 +159,14 @@ export function KanaSession({ mode, onClose, onStart }: { mode: KanaMode; onClos
           <div class="learn" key={step.uid}>
             <span class="pill">New {k.script}</span>
             <div class="learn-top">
-              <button class={`kana-disc${k.char.length > 1 ? ' two' : ''}`} lang="ja" aria-label={`${k.char}, play the sound`} onClick={() => speak(k.char, settings.speechRate)}>{k.char}<Icon name="speaker" size={16} /></button>
+              <button class={`kana-disc${k.char.length > 1 ? ' two' : ''}`} lang="ja" aria-label={`${k.char}, play the sound`} onClick={() => speakKana(k.char, settings.speechRate)}>{k.char}<Icon name="speaker" size={16} /></button>
               {k.stage !== 'combo' && <div class="learn-write"><Writing k={k} size={132} /></div>}
             </div>
             <div class="roma-big">{k.romaji}</div>
             {k.stage === 'combo' && <Writing k={k} />}
             <TraceButton k={k} />
             <Origin k={k} />
-            {k.hint && <div class="hint-box"><b>Memory hint</b><br />{k.hint}</div>}
+            <Hint k={k} />
             {ex && <button class="example" onClick={() => speak(ex[0], settings.speechRate)}><span class="j" lang="ja">{ex[0]}</span><span class="m">{toRomaji(ex[0])} · {ex[1]}</span><Icon name="speaker" size={18} /></button>}
           </div>
         </div></div>

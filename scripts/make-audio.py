@@ -14,6 +14,8 @@ items.json comes from scripts/audio-list.ts (bundled with rolldown, run with nod
 import hashlib, json, os, re, subprocess, sys, tempfile
 import numpy as np, soundfile as sf
 import pykakasi, pyopenjtalk
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kana_voice import kana_clip
 from faster_whisper import WhisperModel
 from kokoro_onnx import Kokoro
 from misaki import ja
@@ -91,9 +93,8 @@ def main():
         if it['kind'] == 'kana':
             # A lone syllable is where neural voices slip (tests: あ came out as "wa", か as "ga", し as "ushi").
             # Open JTalk's Mei voice says the exact sound every time, and keeps every kana in one consistent voice.
-            x, sr = pyopenjtalk.tts(it['reading'], speed=0.9)
-            audio = trim((x / 32768.0).astype(np.float32), sr)
-            chosen = (audio, sr, 'openjtalk mei', heard(whisper, audio, sr, times=3))
+            audio, sr = kana_clip(it['reading'])  # slowed and padded (scripts/kana_voice.py)
+            chosen = (audio, sr, 'openjtalk mei (slow, padded)', heard(whisper, audio, sr, times=3))
         else:
             sources = [it['text'], it['reading']] if it['text'] != it['reading'] else [it['reading']]
             # a full stop gives short words a clean, finished ending (without it: えき was heard as "eki-e")

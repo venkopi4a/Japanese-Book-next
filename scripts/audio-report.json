@@ -2,625 +2,625 @@
  "あ": {
   "kind": "kana",
   "reading": "あ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "あ、あ、あ。"
  },
  "い": {
   "kind": "kana",
   "reading": "い",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ひっ、ひっ、ひっ。"
  },
  "う": {
   "kind": "kana",
   "reading": "う",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ぷっ ぷっ ぷっ"
  },
  "え": {
   "kind": "kana",
   "reading": "え",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "え? え? え?"
  },
  "お": {
   "kind": "kana",
   "reading": "お",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "お!お!お!"
  },
  "か": {
   "kind": "kana",
   "reading": "か",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "かお、かお、かお。"
  },
  "が": {
   "kind": "kana",
   "reading": "が",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ファッ!ファッ!ファッ!"
  },
  "き": {
   "kind": "kana",
   "reading": "き",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "キッキッキッ"
  },
  "きゃ": {
   "kind": "kana",
   "reading": "きゃ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "キャッ!キャッ!キャッ!"
  },
  "きゅ": {
   "kind": "kana",
   "reading": "きゅ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ギュッギュッギュッ"
  },
  "きょ": {
   "kind": "kana",
   "reading": "きょ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "キョッキョッキョッ"
  },
  "ぎ": {
   "kind": "kana",
   "reading": "ぎ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "キッキッキッ"
  },
  "ぎゃ": {
   "kind": "kana",
   "reading": "ぎゃ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "やっ!やっ!やっ!"
  },
  "ぎゅ": {
   "kind": "kana",
   "reading": "ぎゅ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ギッギッギッ"
  },
  "ぎょ": {
   "kind": "kana",
   "reading": "ぎょ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ちょっちょっちょっ"
  },
  "く": {
   "kind": "kana",
   "reading": "く",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "くっくっくっ"
  },
  "ぐ": {
   "kind": "kana",
   "reading": "ぐ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ふっ ふっ ふっ"
  },
  "け": {
   "kind": "kana",
   "reading": "け",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "けっ、けっ、けっ。"
  },
  "げ": {
   "kind": "kana",
   "reading": "げ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ゲッゲッゲッ"
  },
  "こ": {
   "kind": "kana",
   "reading": "こ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ぽっぽっぽ"
  },
  "ご": {
   "kind": "kana",
   "reading": "ご",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ごっごっごっ"
  },
  "さ": {
   "kind": "kana",
   "reading": "さ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "サッサッサッ"
  },
  "ざ": {
   "kind": "kana",
   "reading": "ざ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ザッザッザッ"
  },
  "し": {
   "kind": "kana",
   "reading": "し",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "し、し、し。"
  },
  "しゃ": {
   "kind": "kana",
   "reading": "しゃ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "さあ、さあ、さあ。"
  },
  "しゅ": {
   "kind": "kana",
   "reading": "しゅ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "すっ、すっ、すっ。"
  },
  "しょ": {
   "kind": "kana",
   "reading": "しょ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "そ、そ、そ。"
  },
  "じ": {
   "kind": "kana",
   "reading": "じ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "チッチッチッ"
  },
  "じゃ": {
   "kind": "kana",
   "reading": "じゃ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "チャッチャッチャッ"
  },
  "じゅ": {
   "kind": "kana",
   "reading": "じゅ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "じゅっじゅっじゅっ"
  },
  "じょ": {
   "kind": "kana",
   "reading": "じょ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ちょっちょっちょっ"
  },
  "す": {
   "kind": "kana",
   "reading": "す",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "スッ、スッ、スッ。"
  },
  "ず": {
   "kind": "kana",
   "reading": "ず",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ずっ!ずっ!ずっ!"
  },
  "せ": {
   "kind": "kana",
   "reading": "せ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "せっせっせっ"
  },
  "ぜ": {
   "kind": "kana",
   "reading": "ぜ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ゼッゼッゼッ"
  },
  "そ": {
   "kind": "kana",
   "reading": "そ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "そ、そ、そ。"
  },
  "ぞ": {
   "kind": "kana",
   "reading": "ぞ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ゾッゾッゾッ"
  },
  "た": {
   "kind": "kana",
   "reading": "た",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "た、た、た。"
  },
  "だ": {
   "kind": "kana",
   "reading": "だ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "だ、だ、だ。"
  },
  "ち": {
   "kind": "kana",
   "reading": "ち",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "チッチッチッ"
  },
  "ちゃ": {
   "kind": "kana",
   "reading": "ちゃ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "チャッチャッチャッ"
  },
  "ちゅ": {
   "kind": "kana",
   "reading": "ちゅ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "チッチッチッ"
  },
  "ちょ": {
   "kind": "kana",
   "reading": "ちょ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "チョッチョッチョッ"
  },
  "ぢ": {
   "kind": "kana",
   "reading": "ぢ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "じっじっじっ"
  },
  "つ": {
   "kind": "kana",
   "reading": "つ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "つっつっつっ"
  },
  "づ": {
   "kind": "kana",
   "reading": "づ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ずっ!ずっ!ずっ!"
  },
  "て": {
   "kind": "kana",
   "reading": "て",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "テッテッテッ"
  },
  "で": {
   "kind": "kana",
   "reading": "で",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "テッテッテッ"
  },
  "と": {
   "kind": "kana",
   "reading": "と",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "と、と、と。"
  },
  "ど": {
   "kind": "kana",
   "reading": "ど",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ドッドッドッ"
  },
  "な": {
   "kind": "kana",
   "reading": "な",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "な、な、な"
  },
  "に": {
   "kind": "kana",
   "reading": "に",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "に、に、に"
  },
  "にゃ": {
   "kind": "kana",
   "reading": "にゃ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ねっ、ねっ、ねっ。"
  },
  "にゅ": {
   "kind": "kana",
   "reading": "にゅ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ユッ、ユッ、ユッ。"
  },
  "にょ": {
   "kind": "kana",
   "reading": "にょ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "よっ!よっ!よっ!"
  },
  "ぬ": {
   "kind": "kana",
   "reading": "ぬ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ネッネッネッ"
  },
  "ね": {
   "kind": "kana",
   "reading": "ね",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ね、ね、ね。"
  },
  "の": {
   "kind": "kana",
   "reading": "の",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ノップ、ノップ、ノップ。"
  },
  "は": {
   "kind": "kana",
   "reading": "は",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ラッラッラッ"
  },
  "ば": {
   "kind": "kana",
   "reading": "ば",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "バン!バン!バン!"
  },
  "ぱ": {
   "kind": "kana",
   "reading": "ぱ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "タン、タン、タン。"
  },
  "ひ": {
   "kind": "kana",
   "reading": "ひ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "チッチッチッ"
  },
  "ひゃ": {
   "kind": "kana",
   "reading": "ひゃ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "チャッチャッチャッ"
  },
  "ひゅ": {
   "kind": "kana",
   "reading": "ひゅ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "きゅっきゅっきゅっ"
  },
  "ひょ": {
   "kind": "kana",
   "reading": "ひょ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ひょ!ひょ!ひょ!"
  },
  "び": {
   "kind": "kana",
   "reading": "び",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ビッ、ビッ、ビッ"
  },
  "びゃ": {
   "kind": "kana",
   "reading": "びゃ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ぱっ、ぱっ、ぱっ。"
  },
  "びゅ": {
   "kind": "kana",
   "reading": "びゅ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ギッギッギッ"
  },
  "ぴ": {
   "kind": "kana",
   "reading": "ぴ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ピッ、ピッ、ピッ。"
  },
  "ふ": {
   "kind": "kana",
   "reading": "ふ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ふっ、ふっ、ふっ。"
  },
  "ぶ": {
   "kind": "kana",
   "reading": "ぶ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "え?え?え?"
  },
  "ぷ": {
   "kind": "kana",
   "reading": "ぷ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ふっ、ふっ、ふっ。"
  },
  "へ": {
   "kind": "kana",
   "reading": "へ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "え?え?え?"
  },
  "べ": {
   "kind": "kana",
   "reading": "べ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ゲッゲッゲッ"
  },
  "ぺ": {
   "kind": "kana",
   "reading": "ぺ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ゲッゲッゲッ"
  },
  "ほ": {
   "kind": "kana",
   "reading": "ほ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ふっふっふっ"
  },
  "ぼ": {
   "kind": "kana",
   "reading": "ぼ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ドッドッドッ"
  },
  "ぽ": {
   "kind": "kana",
   "reading": "ぽ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ふっふっふっ"
  },
  "ま": {
   "kind": "kana",
   "reading": "ま",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "まっ、まっ、まっ。"
  },
  "み": {
   "kind": "kana",
   "reading": "み",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "みっ、みっ、みっ。"
  },
  "みゃ": {
   "kind": "kana",
   "reading": "みゃ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "まっ、まっ、まっ。"
  },
  "みゅ": {
   "kind": "kana",
   "reading": "みゅ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ギュッギュッギュッ"
  },
  "みょ": {
   "kind": "kana",
   "reading": "みょ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ぬ、ぬ、ぬ。"
  },
  "む": {
   "kind": "kana",
   "reading": "む",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ねっ、ねっ、ねっ。"
  },
  "め": {
   "kind": "kana",
   "reading": "め",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "メッメッメッ"
  },
  "も": {
   "kind": "kana",
   "reading": "も",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "も、も、も。"
  },
  "や": {
   "kind": "kana",
   "reading": "や",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "や、や、や。"
  },
  "ゆ": {
   "kind": "kana",
   "reading": "ゆ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ヨッヨッヨッ"
  },
  "よ": {
   "kind": "kana",
   "reading": "よ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "よ、よ、よ。"
  },
  "ら": {
   "kind": "kana",
   "reading": "ら",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ラッラッラッ"
  },
  "り": {
   "kind": "kana",
   "reading": "り",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "リ、リ、リ"
  },
  "りゃ": {
   "kind": "kana",
   "reading": "りゃ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "や、や、や。"
  },
  "りゅ": {
   "kind": "kana",
   "reading": "りゅ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ギュッギュッギュッ"
  },
  "りょ": {
   "kind": "kana",
   "reading": "りょ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "よっ!よっ!よっ!"
  },
  "る": {
   "kind": "kana",
   "reading": "る",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ヘッヘッヘッ"
  },
  "れ": {
   "kind": "kana",
   "reading": "れ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ヴィヴィヴィ"
  },
  "ろ": {
   "kind": "kana",
   "reading": "ろ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "よっ、よっ、よっ"
  },
  "わ": {
   "kind": "kana",
   "reading": "わ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ラッラッラッ"
  },
  "を": {
   "kind": "kana",
   "reading": "を",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "お?お?お?"
  },
  "ん": {
   "kind": "kana",
   "reading": "ん",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": ""
  },
  "びょ": {
   "kind": "kana",
   "reading": "びょ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ドッドッドッ"
  },
  "ぴゃ": {
   "kind": "kana",
   "reading": "ぴゃ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "た、た、た。"
  },
  "ぴゅ": {
   "kind": "kana",
   "reading": "ぴゅ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ギュッギュッギュッ"
  },
  "ぴょ": {
   "kind": "kana",
   "reading": "ぴょ",
-  "voice": "openjtalk mei",
+  "voice": "openjtalk mei (slow, padded)",
   "whisper_heard": "ギョッギョッギョッ"
  },
  "あめ": {

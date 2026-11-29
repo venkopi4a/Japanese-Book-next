@@ -1,4 +1,4 @@
-import { HIRAGANA_INTRO, originFor } from '../domain/kanaOrigins';
+import { HIRAGANA_INTRO, KATAKANA_INTRO, originFor } from '../domain/kanaOrigins';
 import type { KanaChar } from '../domain/kanaCourse';
 import { useState } from 'preact/hooks';
 import { StrokeOrder } from './StrokeOrder';
@@ -7,9 +7,9 @@ import { TraceKana } from './TraceKana';
 /** True when the course has a stroke-order drawing for this kana (single characters only, not combinations). */
 export const hasStrokes = (k: KanaChar) => k.stage !== 'combo';
 
-/** "Why it looks like this": the kanji a hiragana grew out of. Katakana and voiced kana have none yet. */
+/** "Why it looks like this": the kanji a hiragana grew out of. Voiced kana and combinations have none. */
 export function Origin({ k }: { k: KanaChar }) {
-  const o = k.script === 'hiragana' && k.stage === 'basic' ? originFor(k.char) : undefined;
+  const o = k.stage === 'basic' ? originFor(k.char) : undefined;
   if (!o) return null;
   return (
     <div class="origin-box">
@@ -25,7 +25,18 @@ export function Origin({ k }: { k: KanaChar }) {
   );
 }
 
-export { HIRAGANA_INTRO };
+export { HIRAGANA_INTRO, KATAKANA_INTRO };
+
+/** The picture to remember a kana by: a big emoji and a one-line story. Voiced kana and combinations get a rule instead. */
+export function Hint({ k }: { k: KanaChar }) {
+  if (!k.hint) return null;
+  return (
+    <div class="hint-box pic">
+      {k.emoji && <span class="pic-emoji" aria-hidden="true">{k.emoji}</span>}
+      <div><b>{k.emoji ? 'Remember it as' : 'Memory hint'}</b><br />{k.hint}</div>
+    </div>
+  );
+}
 
 /** How to write a kana: the animated stroke order, plus the tip for combinations. */
 export function Writing({ k, size = 150 }: { k: KanaChar; size?: number }) {

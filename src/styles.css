@@ -385,3 +385,6 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .feedback.rich { border-left: 4px solid var(--warn); padding: 14px 16px; }
 .feedback.rich.good { border-left-color: var(--ok); background: var(--ok-bg); }
 .feedback.rich.bad { background: var(--warn-bg); }
+
+.hint-box.pic { display: flex; align-items: center; gap: 14px; }
+.pic-emoji { font-size: 52px; line-height: 1; flex: none; }

@@ -124,6 +124,7 @@ export function unlockAudio() {
 /** Speaks Japanese: the app's natural recording when it has one (and the setting allows), otherwise the phone voice. */
 export function speak(text: string, rate = 0.9, uri = preferred.uri, name = preferred.name) {
   if (!text) return;
+  cancelSequence();
   const url = mode === 'recorded' ? recordingUrl(text) : null;
   const p = getPlayer();
   if (url && p) {
@@ -149,4 +150,31 @@ export function speakWithPhone(text: string, rate = 0.9, uri = preferred.uri, na
   u.lang = v?.lang ?? 'ja-JP';
   if (v) u.voice = v;
   speechSynthesis.speak(u);
+}
+
+let sequenceId = 0;
+const cancelSequence = () => { sequenceId++; if (player) player.onended = null; };
+
+/**
+ * Plays recordings one after the other with a short pause (e.g. a kana, then its example word).
+ * Any new speak() or sequence cancels the rest. Without recordings for every part, only the first part is spoken.
+ */
+export function speakSequence(texts: string[], rate = 0.9, gapMs = 450) {
+  const urls = mode === 'recorded' ? texts.map((t) => recordingUrl(t)) : [];
+  const p = getPlayer();
+  if (!p || urls.length !== texts.length || urls.some((u) => !u)) { speak(texts[0] ?? '', rate); return; }
+  speak(texts[0]!, rate);
+  const id = sequenceId; // speak() just cancelled older sequences; this one owns the current id
+  let i = 1;
+  const next = () => {
+    p.onended = null;
+    if (id !== sequenceId || i >= texts.length) return;
+    const url = urls[i++]!;
+    window.setTimeout(() => {
+      if (id !== sequenceId) return;
+      p.onended = i < texts.length ? next : null;
+      p.src = url; p.playbackRate = rate / 0.9; p.play().catch(() => undefined);
+    }, gapMs);
+  };
+  p.onended = next;
 }
