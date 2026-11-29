@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Blossom } from '../app/icons';
+import { StageBar, StageKey } from './Stages';
 import { wordLessonInfo, wordSummary, wordUnits, type LessonInfo, type WordLesson } from '../domain/wordPath';
 
 export type StartWordLesson = (l: WordLesson) => void;
@@ -37,10 +38,15 @@ export function WordLessonCard({ next, onStart, pull = false }: { next: LessonIn
 export function WordPath({ onStart }: { onStart: StartWordLesson }) {
   const { sum, units, info } = useWordPath();
   const byId = new Map(info.map((x) => [x.lesson.id, x]));
+  const currentUnit = info.find((x) => x.status === 'current')?.lesson.unit ?? null;
   const [open, setOpen] = useState<string | null>(() => info.find((x) => x.status === 'current')?.lesson.unit ?? units[0]?.name ?? null);
   return (
     <div class="wpath">
-      <div class="m" style="margin:4px 0 8px">{sum.learned} of {sum.total} words learned · {sum.mastered} mastered</div>
+      <div class="wp-sum">
+        <div class="jr-top"><b>{sum.learned} of {sum.total} words learned</b><span class="m">{sum.mastered} mastered</span></div>
+        <StageBar learned={sum.learned} mastered={sum.mastered} total={sum.total} />
+        <StageKey />
+      </div>
       {units.map((u) => {
         const ls = u.lessons.map((l) => byId.get(l.id)!);
         const learnedN = u.lessons.reduce((n, l) => n + l.words.filter((w) => ['learned', 'mastered'].includes(sum.levels.get(w.id) ?? '')).length, 0);
@@ -51,7 +57,7 @@ export function WordPath({ onStart }: { onStart: StartWordLesson }) {
           <div class={`unit${isOpen ? ' open' : ''}`} key={u.name}>
             <button class="unit-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : u.name)}>
               <span class="unit-ring" style={`--p:${(learnedN / Math.max(1, all)) * 100}%;--q:${(masteredN / Math.max(1, all)) * 100}%`}><span>{learnedN === all && all ? '✓' : `${learnedN}`}</span></span>
-              <span class="unit-text"><b>{u.name}</b><small>{learnedN} of {all} learned · {u.lessons.length} {u.lessons.length === 1 ? 'lesson' : 'lessons'}</small></span>
+              <span class="unit-text"><b>{u.name}{currentUnit === u.name && <em class="here">You are here</em>}{all > 0 && learnedN === all && <em class="fin">Done</em>}</b><small>{learnedN} of {all} learned · {u.lessons.length} {u.lessons.length === 1 ? 'lesson' : 'lessons'}</small><StageBar learned={learnedN} mastered={masteredN} total={all} /></span>
               <span class="chev" aria-hidden="true">{isOpen ? '−' : '+'}</span>
             </button>
             {isOpen && ls.map((x) => (
@@ -59,6 +65,7 @@ export function WordPath({ onStart }: { onStart: StartWordLesson }) {
                 <span class="node" lang="ja">{x.status === 'done' ? '✓' : x.lesson.words[0]!.text.slice(0, 1)}</span>
                 <span class="stop-text">
                   <b>Lesson {x.lesson.n}</b> <span class="j" lang="ja">{x.lesson.words.map((w) => w.text).join('・')}</span>
+                  <small class="gloss">{x.lesson.words.map((w) => w.meaning).join(' · ')}</small>
                   <small>{x.status === 'done' ? 'Tap to practise' : x.status === 'current' ? (x.done ? `${x.done} of ${x.lesson.words.length} done · continue` : 'Next up') : `${x.lesson.words.length} words · start any time`}</small>
                 </span>
                 {x.status === 'done' && <span class="strength" aria-label={`strength ${x.strength} of 3`}>{[1, 2, 3].map((n) => <span key={n} class={n <= x.strength ? 'on' : ''}><Blossom size={14} /></span>)}</span>}

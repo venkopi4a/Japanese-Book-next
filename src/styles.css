@@ -429,3 +429,29 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .more > summary h2 { margin: 0; }
 .more > summary::after { content: "Show"; color: var(--ind); font-weight: 700; font-size: 14px; }
 .more[open] > summary::after { content: "Hide"; }
+
+/* Lesson complete: a proper reward */
+.done-stage { padding-bottom: 12px; }
+.hero-bloom { display: grid; place-items: center; margin-top: 4px; animation: bloom .9s cubic-bezier(.3, 1.4, .5, 1) both; filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--sk) 55%, transparent)); }
+.done-head { font-size: 36px; line-height: 1.1; margin-top: 6px; animation: rise .5s ease both .25s; }
+.done-card { margin-top: 12px; padding: 14px 16px; text-align: left; animation: rise .5s ease both .4s; }
+.done-card .stat { text-align: center; }
+.word-chips em { font-style: normal; font-size: 22px; line-height: 1.1; margin-bottom: 2px; }
+.level-up { margin-top: 12px; padding: 14px 16px; text-align: left; position: relative; animation: rise .5s ease both .55s; }
+.lu-top { display: flex; align-items: baseline; justify-content: space-between; }
+.lu-top .j { font-size: 22px; }
+.level-up.up { border-color: var(--ac); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ac) 16%, transparent), var(--shadow); animation: rise .5s ease both .55s, pulse 2s ease-in-out 1s infinite; }
+.levelup-tag { position: absolute; top: -12px; right: 14px; background: var(--ac); color: var(--onac); font-weight: 800; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; animation: pop .5s cubic-bezier(.3, 1.6, .6, 1) both .9s; }
+.streak-chip { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 8px 16px; border-radius: 999px; background: var(--sk2); font-weight: 700; font-size: 15px; animation: rise .5s ease both .7s; }
+@media (prefers-reduced-motion: reduce) { .hero-bloom, .done-head, .done-card, .level-up, .streak-chip, .levelup-tag { animation: none !important; } }
+
+/* Words tab */
+.wp-sum { background: var(--sf); border: 1px solid var(--ru); border-radius: 16px; padding: 14px 16px 14px; box-shadow: var(--shadow); }
+.wp-sum .jr-top { margin-bottom: 8px; }
+.unit-text .stagebar { height: 6px; margin-top: 7px; }
+.unit-text b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.unit-text em { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; }
+.unit-text em.here { background: var(--ac); color: var(--onac); }
+.unit-text em.fin { background: var(--ok-bg); color: var(--ok); }
+.stop-text small.gloss { color: var(--mu); font-size: 12px; margin-top: 1px; overflow-wrap: anywhere; }
+.hero-bloom { color: var(--sk); --eye: var(--ac); }

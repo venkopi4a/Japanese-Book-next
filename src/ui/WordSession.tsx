@@ -5,6 +5,7 @@ import { speak } from '../app/speech';
 import { Blossom, Icon } from '../app/icons';
 import { mulberry32, shuffle } from '../domain/distractors';
 import { isDue } from '../domain/scheduler';
+import { LessonComplete, useOverall } from './Celebrate';
 import { wordLessonInfo, wordLessonSteps, wordSummary, wordUnits, type WordLesson, type WordStep } from '../domain/wordPath';
 import type { Word } from '../domain/types';
 
@@ -28,6 +29,7 @@ export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; 
   const total = useRef(queue.length);
   const done = useRef(0);
   const stats = useRef({ learned: 0, answered: 0, firstOk: 0, started: Date.now() });
+  const overallNow = useOverall(); const overallBefore = useRef(overallNow);
   const missed = useRef(new Map<string, Word>());
   const session = useRef('');
   const shownAt = useRef(Date.now());
@@ -91,37 +93,22 @@ export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; 
   if (!step) {
     const s = stats.current;
     const pct = s.answered ? Math.round((s.firstOk / s.answered) * 100) : 100;
-    const stars = pct === 100 ? 3 : pct >= 80 ? 2 : 1;
     const mins = Math.max(1, Math.round((Date.now() - s.started) / 60000));
     const sum = wordSummary(words, states, attempts);
     const info = wordLessonInfo(wordUnits(words), sum.levels);
     const nextLesson = info.find((x) => x.status === 'current' && x.lesson.id !== lesson.id)?.lesson;
     return (
       <Overlay>
-        <div class="petals" aria-hidden="true">{Array.from({ length: 16 }, (_, i) => <i key={i} class="petal" style={`--x:${(i * 37) % 100}%;--s:${9 + (i % 4) * 3}px;--d:${(i % 7) * 0.4}s;--t:${5 + (i % 5)}s`} />)}</div>
-        <div class="topbar" style="justify-content:flex-end;position:relative"><button class="icon-btn ring" aria-label="Close" onClick={close}><Icon name="close" /></button></div>
-        <div class="q"><div class="stage" style="text-align:center">
-          <div class="stars" aria-label={`${stars} of 3 blossoms`}>{[1, 2, 3].map((n) => <span key={n} class={n <= stars ? 'on' : ''} style={`--i:${n}`}><Blossom size={n === 2 ? 64 : 48} /></span>)}</div>
-          <div class="j" style="font-size:30px;margin-top:6px">Lesson complete</div>
-          <div class="m" style="margin-top:2px">{title}</div>
-          <div class="word-chips">{lesson.words.map((w) => <span key={w.id}><b class="j" lang="ja">{w.text}</b><small>{w.meaning}</small></span>)}</div>
-          <div class="m" style="margin-top:8px">{pct === 100 ? 'Every answer right first time.' : pct >= 80 ? 'Great work. Missed words come back soon.' : 'Good effort. Missed words come back tomorrow, that is how they stick.'}</div>
-          <div class="card" style="margin-top:14px"><div class="stat" style="justify-content:space-around;gap:8px">
-            {s.learned > 0 && <div><div class="big">{s.learned}</div><div class="m">new words</div></div>}
-            <div><div class="big">{pct}%</div><div class="m">first try</div></div>
-            <div><div class="big">{mins}</div><div class="m">{mins === 1 ? 'minute' : 'minutes'}</div></div>
-          </div>
-            <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:14px"><span>Words</span><span class="m">{sum.learned} learned · {sum.mastered} mastered of {sum.total}</span></div>
-            <div class="bar duo" style="margin-top:4px"><i class="learned grow" style={`width:${(sum.learned / Math.max(1, sum.total)) * 100}%`} /><i class="mastered" style={`width:${(sum.mastered / Math.max(1, sum.total)) * 100}%`} /></div>
-          </div>
-          {missed.current.size > 0 && <div class="missed-row">{[...missed.current.values()].map((w) => <span key={w.id}><b lang="ja">{w.text}</b> {w.meaning}</span>)}</div>}
-          {nextLesson && <div class="m" style="margin-top:14px">Next: {nextLesson.unit} {nextLesson.n} · {nextLesson.words.length} words</div>}
-        </div></div>
-        <div class="foot" style="display:flex;gap:10px">
-          {nextLesson
-            ? <><button class="btn" style="flex:1;min-height:54px" onClick={close}>Done</button><button class="btn primary" style="flex:2" onClick={() => onStart(nextLesson)}>Next lesson</button></>
-            : <button class="btn primary" onClick={close}>Done</button>}
-        </div>
+        <LessonComplete
+          title="Lesson complete" subtitle={title}
+          chips={lesson.words.map((w) => ({ main: w.text, sub: w.meaning }))} chipsTitle="You learned"
+          pct={pct} learned={s.learned} learnedLabel="words" mins={mins}
+          missed={[...missed.current.values()].map((w) => ({ main: w.text, sub: w.meaning }))}
+          track={{ label: 'Words', learned: sum.learned, mastered: sum.mastered, total: sum.total }}
+          overallBefore={overallBefore.current}
+          next={nextLesson ? { text: `Next: ${nextLesson.unit} ${nextLesson.n} · ${nextLesson.words.length} words`, start: () => onStart(nextLesson) } : undefined}
+          onDone={close} onClose={close}
+        />
       </Overlay>
     );
   }

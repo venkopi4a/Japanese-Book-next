@@ -128,8 +128,8 @@ await step('lesson', async () => {
   ok('the whole lesson is short: 5 cards, 5 quick checks and one matching game', r2 === 'done' && counts.learn === 5 && counts.quiz === 6 && counts.match === 1, JSON.stringify(counts));
   ok('the kana missed before leaving is retried when the lesson continues', counts.wrong >= 1, JSON.stringify(counts));
   const t3 = await txt();
-  ok('the end screen shows blossoms, the row, progress and a Next lesson button', /Lesson complete/.test(t3) && /Hiragana/.test(t3) && /Next lesson/.test(t3) && (await page.$$('.stars > span')).length === 3, t3.split('\n').slice(0, 12).join(' | '));
-  await shot('k07-kana-summary');
+  ok('the end screen shows blossoms, the row, progress and a Next lesson button', /Lesson complete/.test(t3) && /You learned/i.test(t3) && /Level \d/i.test(t3) && /streak/i.test(t3) && /Hiragana/.test(t3) && /Next lesson/.test(t3) && (await page.$$('.stars > span')).length === 3 && (await page.$$('.word-chips span em')).length === 5, t3.split('\n').slice(-40).join(' | '));
+  await sleep(1800); await shot('k07-kana-summary');
   const states = await allOf('skillStates');
   const atts = await allOf('attempts');
   const rec = states.filter((s) => s.wordId.startsWith('kana:') && s.skill === 'recognition');
@@ -199,8 +199,8 @@ await step('word lesson', async () => {
   }
   t = await txt();
   ok('the lesson is short: 4 learn cards, 4 quick checks, a matching game, then the end screen', /Lesson complete/.test(t) && c.learn === 4 && c.quiz === 4 && c.wrong === 0 && c.match === 1, JSON.stringify(c));
-  ok('the end screen shows blossoms, the lesson words, word progress and Next lesson', (await page.$$('.stars > span')).length === 3 && (await page.$$('.word-chips span')).length === 4 && /4 learned/.test(t) && /Next lesson/.test(t), t.split('\n').slice(0, 14).join(' | '));
-  await shot('k09d-word-end');
+  ok('the end screen shows blossoms, the lesson words, word progress and Next lesson', (await page.$$('.stars > span')).length === 3 && (await page.$$('.word-chips span')).length === 4 && /You learned/i.test(t) && /Level \d/i.test(t) && /Words/.test(t) && /Next lesson/.test(t), t.split('\n').slice(0, 14).join(' | '));
+  await sleep(1800); await shot('k09d-word-end');
   await click('Done'); await sleep(400);
   await tab('Words'); t = await txt();
   ok('the Words tab shows units and lessons; lesson 1 is done, lesson 2 is next, nothing locked', /Your units/.test(t) && /Greetings/.test(t) && /Tap to practise/.test(t) && /Next up/.test(t) && /4 of \d+ words learned/.test(t), t.split('\n').slice(0, 16).join(' | '));

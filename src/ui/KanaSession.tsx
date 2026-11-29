@@ -8,6 +8,7 @@ import { mulberry32, shuffle } from '../domain/distractors';
 import { KANA_BY_ID, kanaOf, type KanaChar, type KanaRow } from '../domain/kanaCourse';
 import { KANA_EXAMPLES } from '../domain/kanaExamples';
 import { Hint, Origin, TraceButton, Writing } from './KanaWriting';
+import { LessonComplete, useOverall } from './Celebrate';
 import { REVIEW_SESSION, kanaQuestion, lessonSteps, planKana, type KanaItem, type KanaQuestion, type LessonStep } from '../domain/kanaPlan';
 
 /** What a kana session is: a lesson (one row) or a review of due kana. */
@@ -36,6 +37,7 @@ export function KanaSession({ mode, onClose, onStart }: { mode: KanaMode; onClos
   const total = useRef(queue.length);
   const done = useRef(0);
   const stats = useRef({ learned: 0, answered: 0, firstOk: 0, started: Date.now() });
+  const overallNow = useOverall(); const overallBefore = useRef(overallNow);
   const missed = useRef(new Map<string, KanaChar>());
   const session = useRef('');
   const shownAt = useRef(Date.now());
@@ -111,7 +113,6 @@ export function KanaSession({ mode, onClose, onStart }: { mode: KanaMode; onClos
   if (!step) {
     const s = stats.current;
     const pct = s.answered ? Math.round((s.firstOk / s.answered) * 100) : 100;
-    const stars = pct === 100 ? 3 : pct >= 80 ? 2 : 1;
     const mins = Math.max(1, Math.round((Date.now() - s.started) / 60000));
     const script = mode.kind === 'lesson' ? mode.row.script : KANA_BY_ID.get(mode.items[0]?.kanaId ?? '')?.script ?? 'hiragana';
     const learned = kana.learned[script], all = kana.total[script];
@@ -119,29 +120,16 @@ export function KanaSession({ mode, onClose, onStart }: { mode: KanaMode; onClos
     const nextLesson = plan.lesson && (mode.kind !== 'lesson' || plan.lesson.row.id !== mode.row.id) ? plan.lesson : null;
     return (
       <Overlay>
-        <div class="petals" aria-hidden="true">{Array.from({ length: 16 }, (_, i) => <i key={i} class="petal" style={`--x:${(i * 37) % 100}%;--s:${9 + (i % 4) * 3}px;--d:${(i % 7) * 0.4}s;--t:${5 + (i % 5)}s`} />)}</div>
-        <div class="topbar" style="justify-content:flex-end;position:relative"><button class="icon-btn ring" aria-label="Close" onClick={close}><Icon name="close" /></button></div>
-        <div class="q"><div class="stage" style="text-align:center">
-          <div class="stars" aria-label={`${stars} of 3 blossoms`}>{[1, 2, 3].map((n) => <span key={n} class={n <= stars ? 'on' : ''} style={`--i:${n}`}><Blossom size={n === 2 ? 64 : 48} /></span>)}</div>
-          <div class="j" style="font-size:30px;margin-top:6px">{mode.kind === 'lesson' ? 'Lesson complete' : 'Review complete'}</div>
-          {mode.kind === 'lesson' && <div class="lesson-row j" lang="ja">{mode.row.chars.map((c) => <span key={c.id}>{c.char}</span>)}</div>}
-          <div class="m" style="margin-top:4px">{pct === 100 ? 'Every answer right first time.' : pct >= 80 ? 'Great work. The ones you missed come back soon.' : 'Good effort. Missed kana come back tomorrow, that is how they stick.'}</div>
-          <div class="card" style="margin-top:16px"><div class="stat" style="justify-content:space-around;gap:8px">
-            {s.learned > 0 && <div><div class="big">{s.learned}</div><div class="m">new kana</div></div>}
-            <div><div class="big">{pct}%</div><div class="m">first try</div></div>
-            <div><div class="big">{mins}</div><div class="m">{mins === 1 ? 'minute' : 'minutes'}</div></div>
-          </div>
-            <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:14px"><span>{script === 'hiragana' ? 'Hiragana' : 'Katakana'}</span><span class="m">{learned} / {all}</span></div>
-            <div class="bar" style="margin-top:4px"><i class="grow" style={`width:${(learned / all) * 100}%`} /></div>
-          </div>
-          {missed.current.size > 0 && <div class="missed-row">{[...missed.current.values()].map((k) => <span key={k.id}><b lang="ja">{k.char}</b> {k.romaji}</span>)}</div>}
-          {nextLesson && <div class="m" style="margin-top:14px">Next: lesson {nextLesson.index + 1} · <span lang="ja">{nextLesson.row.label}</span>{plan.goalReached ? ' · today’s goal is done' : ''}</div>}
-        </div></div>
-        <div class="foot" style="display:flex;gap:10px">
-          {nextLesson
-            ? <><button class="btn" style="flex:1;min-height:54px" onClick={close}>Done</button><button class="btn primary" style="flex:2" onClick={() => onStart({ kind: 'lesson', row: nextLesson.row, index: nextLesson.index })}>Next lesson</button></>
-            : <button class="btn primary" onClick={close}>Done</button>}
-        </div>
+        <LessonComplete
+          title={mode.kind === 'lesson' ? 'Lesson complete' : 'Review complete'}
+          chips={mode.kind === 'lesson' ? mode.row.chars.map((c) => ({ main: c.char, sub: c.romaji, emoji: c.emoji })) : []} chipsTitle="You learned"
+          pct={pct} learned={s.learned} learnedLabel="kana" mins={mins}
+          missed={[...missed.current.values()].map((k) => ({ main: k.char, sub: k.romaji }))}
+          track={{ label: script === 'hiragana' ? 'Hiragana' : 'Katakana', learned, mastered: kana.mastered[script], total: all }}
+          overallBefore={overallBefore.current}
+          next={nextLesson ? { text: `Next: lesson ${nextLesson.index + 1} · ${nextLesson.row.label}${plan.goalReached ? ' · today’s goal is done' : ''}`, start: () => onStart({ kind: 'lesson', row: nextLesson.row, index: nextLesson.index }) } : undefined}
+          onDone={close} onClose={close}
+        />
       </Overlay>
     );
   }
