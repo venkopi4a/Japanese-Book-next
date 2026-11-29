@@ -9,6 +9,7 @@ import { bestStreak, confusionPairs, retention, skillAccuracy, streak } from '..
 import { isKanaId } from '../domain/kanaCourse';
 import type { Skill, SkillState } from '../domain/types';
 import type { SessionItem } from './Session';
+import { Journey } from './Stages';
 
 const SKILL_INFO: Record<Skill, [string, string]> = {
   recognition: ['Recognition', 'see Japanese, pick the meaning'],
@@ -17,20 +18,6 @@ const SKILL_INFO: Record<Skill, [string, string]> = {
   listening: ['Listening', 'hear it, pick the meaning'],
   spelling: ['Spelling', 'type it in Japanese'],
 };
-
-function Ring({ mastered, learned, total }: { mastered: number; learned: number; total: number }) {
-  const r = 52, c = 2 * Math.PI * r, t = Math.max(1, total);
-  const a = (mastered / t) * c, b = (learned / t) * c;
-  return (
-    <svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label={`${mastered + learned} of ${total} words learned`}>
-      <circle cx="66" cy="66" r={r} fill="none" stroke="var(--ru)" stroke-width="13" />
-      <circle cx="66" cy="66" r={r} fill="none" stroke="var(--sk)" stroke-width="13" stroke-linecap="round" stroke-dasharray={`${a + b} ${c}`} transform="rotate(-90 66 66)" style={a + b ? '' : 'display:none'} />
-      <circle cx="66" cy="66" r={r} fill="none" stroke="var(--ok)" stroke-width="13" stroke-linecap="round" stroke-dasharray={`${a} ${c}`} transform="rotate(-90 66 66)" style={a ? '' : 'display:none'} />
-      <text x="66" y="64" text-anchor="middle" font-size="30" font-weight="700" fill="var(--ink)" style="font-family:var(--serif)">{mastered + learned}</text>
-      <text x="66" y="84" text-anchor="middle" font-size="13" fill="var(--mu)">of {total} words</text>
-    </svg>
-  );
-}
 
 export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (title: string, items: SessionItem[]) => void; onAdd: () => void; onSettings: () => void; onOpen: (id: string) => void }) {
   const { words, states, attempts, profile, kana } = useApp();
@@ -85,25 +72,11 @@ export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (tit
           </>}
         </div>
       </div>
-      <p class="m" style="margin:8px 2px 0;font-size:13px">Your level counts every word and kana you have learned.</p>
+      <p class="m" style="margin:8px 2px 0;font-size:13px">Your level grows with every word and kana you learn.</p>
 
-      <div class="section"><h2>Words</h2>
-        <div class="ring-row">
-          <Ring mastered={d.mastered} learned={d.learned} total={words.length} />
-          <div class="legend-list">
-            <div><i style="background:var(--ok)" /><b>{d.mastered}</b> mastered<br /><span class="m">you know it well in every skill</span></div>
-            <div><i style="background:var(--sk)" /><b>{d.learned}</b> learned<br /><span class="m">answered right in a quiz</span></div>
-            <div><i style="background:var(--ru)" /><b>{words.length - d.mastered - d.learned}</b> to go{d.started ? ` (${d.started} just taught)` : ''}</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section"><h2>Kana</h2>
-        {([['Hiragana', 'hiragana'], ['Katakana', 'katakana']] as const).map(([n, sc]) => (
-          <div key={n} style="margin-top:10px"><div style="display:flex;justify-content:space-between"><span>{n}</span><span class="m">{kana.learned[sc]} learned · {kana.mastered[sc]} mastered of {kana.total[sc]}</span></div>
-            <div class="bar duo" style="margin-top:4px"><i class="learned" style={`width:${(kana.learned[sc] / kana.total[sc]) * 100}%`} /><i class="mastered" style={`width:${(kana.mastered[sc] / kana.total[sc]) * 100}%`} /></div></div>
-        ))}
-        <p class="m" style="margin:6px 0 0;font-size:12px">Mastered: last 3 answers right, on at least 2 different days.</p>
+      <div class="section"><h2>Where you are</h2>
+        <Journey />
+        {d.started > 0 && <p class="m" style="margin:8px 0 0;font-size:13px">{d.started} {d.started === 1 ? 'word was' : 'words were'} just taught and will count once you answer right.</p>}
       </div>
 
       <div class="section"><h2>Streak</h2>
@@ -121,6 +94,14 @@ export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (tit
         <div class="miles">{d.miles.map((m) => <div key={m.id} class={`mile${m.done ? ' done' : ''}`}><Blossom size={26} /><b>{m.label}</b><span class="m">{m.done ? 'Done' : m.progress}</span></div>)}</div>
       </div>
 
+      <div class="section"><h2>Words to work on</h2>
+        {d.weak.length === 0 ? <div class="m">Nothing is slipping right now.</div> : <>
+          {d.weak.slice(0, 5).map((i) => { const w = words.find((x) => x.id === i.wordId); return w ? <button class="row tap" key={i.wordId + i.skill} onClick={() => onOpen(w.id)}><span><span class="j" lang="ja" style="font-size:21px">{w.text}</span> <span class="m" lang="ja">{w.reading}</span></span><span class="m">{SKILL_INFO[i.skill][0]}</span></button> : null; })}
+          <button class="btn primary" style="width:100%;margin-top:12px" onClick={() => onStart('Weak words', d.weak.slice(0, 15).map((i) => ({ ...i, promote: true })))}>Practise these</button>
+        </>}
+      </div>
+
+      <details class="section more"><summary><h2>More detail</h2></summary>
       <div class="section"><h2>How each skill is going</h2>
         <p class="m" style="margin:0 0 6px;font-size:13px">Right first time, last 2 weeks</p>
         {Object.keys(d.acc).length === 0 ? <div class="m">Shows up after 5 answers in a skill.</div> : (Object.entries(d.acc) as [Skill, number][]).map(([s, v]) => (
@@ -129,19 +110,13 @@ export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (tit
         ))}
       </div>
 
-      <div class="section"><h2>Words to work on</h2>
-        {d.weak.length === 0 ? <div class="m">Nothing is slipping right now.</div> : <>
-          {d.weak.slice(0, 5).map((i) => { const w = words.find((x) => x.id === i.wordId); return w ? <button class="row tap" key={i.wordId + i.skill} onClick={() => onOpen(w.id)}><span><span class="j" lang="ja" style="font-size:21px">{w.text}</span> <span class="m" lang="ja">{w.reading}</span></span><span class="m">{SKILL_INFO[i.skill][0]}</span></button> : null; })}
-          <button class="btn primary" style="width:100%;margin-top:12px" onClick={() => onStart('Weak words', d.weak.slice(0, 15).map((i) => ({ ...i, promote: true })))}>Practise these</button>
-        </>}
-      </div>
-
       {d.ret !== null && <div class="section"><h2>Remembered after a break</h2>
         <div class="big" style="font-size:34px">{Math.round(d.ret * 100)}%</div>
         <div class="m">Of words you had not seen for 4 or more days, this is how many you still got right.</div></div>}
 
       {d.conf.length > 0 && <div class="section"><h2>Kana you mix up</h2>
         {d.conf.map((c) => <div class="row" key={c.expected + c.got}><span class="j" lang="ja" style="font-size:21px">{c.expected} → {c.got}</span><span class="m">{c.count} times in {c.words} words</span></div>)}</div>}
+      </details>
     </div>
   );
 }

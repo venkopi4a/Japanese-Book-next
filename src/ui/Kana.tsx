@@ -106,7 +106,7 @@ function KanaDetail({ k, onClose }: { k: KanaChar; onClose: () => void }) {
 
 /** The course as a path: one stop per lesson, in order. Finished stops show how strong they are and can be practised. */
 function Path({ script, onStart }: { script: Script; onStart: StartKana }) {
-  const { states, toast, kana } = useApp();
+  const { states, kana } = useApp();
   const all = useMemo(() => lessonStatuses(states, kana.levels), [states, kana]);
   return (
     <div class="path">
@@ -114,11 +114,11 @@ function Path({ script, onStart }: { script: Script; onStart: StartKana }) {
         <div key={stage}>
           <div class="eyebrow">{STAGE_NAMES[stage]}</div>
           {all.map((x, index) => ({ ...x, index })).filter((x) => x.row.script === script && x.row.stage === stage).map((x) => (
-            <button key={x.row.id} class={`stop ${x.status}`} onClick={() => (x.status === 'locked' ? toast('Finish the lessons before this one first') : onStart({ kind: 'lesson', row: x.row, index: x.index }))}>
+            <button key={x.row.id} class={`stop ${x.status === 'locked' ? 'locked open-lesson' : x.status}`} onClick={() => onStart({ kind: 'lesson', row: x.row, index: x.index })}>
               <span class="node" lang="ja">{x.status === 'done' ? '✓' : x.row.chars[0]!.char}</span>
               <span class="stop-text">
                 <b>Lesson {x.index + 1}</b> <span class="j" lang="ja">{x.row.label}</span>
-                <small>{x.status === 'done' ? 'Tap to practise' : x.status === 'current' ? (x.done ? `${x.done} of ${x.row.chars.length} done · continue` : 'Next up') : 'Locked'}</small>
+                <small>{x.status === 'done' ? 'Tap to practise' : x.status === 'current' ? (x.done ? `${x.done} of ${x.row.chars.length} done · continue` : 'Next up') : 'Start any time'}</small>
               </span>
               {x.status === 'done' && <span class="strength" aria-label={`strength ${x.strength} of 3`}>{[1, 2, 3].map((n) => <span key={n} class={n <= x.strength ? 'on' : ''}><Blossom size={14} /></span>)}</span>}
             </button>

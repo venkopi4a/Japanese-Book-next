@@ -35,7 +35,7 @@ for(const u of [BASE,BASE+'index.html',BASE+'?from=homescreen']){
   ok(`opens with the server stopped: ${u}`,await p2.evaluate(()=>!!document.querySelector('.tabbar')).catch(()=>false));
   if(u===BASE){
     await p2.waitForSelector('.tabbar');
-    ok('study works offline: a lesson is saved',await (async()=>{await click(p2,'Start lesson');await sleep(300);await click(p2,'Got it');await sleep(1100);
+    ok('study works offline: a lesson is saved',await (async()=>{await click(p2,'','.plan-row.lead');await sleep(300);await click(p2,'Got it');await sleep(1100);
       return p2.evaluate(async()=>{const db=await new Promise(res=>{const r=indexedDB.open('jb:/Japanese-Book-next/:local');r.onsuccess=()=>res(r.result)});const n=await new Promise(res=>{const q=db.transaction('skillStates').objectStore('skillStates').count();q.onsuccess=()=>res(q.result)});return n>=1})})());
   }
   await p2.close()}

@@ -35,7 +35,7 @@ export function App() {
   const add = () => setAddOpen(true);
   return (
     <div class="shell">
-      {tab === 'today' && <Today onStart={start} onLesson={startLesson} onKana={startKana} onKanaTab={() => setTab('kana')} onAdd={add} onSettings={() => setSettings(true)} onTopic={(t) => { setPTopics({ topics: [t], key: Date.now() }); setTab('practice'); }} />}
+      {tab === 'today' && <Today onStart={start} onLesson={startLesson} onKana={startKana} onKanaTab={() => setTab('kana')} onWordsTab={() => setTab('practice')} onAdd={add} onSettings={() => setSettings(true)} onTopic={(t) => { setPTopics({ topics: [t], key: Date.now() }); setTab('practice'); }} />}
       {tab === 'kana' && <Kana onStart={startKana} onSettings={() => setSettings(true)} />}
       {tab === 'notebook' && <Notebook onOpen={(id) => setWord({ id })} onAdd={add} onSettings={() => setSettings(true)} />}
       {tab === 'practice' && <Practice key={pTopics.key} initialTopics={pTopics.topics} onStart={start} onLesson={startLesson} onAdd={add} onSettings={() => setSettings(true)} />}

@@ -45,7 +45,7 @@ const closeSettings = async () => { await click('Done'); await sleep(300); };
 
 let before;
 await step('make some progress', async () => {
-  await click('Start lesson'); await sleep(500);
+  await click('', '.plan-row[data-plan=kl]'); await sleep(500);
   await click('Got it'); await sleep(300); // teaches the first kana
   for (let i = 0; i < 6; i++) {
     const opts = await page.$$('.opt:not([disabled])');

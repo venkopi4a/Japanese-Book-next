@@ -22,7 +22,7 @@ await page.evaluateOnNewDocument(()=>{const B='jb:/Japanese-Book-next/:';if(!loc
 await page.goto('http://localhost:4173'+BASE,{waitUntil:'networkidle0'});
 await page.waitForSelector('.tabbar');await sleep(1500);await page.waitForSelector('.tabbar');await sleep(300);
 let t=await txt();
-ok('first run offers the first word lesson on Today',/Next lesson · Greetings 1 of/.test(t)&&/Start lesson/.test(t),t.split('\n').slice(0,8).join(' | '));
+ok('first run offers the first word lesson on Today',/Word lesson/.test(t)&&/Greetings/.test(t)&&/Today's plan/i.test(t),t.split('\n').slice(0,8).join(' | '));
 ok('no horizontal overflow (Today)',(await overflow())<=0);
 await shot('01-today-light');
 for(const [n,label] of [['02-notebook','Notebook'],['03-practice','Words'],['04-progress','Progress']]){await clickText(label,'.tabbar button');await sleep(250);await shot(n);ok(`no horizontal overflow (${label})`,(await overflow())<=0)}
@@ -66,7 +66,7 @@ t=await txt();ok('session reaches summary',/Session complete/.test(t),`steps=${s
 const dbName='jb:'+BASE+':local';
 const dump=await page.evaluate(async(n)=>{const db=await new Promise((res,rej)=>{const r=indexedDB.open(n);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});const all=(s)=>new Promise(res=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>res(q.result)});return {attempts:await all('attempts'),states:await all('skillStates'),outbox:(await all('outbox')).length,words:(await all('words')).length}},dbName);
 ok('lessons save a skill state per new word, due tomorrow, and write no answers',dump.states.length>=10&&dump.attempts.length===0&&dump.states.every(s=>s.box===0&&s.dueAt>Date.now()),`${dump.attempts.length} attempts, ${dump.states.length} states, outbox ${dump.outbox}, words ${dump.words}`);
-await clickText('Done');await sleep(300);await clickText('Today','.tabbar button');await sleep(250);t=await txt();ok('Today updates after session',/\d+\/\d+ learned/.test(t),t.split('\n').slice(0,6).join(' | '));await shot('11-today-after');
+await clickText('Done');await sleep(300);await clickText('Today','.tabbar button');await sleep(250);t=await txt();ok('Today updates after session',/\d+ of \d+ done|All done/.test(t)&&/\d+ \/ \d+/.test(t),t.split('\n').slice(0,6).join(' | '));await shot('11-today-after');
 // unlock skills by seeding states so typed exercises can be tested
 await page.evaluate(async(n)=>{const db=await new Promise(res=>{const r=indexedDB.open(n);r.onsuccess=()=>res(r.result)});const words=await new Promise(res=>{const q=db.transaction('words').objectStore('words').getAll();q.onsuccess=()=>res(q.result)});const tx=db.transaction('skillStates','readwrite');const st=tx.objectStore('skillStates');const now=Date.now();for(const w of words.filter(w=>['学生','弁護士','ニュース','雑誌'].includes(w.text))){for(const s of ['recognition','recall'])st.put({wordId:w.id,skill:s,box:3,dueAt:now-86400000,correct:3,lapses:0,introducedAt:now-5*86400000,lastAt:now-4*86400000,lastCorrect:true})}await new Promise(r=>tx.oncomplete=r)},dbName);
 await page.reload({waitUntil:'networkidle0'});await page.waitForSelector('.tabbar');
@@ -92,6 +92,6 @@ await clickText('Notebook','.tabbar button');await sleep(200);await shot('17-dar
 // offline
 await page.emulateMediaFeatures([{name:'prefers-color-scheme',value:'light'}]);
 const sw=await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return !!r.active});ok('service worker is active',sw);
-await sleep(500);await page.setOfflineMode(true);await page.reload({waitUntil:'load'});await page.waitForSelector('.tabbar',{timeout:8000}).catch(()=>{});t=await txt();ok('app opens offline from cache',/Today/.test(t)&&/单|単語帳|Next lesson|learned|All done/.test(t));await shot('18-offline');
+await sleep(500);await page.setOfflineMode(true);await page.reload({waitUntil:'load'});await page.waitForSelector('.tabbar',{timeout:8000}).catch(()=>{});t=await txt();ok('app opens offline from cache',/Today/.test(t)&&/单|単語帳|Today's plan|Word lesson|All done/.test(t));await shot('18-offline');
 ok('no console or page errors',errs.length===0,errs.slice(0,4).join(' | '));
 console.log(log.join('\n'));if(log.some(l=>l.startsWith('FAIL')))process.exitCode=1;await b.close();srv.close();

@@ -37,7 +37,7 @@ await step('welcome', async () => {
   await shot('k01-welcome');
   await page.type('input[name=person]', 'Venko'); await click('Start'); await page.waitForSelector('.tabbar'); await sleep(300);
   const t2 = await txt();
-  ok('a brand-new learner sees the first kana lesson first, and words are open too', /Today's kana/i.test(t2) && /あ い う え お/.test(t2) && /Lesson 1 of/.test(t2) && /about \d+ min/.test(t2) && /Start lesson/.test(t2) && /Words/i.test(t2) && /Next lesson · Greetings/.test(t2) && t2.search(/Today's kana/i) < t2.search(/Next lesson · Greetings/), t2.split('\n').slice(0, 12).join(' | '));
+  ok('a brand-new learner sees the first kana lesson first, and words are open too', /Today's plan/i.test(t2) && /あ い う え お/.test(t2) && /Kana lesson 1/.test(t2) && /about \d+ min/.test(t2) && /Word lesson/.test(t2) && /Greetings/.test(t2) && t2.search(/Kana lesson 1/i) < t2.search(/Word lesson/), t2.split('\n').slice(0, 12).join(' | '));
   ok('greeting uses the name', /、Venko/.test(t2));
   ok('no horizontal overflow (Today, kana first)', (await overflow()) <= 0);
   await shot('k02-today-kana');
@@ -51,7 +51,7 @@ await step('practice locked', async () => {
 
 await step('chart', async () => {
   await tab('Kana'); let t = await txt();
-  ok('kana tab shows a lesson path: lesson 1 next, the rest locked', /Lesson 1/.test(t) && /Next up/.test(t) && /Locked/.test(t) && /0 of 104 learned/.test(t));
+  ok('kana tab shows a lesson path: lesson 1 next, the rest locked', /Lesson 1/.test(t) && /Next up/.test(t) && /Start any time/.test(t) && !/Locked/.test(t) && /0 of 104 learned/.test(t));
   await shot('k03-kana-path');
   await click('Chart', '.seg-toggle button'); await sleep(150); t = await txt();
   ok('the chart view shows every stage', /Basic/.test(t) && /With ゛ and ゜/.test(t) && /Combinations/.test(t));
@@ -103,7 +103,8 @@ async function play(stopAfterLearns = Infinity, wrongFirst = false) {
 }
 
 await step('lesson', async () => {
-  await click('Start lesson'); await sleep(350);
+  await tab('Today');
+  await click('', '.plan-row[data-plan=kl]'); await sleep(350);
   const t = await txt();
   ok('a lesson starts with a learn card: character, sound, memory hint and an example word', !!(await page.$('.learn')) && /あ/.test(t) && /apple/.test(t) && /あめ/.test(t) && /rain/.test(t) && /Lesson 1/.test(t));
   await page.click('.example'); await sleep(300);
@@ -118,9 +119,9 @@ await step('lesson', async () => {
   ok('each new kana is checked right after its card', r1 === 'stopped' && counts.learn === 2 && counts.quiz >= 2, JSON.stringify(counts));
   await page.click('button[aria-label="End session"]'); await sleep(400);
   const t2 = await txt();
-  ok('leaving halfway keeps progress: the lesson offers to continue at 2 of 5', /Continue where you left off/.test(t2) && /2 of 5 done/.test(t2) && /Continue lesson/.test(t2), t2.split('\n').slice(0, 14).join(' | '));
+  ok('leaving halfway keeps progress: the lesson offers to continue at 2 of 5', /Continue kana lesson/.test(t2) && /2 of 5 done/.test(t2), t2.split('\n').slice(0, 14).join(' | '));
   await shot('k04b-continue');
-  await click('Continue lesson'); await sleep(350);
+  await click('', '.plan-row[data-plan=kl]'); await sleep(350);
   const firstAfter = await page.$eval('.kana-disc', (e) => e.textContent.trim()).catch(() => '');
   ok('continuing starts at the next unseen kana, not from the beginning', firstAfter === 'う', firstAfter);
   const r2 = await play();
@@ -138,7 +139,9 @@ await step('lesson', async () => {
   ok('Next lesson goes straight to lesson 2 (か row)', /Lesson 2/.test(await txt()) && (await page.$eval('.kana-disc', (e) => e.textContent.trim()).catch(() => '')).startsWith('か'));
   await page.click('button[aria-label="End session"]'); await sleep(400);
   const t4 = await txt();
-  ok('after one lesson the daily goal shows 1 of 3 and the path marks lesson 1 done', /1\/3/.test(t4) && /Tap to practise/.test(t4) && /5 of 104 learned/.test(t4), t4.split('\n').slice(0, 16).join(' | '));
+  ok('after one lesson Today ticks the kana lesson off and the journey shows 5 hiragana', /1 of 2 done/.test(t4) && /Kana lesson done/.test(t4) && /5 \/ 104/.test(t4), t4.split('\n').slice(0, 16).join(' | '));
+  await tab('Kana'); const t5 = await txt();
+  ok('after one lesson the daily goal shows 1 of 3 and the path marks lesson 1 done', /1\/3/.test(t5) && /Tap to practise/.test(t5) && /5 of 104 learned/.test(t5), t5.split('\n').slice(0, 16).join(' | '));
   ok('no horizontal overflow (Kana path)', (await overflow()) <= 0);
   await shot('k07b-path-after');
 });
@@ -154,7 +157,7 @@ await step('unlock', async () => {
   });
   await page.reload({ waitUntil: 'networkidle0' }); await page.waitForSelector('.tabbar'); await sleep(300);
   const t = await txt();
-  ok('with hiragana learned, words come first on Today', t.search(/WORDS/i) < t.search(/TODAY'S KANA/i) && /Next lesson · Greetings 1 of/.test(t) && /104 learned/.test(t), t.split('\n').slice(0, 10).join(' | '));
+  ok('with hiragana learned, words come first on Today', t.search(/Word lesson/) < t.search(/Kana lesson/) && /Greetings/.test(t) && /104 \/ 104/.test(t), t.split('\n').slice(0, 10).join(' | '));
   ok('katakana is offered next, alongside vocabulary', /ア イ ウ エ オ/.test(t));
   await shot('k08-today-unlocked');
 });
@@ -165,7 +168,7 @@ await step('word lesson', async () => {
     const ws = await new Promise((res) => { const q = d.transaction('words').objectStore('words').getAll(); q.onsuccess = () => res(q.result); });
     return Object.fromEntries(ws.map((w) => [w.text, w.meaning]));
   });
-  await click('Start lesson'); await sleep(350);
+  await click('', '.plan-row[data-plan=wl]'); await sleep(350);
   let t = await txt();
   ok('a word lesson starts with a learn card: word, kana, romaji, meaning and a step counter', !!(await page.$('.word-disc')) && /New word · Greetings/i.test(t) && /Greetings 1 · New word/.test(t) && /1 of 9/.test(t) && !!(await page.$('.roma-big')) && !!(await page.$('.word-meaning')), (t.match(/\d+ of \d+/) || [''])[0]);
   await shot('k09-word-lesson');
@@ -225,7 +228,7 @@ await step('reading help', async () => {
 
 await step('progress', async () => {
   await tab('Progress'); const t = await txt();
-  ok('progress shows level, words ring, kana bars, streak calendar and milestones', /level \d/i.test(t) && /of 104 words/.test(t) && /Hiragana/.test(t) && /104 learned · \d+ mastered of 104/.test(t) && /days? in a row/.test(t) && /Milestones/.test(t) && /best ever/.test(t));
+  ok('progress shows level, words ring, kana bars, streak calendar and milestones', /level \d/i.test(t) && /Where you are/.test(t) && /Hiragana/.test(t) && /104 \/ 104/.test(t) && /days? in a row/.test(t) && /Milestones/.test(t) && /best ever/.test(t));
   ok('hiragana milestone is marked done', await page.evaluate(() => [...document.querySelectorAll('.mile.done')].some((m) => /Hiragana/.test(m.textContent))));
   ok('no horizontal overflow (Progress)', (await overflow()) <= 0);
   await shot('k11-progress');
@@ -252,11 +255,11 @@ await step('people', async () => {
   t = await txt(); ok('a second person can be added', /Mila/.test(t) && /Venko/.test(t));
   await shot('k14-picker');
   await page.click('button[aria-label="Study as Mila"]'); await page.waitForSelector('.tabbar'); await sleep(300);
-  t = await txt(); ok('the second person starts fresh with their own progress', /あ い う え お/.test(t) && /0 learned · 0 mastered of 104/.test(t) && /、Mila/.test(t), t.split('\n').slice(0, 8).join(' | '));
+  t = await txt(); ok('the second person starts fresh with their own progress', /あ い う え お/.test(t) && /0 \/ 104/.test(t) && /、Mila/.test(t), t.split('\n').slice(0, 8).join(' | '));
   await page.reload({ waitUntil: 'networkidle0' }); await sleep(300);
   ok('with two people the picker shows on start', /Who’s studying\?/.test(await txt()));
   await page.click('button[aria-label="Study as Venko"]'); await page.waitForSelector('.tabbar'); await sleep(300);
-  t = await txt(); ok('switching back keeps the first person\'s progress', /104 learned/.test(t) && /、Venko/.test(t));
+  t = await txt(); ok('switching back keeps the first person\'s progress', /104 \/ 104/.test(t) && /、Venko/.test(t));
   // iPhone Home Screen: ways in that need neither the phone keyboard nor pop-ups
   await page.click('button[aria-label="Settings"]'); await sleep(300); await click('Switch person'); await sleep(300);
   await click('+ Add a person'); await sleep(150);
