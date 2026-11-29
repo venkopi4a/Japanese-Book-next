@@ -48,7 +48,7 @@ await page.goto(`http://localhost:${PORT}${BASE}`, { waitUntil: 'networkidle0' }
 await page.type('input[name=person]', 'Venko'); await click('Start'); await page.waitForSelector('.tabbar'); await sleep(300);
 
 await step('lesson card', async () => {
-  await click('Start lesson'); await sleep(500);
+  await click('', '.plan-row[data-plan=kl]'); await sleep(500);
   await page.waitForSelector('.stroke-box path.stk', { timeout: 5000 });
   // the animation plays on its own: あ has 3 strokes
   await sleep(3800);

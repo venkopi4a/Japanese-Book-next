@@ -388,3 +388,44 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 
 .hint-box.pic { display: flex; align-items: center; gap: 14px; }
 .pic-emoji { font-size: 52px; line-height: 1; flex: none; }
+
+/* Stage bars: one way to show progress everywhere */
+.stagebar { display: flex; height: 10px; background: var(--ru); border-radius: 6px; overflow: hidden; }
+.stagebar i { display: block; height: 100%; transition: width .4s ease; }
+.stagebar i.m { background: var(--ok); } .stagebar i.l { background: var(--sk); }
+.stagekey { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; font-size: 13px; color: var(--ink); }
+.stagekey span { display: inline-flex; align-items: center; gap: 6px; }
+.stagekey small { color: var(--mu); font-size: 12px; }
+.stagekey i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.stagekey i.m { background: var(--ok); } .stagekey i.l { background: var(--sk); }
+.journey { background: var(--sf); border: 1px solid var(--ru); border-radius: 16px; padding: 6px 16px 16px; margin-top: 10px; box-shadow: var(--shadow); }
+.jr { display: block; width: 100%; background: none; border: 0; padding: 14px 0 4px; text-align: left; color: inherit; }
+.jr + .jr { border-top: 1px solid var(--ru); }
+.jr.tap { cursor: pointer; }
+.jr-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 16px; }
+.jr-n { color: var(--ink); font-size: 18px; }
+
+/* Today's plan */
+.plan { padding: 16px 16px 8px; }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 10px; }
+.plan-title { font-family: var(--serif); font-size: 24px; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+.plan-dots { display: inline-flex; gap: 2px; color: var(--ru); --eye: var(--ru); }
+.plan-dots .on { color: var(--sk); --eye: var(--ac); }
+.plan-row { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--ru); padding: 14px 2px; min-height: 76px; color: inherit; }
+.plan-row.lead { background: color-mix(in srgb, var(--sk2) 55%, transparent); border-radius: 14px; border-top-color: transparent; padding: 14px 10px; margin: 6px -8px; width: calc(100% + 16px); }
+.plan-row.lead + .plan-row { border-top-color: transparent; }
+.plan-mark { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 700; background: var(--sf2); border: 2px solid var(--ru); }
+.plan-row.lead .plan-mark { background: var(--ac); border-color: var(--ac); color: var(--onac); }
+.plan-row.done .plan-mark { background: var(--sk); border-color: var(--sk); color: #fff; }
+.plan-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.plan-text b { font-size: 16px; }
+.plan-text .j { font-size: 20px; line-height: 1.35; overflow-wrap: anywhere; }
+.plan-text small { color: var(--mu); font-size: 13px; }
+.plan-row.done .plan-text b, .plan-row.done .plan-text .j { opacity: .6; }
+.plan-go { flex: none; font-size: 14px; font-weight: 700; color: var(--ind); padding: 8px 12px; border-radius: 12px; }
+.plan-go.on { background: var(--ac); color: var(--onac); padding: 12px 20px; font-size: 16px; box-shadow: 0 8px 18px -10px var(--ac); }
+.more > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary h2 { margin: 0; }
+.more > summary::after { content: "Show"; color: var(--ind); font-weight: 700; font-size: 14px; }
+.more[open] > summary::after { content: "Hide"; }
