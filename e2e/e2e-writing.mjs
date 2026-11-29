@@ -57,7 +57,7 @@ await step('lesson card', async () => {
   ok('the card for あ draws its 3 strokes in order, numbered 1 2 3', strokes === 3 && nums === '123', `${strokes} strokes, numbers ${nums}`);
   const t = await txt();
   ok('the card explains the shape: comes from 安', /Why it looks like this/i.test(t) && /安/.test(t) && /calm/.test(t));
-  ok('the card still shows the sound, memory hint and example', /Memory hint/i.test(t) && /\ba\b/.test(t) && /あめ/.test(t));
+  ok('the card still shows the sound, memory hint and example', /Remember it as/i.test(t) && /apple/i.test(t) && /\ba\b/.test(t) && /あめ/.test(t));
   ok('the card says how many strokes', /3 strokes/.test(t));
   ok('the lesson card offers "Try writing it"', /Try writing it/.test(t));
   ok('no horizontal overflow (lesson card)', (await overflow()) <= 0);
@@ -84,7 +84,7 @@ await step('chart detail', async () => {
   await page.evaluate(() => [...document.querySelectorAll('.kcell[aria-label]')].find((e) => e.getAttribute('aria-label').startsWith('ふ '))?.click()); await sleep(400);
   await page.waitForSelector('.kana-detail .stroke-box path.stk'); await sleep(3500);
   const t = await txt();
-  ok('tapping ふ opens a detail sheet with 4 strokes, origin 不 and the hint', /不/.test(t) && /Memory hint/i.test(t) && /Mount Fuji/.test(t) && (await page.$$eval('.kana-detail .stroke-box path.stk', (e) => e.length)) === 4);
+  ok('tapping ふ opens a detail sheet with 4 strokes, origin 不 and the hint', /不/.test(t) && /Remember it as/i.test(t) && /Mount Fuji/.test(t) && (await page.$$eval('.kana-detail .stroke-box path.stk', (e) => e.length)) === 4);
   await shot('w03-chart-detail');
   await page.evaluate(() => document.querySelector('.kana-detail button[aria-label="Close"]')?.click()); await sleep(250);
   ok('the sheet closes', !(await page.$('.kana-detail')));
@@ -101,7 +101,7 @@ await step('chart detail', async () => {
   await click('Katakana', '.chip'); await sleep(200);
   await page.evaluate(() => [...document.querySelectorAll('.kcell[aria-label]')].find((e) => e.getAttribute('aria-label').startsWith('シ '))?.click()); await sleep(400);
   await page.waitForSelector('.kana-detail .stroke-box path.stk');
-  ok('katakana show strokes too, without a hiragana origin', (await page.$$eval('.kana-detail .stroke-box path.stk', (e) => e.length)) >= 1 && !/Why it looks like this/i.test(await txt()));
+  { const t = await txt(); ok('katakana show strokes, the kanji origin 之 and a picture hook', (await page.$$eval('.kana-detail .stroke-box path.stk', (e) => e.length)) >= 1 && /Why it looks like this/i.test(t) && /之/.test(t) && /Remember it as/i.test(t)); }
   await page.evaluate(() => document.querySelector('.kana-detail button[aria-label="Close"]')?.click()); await sleep(250);
   ok('no horizontal overflow (Kana chart)', (await overflow()) <= 0);
 });

@@ -1,6 +1,6 @@
 /**
  * Why each hiragana looks the way it does: every one is a Chinese character (kanji) written fast and smooth.
- * [kanji, meaning, what happened to it]. Katakana come from pieces of kanji instead; their origins are not covered yet.
+ * [kanji, meaning, what happened to it]. Katakana come from pieces of kanji instead (KATAKANA_ORIGIN below).
  */
 export const HIRAGANA_INTRO =
   'Hiragana was made about 1,100 years ago by writing Chinese characters quickly with a brush. The strokes melted into soft curves, which is why every hiragana is round and flowing. Knowing the kanji behind a kana gives you a reason to remember its shape.';
@@ -54,7 +54,59 @@ export const HIRAGANA_ORIGIN: Record<string, [string, string, string]> = {
   ん: ['无', 'nothing', 'The kanji was shortened into this one stroke with its curl.'],
 };
 
+/** Katakana are pieces of kanji: usually one corner or side, cut out and straightened. */
+export const KATAKANA_INTRO =
+  'Katakana were made about 1,200 years ago by monks who needed a quick way to note how kanji are read. Instead of the whole kanji they kept one piece of it, so katakana are all straight, sharp and angular. Today they are mostly used for foreign words (コーヒー coffee), names and sound effects.';
+export const KATAKANA_ORIGIN: Record<string, [string, string, string]> = {
+  ア: ['阿', 'hill', 'The left side of the kanji (the hill part) was cut out.'],
+  イ: ['伊', 'that', 'The left side of the kanji, the person radical, became イ.'],
+  ウ: ['宇', 'eaves', 'The roof on top of the kanji was kept, with its small top stroke.'],
+  エ: ['江', 'inlet', 'The right side of the kanji, 工, was taken as it is.'],
+  オ: ['於', 'at, in', 'The left part of the kanji was kept.'],
+  カ: ['加', 'add', 'The left half of the kanji, 力 (power), was taken almost as it is.'],
+  キ: ['幾', 'how many', 'The top of the kanji became the two bars and the stem.'],
+  ク: ['久', 'long time', 'The left strokes of the kanji were kept.'],
+  ケ: ['介', 'mediate', 'The top part of the kanji became ケ.'],
+  コ: ['己', 'self', 'The top and the corner of the kanji were kept: two lines in a corner.'],
+  サ: ['散', 'scatter', 'The top left of the kanji became サ.'],
+  シ: ['之', 'this', 'The kanji was reduced to three small strokes.'],
+  ス: ['須', 'necessary', 'A corner of the right-hand part of the kanji was kept.'],
+  セ: ['世', 'world', 'The kanji lost its lower part and kept this shape.'],
+  ソ: ['曽', 'once', 'The two dots on top of the kanji became ソ.'],
+  タ: ['多', 'many', 'The top part of the kanji (the first half of the double evening 夕夕) became タ.'],
+  チ: ['千', 'thousand', 'The kanji 千 itself, written a little more simply.'],
+  ツ: ['川', 'river', 'The three strokes of the kanji 川 were shortened and tilted.'],
+  テ: ['天', 'heaven', 'The top of the kanji became the two bars; the lower part was left out.'],
+  ト: ['止', 'stop', 'The left part of the kanji (the vertical and the short bar) was kept.'],
+  ナ: ['奈', 'Nara', 'The top of the kanji (大 without its legs) was kept.'],
+  ニ: ['二', 'two', 'The kanji 二 itself.'],
+  ヌ: ['奴', 'fellow', 'The right side of the kanji, 又, was taken as it is.'],
+  ネ: ['祢', 'shrine', 'The left side of the kanji (the altar radical) became ネ.'],
+  ノ: ['乃', 'then', 'The first sweeping stroke of the kanji was kept.'],
+  ハ: ['八', 'eight', 'The kanji 八 itself.'],
+  ヒ: ['比', 'compare', 'The right half of the kanji became ヒ.'],
+  フ: ['不', 'not', 'The top of the kanji, one bent stroke.'],
+  ヘ: ['部', 'part', 'The right side of the kanji, the same hill as へ.'],
+  ホ: ['保', 'protect', 'The lower right part of the kanji became ホ.'],
+  マ: ['万', 'ten thousand', 'The top of the kanji was kept.'],
+  ミ: ['三', 'three', 'The kanji 三 with its three bars tilted.'],
+  ム: ['牟', 'moo', 'The top part of the kanji became ム.'],
+  メ: ['女', 'woman', 'The lower part of the kanji, where its strokes cross, became メ.'],
+  モ: ['毛', 'hair', 'The kanji lost its tail and kept the bars and hook.'],
+  ヤ: ['也', 'also', 'The kanji was shortened into this shape.'],
+  ユ: ['由', 'reason', 'The bottom of the kanji became ユ.'],
+  ヨ: ['與', 'give', 'The inner part of the old kanji became ヨ.'],
+  ラ: ['良', 'good', 'The top of the kanji became ラ.'],
+  リ: ['利', 'profit', 'The right side of the kanji, the knife radical, became リ.'],
+  ル: ['流', 'flow', 'The bottom right of the kanji became ル.'],
+  レ: ['礼', 'courtesy', 'The right side of the kanji became レ.'],
+  ロ: ['呂', 'spine', 'One of the two boxes of the kanji became ロ.'],
+  ワ: ['和', 'harmony', 'The upper part of the kanji became ワ.'],
+  ヲ: ['乎', 'question mark', 'The upper part of the kanji became ヲ.'],
+  ン: ['尓', 'you', 'Usually explained as a small part of this kanji (some books say 无).'],
+};
+
 /** Voiced and half-voiced kana are their base kana plus two dots or a small circle. */
 export function originFor(char: string): [string, string, string] | undefined {
-  return HIRAGANA_ORIGIN[char];
+  return HIRAGANA_ORIGIN[char] ?? KATAKANA_ORIGIN[char];
 }

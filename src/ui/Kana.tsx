@@ -2,9 +2,10 @@ import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Blossom, Icon } from '../app/icons';
 import { speak } from '../app/speech';
+import { speakKana } from '../app/speakKana';
 import { toRomaji } from 'wanakana';
 import { KANA_EXAMPLES } from '../domain/kanaExamples';
-import { HIRAGANA_INTRO, Origin, TraceButton, Writing } from './KanaWriting';
+import { HIRAGANA_INTRO, Hint, KATAKANA_INTRO, Origin, TraceButton, Writing } from './KanaWriting';
 import { KANA_ROWS, STAGE_NAMES, isKanaId, kanaOf, type KanaChar, type KanaRow, type KanaStage, type Script } from '../domain/kanaCourse';
 import { REVIEW_SESSION, lessonStatuses, planKana, type KanaLevel, type KanaPlan } from '../domain/kanaPlan';
 import type { SkillState } from '../domain/types';
@@ -87,7 +88,7 @@ function KanaDetail({ k, onClose }: { k: KanaChar; onClose: () => void }) {
     <div class="sheet-bg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div class="sheet kana-detail" role="dialog" aria-modal="true" aria-label={`${k.char} ${k.romaji}`}>
         <div style="display:flex;align-items:center;gap:12px">
-          <button class={`kana-disc small${k.char.length > 1 ? ' two' : ''}`} lang="ja" aria-label={`${k.char}, play the sound`} onClick={() => speak(k.char, settings.speechRate)}>{k.char}</button>
+          <button class={`kana-disc small${k.char.length > 1 ? ' two' : ''}`} lang="ja" aria-label={`${k.char}, play the sound`} onClick={() => speakKana(k.char, settings.speechRate)}>{k.char}</button>
           <div style="flex:1"><div class="roma-big">{k.romaji}</div><div class="m">{k.script}{k.stage === 'voiced' ? ' · with ゛ or ゜' : k.stage === 'combo' ? ' · combination' : ''}</div></div>
           <button class="icon-btn ring" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
         </div>
@@ -95,7 +96,7 @@ function KanaDetail({ k, onClose }: { k: KanaChar; onClose: () => void }) {
           <Writing k={k} size={190} />
           <TraceButton k={k} />
           <Origin k={k} />
-          {k.hint && <div class="hint-box"><b>Memory hint</b><br />{k.hint}</div>}
+          <Hint k={k} />
           {ex && <button class="example" onClick={() => speak(ex[0], settings.speechRate)}><span class="j" lang="ja">{ex[0]}</span><span class="m">{toRomaji(ex[0])} · {ex[1]}</span><Icon name="speaker" size={18} /></button>}
         </div>
       </div>
@@ -156,7 +157,7 @@ export function Kana({ onStart, onSettings }: { onStart: StartKana; onSettings: 
       {view === 'path' ? <Path script={script} onStart={onStart} /> : <>
         <div class="legend m"><span><i class="kcell new" />not yet</span><span><i class="kcell miss" />not right yet</span><span><i class="kcell ok" />learned</span><span><i class="kcell strong" />mastered</span></div>
         <div class="m" style="margin-top:4px">Tap any kana to see how to write it, why it looks that way, and to hear it.</div>
-        {script === 'hiragana' && <details class="why"><summary>Where hiragana comes from</summary><p>{HIRAGANA_INTRO}</p></details>}
+        <details class="why"><summary>Where {script} comes from</summary><p>{script === 'hiragana' ? HIRAGANA_INTRO : KATAKANA_INTRO}</p></details>
         {(['basic', 'voiced', 'combo'] as KanaStage[]).map((stage) => (
           <div class="section" key={stage}><h2>{STAGE_NAMES[stage]}</h2>
             <Grid rows={KANA_ROWS.filter((r) => r.script === script && r.stage === stage)} stage={stage} levels={kana.levels} onPick={setOpen} />
