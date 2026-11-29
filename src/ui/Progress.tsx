@@ -16,7 +16,9 @@ const SKILL_INFO: Record<Skill, [string, string]> = {
   recall: ['Recall', 'see English, pick the Japanese'],
   reading: ['Reading', 'see kanji, give the reading'],
   listening: ['Listening', 'hear it, pick the meaning'],
+  sound: ['Sound to word', 'hear it, pick the Japanese'],
   spelling: ['Spelling', 'type it in Japanese'],
+  dictation: ['Dictation', 'hear it, type the Japanese'],
 };
 
 export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (title: string, items: SessionItem[]) => void; onAdd: () => void; onSettings: () => void; onOpen: (id: string) => void }) {

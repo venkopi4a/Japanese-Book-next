@@ -9,7 +9,7 @@ import { SKILLS, type Skill, type Word, type WordKind } from '../domain/types';
 import { PhotoViewer, useBlobUrl } from './PhotoViewer';
 
 const KINDS: WordKind[] = ['word', 'noun', 'verb', 'adjective', 'expression', 'particle', 'grammar', 'kanji'];
-const SKILL_NAMES: Record<Skill, string> = { recognition: 'Recognition', recall: 'Recall', reading: 'Reading', listening: 'Listening', spelling: 'Spelling' };
+const SKILL_NAMES: Record<Skill, string> = { recognition: 'Recognition', recall: 'Recall', reading: 'Reading', listening: 'Listening', sound: 'Sound to word', spelling: 'Spelling', dictation: 'Dictation' };
 
 function when(due: number, now: number) {
   const d = Math.round((startOfDay(due) - startOfDay(now)) / DAY);

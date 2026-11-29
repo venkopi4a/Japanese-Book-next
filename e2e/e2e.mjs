@@ -48,7 +48,7 @@ while(steps<200){t=await txt();if(/Session complete/.test(t))break;
  if(await clickText('Show answer')){await sleep(250);}
  else if(await clickText('Got it')){await sleep(300);}
  else{const opts=await page.$$('.opt:not([disabled])');
-  if(opts.length){if(!qShot){await shot('08-question');qShot=true}
+  if(opts.length){if(!qShot){await shot('08-question');qShot=true;ok('a question with Japanese on screen has a Listen button',!!(await page.$('.qcard .say'))||!(await page.$('.qcard .ja')))}
    const key=await page.evaluate(()=>(document.querySelector('.prompt')?.innerText||'')+'|'+[...document.querySelectorAll('.opt')].map(o=>o.innerText).sort().join('/'));
    const texts=await Promise.all(opts.map(o=>o.evaluate(e=>e.innerText)));
    const prompt=await page.evaluate(()=>document.querySelector('.prompt')?.innerText||'');
@@ -71,7 +71,7 @@ await clickText('Done');await sleep(300);await clickText('Today','.tabbar button
 await page.evaluate(async(n)=>{const db=await new Promise(res=>{const r=indexedDB.open(n);r.onsuccess=()=>res(r.result)});const words=await new Promise(res=>{const q=db.transaction('words').objectStore('words').getAll();q.onsuccess=()=>res(q.result)});const tx=db.transaction('skillStates','readwrite');const st=tx.objectStore('skillStates');const now=Date.now();for(const w of words.filter(w=>['学生','弁護士','ニュース','雑誌'].includes(w.text))){for(const s of ['recognition','recall'])st.put({wordId:w.id,skill:s,box:3,dueAt:now-86400000,correct:3,lapses:0,introducedAt:now-5*86400000,lastAt:now-4*86400000,lastCorrect:true})}await new Promise(r=>tx.oncomplete=r)},dbName);
 await page.reload({waitUntil:'networkidle0'});await page.waitForSelector('.tabbar');
 await clickText('Words','.tabbar button');await sleep(200);await clickText('Practise','.seg-toggle button');await sleep(150);
-await clickText('Spelling','.row');await sleep(300);await shot('12-spelling');t=await txt();ok('spelling asks for typed Japanese, romaji not accepted',/Type it in Japanese/.test(t)&&/Romaji is not accepted/.test(t));
+t=await txt();ok('Practise lists the hearing skills: sound to word and dictation',/Sound to word/.test(t)&&/Dictation/.test(t));await clickText('Recognition','.row');await sleep(400);ok('a recognition question has a Listen button next to the Japanese',!!(await page.$('.qcard .say'))&&!!(await page.$('.qcard .ja')));await shot('08b-recognition-listen');await page.click('button[aria-label="End session"]');await sleep(400);await clickText('Practise','.seg-toggle button');await sleep(150);await clickText('Spelling','.row');await sleep(300);await shot('12-spelling');t=await txt();ok('spelling asks for typed Japanese, romaji not accepted',/Type it in Japanese/.test(t)&&/Romaji is not accepted/.test(t));
 const prompt=await page.evaluate(()=>document.querySelector('.prompt .en')?.textContent);
 const target={student:'がくせい',lawyer:'べんごし',news:'ニュース',magazine:'ざっし'}[prompt];
 await page.type('input.input',target==='がくせい'?'かくせい':target==='ニュース'?'にゅーす':'x');await clickText('Check');await sleep(300);await shot('13-spelling-feedback');t=await txt();
