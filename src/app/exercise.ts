@@ -101,6 +101,19 @@ export function buildExercise(word: Word, skill: Skill, words: Word[], settings:
       const options = choices(word.meaning, uniqueOthers(words, word, (w) => w.meaning, word.meaning, k.met, rng));
       return { ...base, help: '', type: 'listening-mc', prompt: '', promptKind: 'audio', hint: 'Listen, then choose the meaning', options, answer: word.meaning };
     }
+    case 'sound': {
+      // hear the word, pick how it is written. Wrong options sound alike where possible, so the ear has to do the work.
+      const pool = uniqueOthers(words, word, (w) => w.reading, word.reading, k.met, rng);
+      const sounds = pickDistractors(word.reading, pool, 3, rng);
+      const textFor = (r: string) => words.find((w) => !w.deletedAt && w.id !== word.id && w.reading === r && w.text !== word.text)?.text;
+      const wrong = [...new Set(sounds.map(textFor).filter((t): t is string => !!t))];
+      for (const t of uniqueOthers(words, word, (w) => w.text, word.text, k.met, rng)) if (wrong.length < 3 && !wrong.includes(t)) wrong.push(t);
+      const options = shuffle([word.text, ...wrong.slice(0, 3)], rng);
+      if (options.length < 2) return { ...base, help: '', type: 'flashcard', prompt: '', promptKind: 'audio', hint: 'Do you know what you hear?', answer: word.meaning };
+      return { ...base, help: '', type: 'sound-mc', prompt: '', promptKind: 'audio', hint: 'Listen, then choose the Japanese', options, optionsJa: true, answer: word.text };
+    }
+    case 'dictation':
+      return { ...base, help: '', type: 'dictation-type', prompt: '', promptKind: 'audio', hint: 'Listen, then type it in Japanese', typed: 'spelling', answer: word.text };
     default:
       return { ...base, help: '', type: 'spelling-type', prompt: word.meaning, promptKind: 'en', hint: 'Type it in Japanese', typed: 'spelling', answer: word.text };
   }

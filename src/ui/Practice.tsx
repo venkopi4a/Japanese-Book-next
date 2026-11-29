@@ -15,7 +15,9 @@ const SKILLS: [Skill, string, string][] = [
   ['recall', 'Recall', 'See the meaning, choose the Japanese'],
   ['reading', 'Reading', 'See the word, give its reading'],
   ['listening', 'Listening', 'Hear it, choose the meaning'],
+  ['sound', 'Sound to word', 'Hear it, choose the Japanese'],
   ['spelling', 'Spelling', 'Type the Japanese yourself'],
+  ['dictation', 'Dictation', 'Hear it, type the Japanese'],
 ];
 const wrap = (items: { wordId: string; skill: Skill; kind: 'new' | 'review'; reason: string }[]): SessionItem[] => items.map((i) => ({ ...i, promote: true }));
 

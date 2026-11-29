@@ -9,7 +9,7 @@ import { gradeTyped } from '../domain/grade';
 import { checkRomaji, previewKana } from '../domain/romaji';
 import type { PlanItem } from '../domain/session';
 import { streak } from '../domain/stats';
-import type { MistakeDetail, Skill } from '../domain/types';
+import { isAudioSkill, type MistakeDetail, type Skill } from '../domain/types';
 import { ART } from './Today';
 
 export interface SessionItem extends PlanItem { promote: boolean }
@@ -25,7 +25,7 @@ function initialQueue(items: SessionItem[]): Q[] {
 
 export function Session({ title, items, onClose, onAgain }: { title: string; items: SessionItem[]; onClose: () => void; onAgain: (items: SessionItem[]) => void }) {
   const { repo, words, states, attempts, settings, reload, katakanaDone } = useApp();
-  const usable = useMemo(() => items.filter((i) => i.skill !== 'listening' || speechSupported()), [items]);
+  const usable = useMemo(() => items.filter((i) => !isAudioSkill(i.skill) || speechSupported()), [items]);
   const [queue, setQueue] = useState<Q[]>(() => initialQueue(usable));
   const [fb, setFb] = useState<Feedback | null>(null);
   const [typed, setTyped] = useState('');
@@ -54,7 +54,7 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
   useEffect(() => {
     shownAt.current = Date.now();
     setTyped(''); setFb(null); setBusy(false);
-    if (q && word && settings.autoPlay && (ex?.type === 'listening-mc' || q.flash)) speak(word.reading || word.text, settings.speechRate);
+    if (q && word && settings.autoPlay && (q.flash || (ex && ex.promptKind !== 'en'))) speak(word.reading || word.text, settings.speechRate);
     if (ex?.typed) setTimeout(() => inputRef.current?.focus(), 60);
   }, [q?.uid]);
 
@@ -182,7 +182,10 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
           {q.second && <span class="tag">One more try</span>}
           {ex.promptKind === 'audio'
             ? <button class="btn" style="min-height:96px;min-width:96px;border-radius:50%" aria-label="Play audio" onClick={() => speak(word.reading || word.text, settings.speechRate)}><Icon name="speaker" size={36} /></button>
-            : <div class={ex.promptKind === 'ja' ? 'ja' : 'en'} lang={ex.promptKind === 'ja' ? 'ja' : undefined}>{ex.prompt}</div>}
+            : <>
+              {ex.promptKind === 'ja' && <button class="say" aria-label="Hear the word" onClick={() => speak(word.reading || word.text, settings.speechRate)}><Icon name="speaker" size={18} /></button>}
+              <div class={ex.promptKind === 'ja' ? 'ja' : 'en'} lang={ex.promptKind === 'ja' ? 'ja' : undefined}>{ex.prompt}</div>
+            </>}
           {ex.help && <div class="reading help" lang="ja">{ex.help}</div>}
           <div class="hint">{ex.hint}</div>
         </div>
