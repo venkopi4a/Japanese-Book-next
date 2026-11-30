@@ -1,3 +1,4 @@
+import { WordFormStrip } from './WordForm';
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
@@ -76,6 +77,7 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
         <WordLessonCard next={path.next} onStart={onLesson} />
         <div class="section" style="margin-top:18px"><h2>Your units</h2><WordPath onStart={onLesson} /></div>
       </> : <>
+      <WordFormStrip onStart={onStart} />
       <div class="eyebrow" style="margin-top:6px">Topic</div>
       <div class="chips" role="group" aria-label="Topics">
         <button class="chip" aria-pressed={topics.length === 0} onClick={() => setTopics([])}>All topics</button>

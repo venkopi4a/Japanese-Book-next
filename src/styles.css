@@ -480,3 +480,6 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .lately { font-size: 13px; color: var(--mu); margin-top: 4px; }
 
 .backup-nudge { margin-top: 14px; border-color: var(--mid); background: var(--mid-bg); }
+
+.fdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--ru); margin-right: 4px; vertical-align: middle; flex: none; }
+.fdot.t-red { background: var(--bad); } .fdot.t-yellow { background: var(--mid); } .fdot.t-green { background: var(--ok); }

@@ -299,8 +299,11 @@ await step('traffic light', async () => {
     for (const name of names) {
       const db = await new Promise((res) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); });
       if (!db.objectStoreNames.contains('attempts')) continue;
+      const wordIds = await new Promise((res) => { const q = db.transaction('words').objectStore('words').getAll(); q.onsuccess = () => res(q.result.slice(0, 4).map((x) => x.id)); });
       const tx = db.transaction('attempts', 'readwrite'); const st = tx.objectStore('attempts'); const t0 = Date.now() - 5 * 86400e3; let i = 0;
       const add = (ch, pattern) => { for (const c of pattern) st.put({ id: `seed${ch}${i++}`, wordId: `kana:h:${ch}`, sessionId: 'seed', ts: t0 + i * 60e3, exercise: 'kana-sound-mc', skill: 'recognition', shown: ch, expected: ch, submitted: ch, correct: c === 'y', firstTry: true, boxBefore: 0, responseMs: null, mistakes: [] }); };
+      const addW = (wid, pattern) => { for (const c of pattern) st.put({ id: `seedw${wid}${i++}`, wordId: wid, sessionId: 'seed', ts: t0 + i * 60e3, exercise: 'meaning-mc', skill: 'recognition', shown: '', expected: '', submitted: '', correct: c === 'y', firstTry: true, boxBefore: 0, responseMs: null, mistakes: [] }); };
+      if (wordIds.length === 4) { addW(wordIds[0], 'nn'); addW(wordIds[1], 'yyy'); addW(wordIds[2], 'y'); addW(wordIds[3], 'nyn'); }
       add('あ', 'nn'); add('か', 'ynn'); add('さ', 'yn'); add('い', 'yyy'); add('き', 'yyyy'); add('う', 'y'); add('こ', 'nyyyn');
       await new Promise((r) => (tx.oncomplete = r));
     }
@@ -325,6 +328,18 @@ await step('traffic light', async () => {
   ok('"Later" hides the reminder', !/Save your progress to a file/.test(await txt()));
   await page.click('button[aria-label="Settings"]'); await sleep(300);
   ok('Settings tells whether the browser keeps the data', /Storage:/.test(await txt()));
+  await click('Done'); await sleep(400);
+  await tab('Notebook'); await sleep(300);
+  const dots = async (t) => page.$$eval(`.row .fdot.t-${t}`, (e) => e.length);
+  ok('Notebook rows show red / yellow / green dots', (await dots('red')) === 2 && (await dots('yellow')) === 1 && (await dots('green')) === 1, `${await dots('red')}/${await dots('yellow')}/${await dots('green')}`);
+  await click('Needs work', '.chip'); await sleep(250);
+  ok('the Needs work filter lists only the red words', (await page.$$eval('.row.tap', (e) => e.length)) === 2);
+  await shot('k20-notebook-dots');
+  await tab('Words'); await sleep(250); await click('Practise', '.seg-toggle button'); await sleep(250);
+  ok('Words > Practise shows the counts and a weak-words button', /2 need work/i.test(await txt()) && !!(await page.$('button[name=practise-weak-words]')));
+  await shot('k21-words-traffic-light');
+  await page.click('button[name=practise-weak-words]'); await sleep(500);
+  ok('the weak-words practice starts', !!(await page.$('.qcard, .opts')));
 });
 
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
