@@ -45,8 +45,31 @@ const answered = (s: SkillState | undefined) => !!s && s.lastAt !== null;
 export type KanaLevel = 'new' | 'learning' | 'learned' | 'mastered';
 export const MASTERY_STREAK = 3;
 
+/**
+ * How a kana is going lately, for the red/yellow/green chart. Looks only at the last 6 first-try answers
+ * (any kana skill), so it moves quickly when you improve or slip. Separate from the level, which never goes backwards.
+ * - none: no answers yet
+ * - red: the last two were both wrong, or the latest was wrong and under 60% of the recent answers were right (needs 2+ answers)
+ * - green: 3+ answers and right in at least 80%
+ * - yellow: everything else (still building, or mixed)
+ */
+export type KanaTone = 'none' | 'red' | 'yellow' | 'green';
+export interface KanaForm { tone: KanaTone; right: number; n: number }
+export const FORM_WINDOW = 6;
+
+export function kanaForm(attempts: Attempt[]): KanaForm {
+  const recent = attempts.filter((a) => a.firstTry).sort((x, y) => x.ts - y.ts).slice(-FORM_WINDOW);
+  const n = recent.length, right = recent.filter((a) => a.correct).length;
+  if (n === 0) return { tone: 'none', right, n };
+  const lastTwoWrong = n >= 2 && !recent[n - 1]!.correct && !recent[n - 2]!.correct;
+  if (lastTwoWrong || (n >= 2 && !recent[n - 1]!.correct && right / n < 0.6)) return { tone: 'red', right, n };
+  if (n >= 3 && right / n >= 0.8) return { tone: 'green', right, n };
+  return { tone: 'yellow', right, n };
+}
+
 export interface KanaSummary {
   levels: Map<string, KanaLevel>;
+  form: Map<string, KanaForm>;
   learned: Record<Script, number>;   // learned or mastered
   mastered: Record<Script, number>;
   total: Record<Script, number>;
@@ -57,6 +80,7 @@ export function kanaSummary(states: SkillState[], attempts: Attempt[]): KanaSumm
   for (const a of attempts) if (isKanaId(a.wordId)) (byKana.get(a.wordId) ?? byKana.set(a.wordId, []).get(a.wordId)!).push(a);
   const rec = recState(states);
   const levels = new Map<string, KanaLevel>();
+  const form = new Map<string, KanaForm>();
   const learned = { hiragana: 0, katakana: 0 }, mastered = { hiragana: 0, katakana: 0 }, total = { hiragana: 0, katakana: 0 };
   for (const k of KANA) {
     total[k.script]++;
@@ -68,10 +92,11 @@ export function kanaSummary(states: SkillState[], attempts: Attempt[]): KanaSumm
     const consistent = firsts.length === MASTERY_STREAK && firsts.every((a) => a.correct) && new Set(firsts.map((a) => startOfDay(a.ts))).size >= 2;
     const level: KanaLevel = consistent ? 'mastered' : everRight ? 'learned' : list.length || answered(s) ? 'learning' : 'new';
     levels.set(k.id, level);
+    form.set(k.id, kanaForm(list));
     if (level === 'learned' || level === 'mastered') learned[k.script]++;
     if (level === 'mastered') mastered[k.script]++;
   }
-  return { levels, learned, mastered, total };
+  return { levels, form, learned, mastered, total };
 }
 
 export type LessonStatus = 'done' | 'current' | 'locked';
