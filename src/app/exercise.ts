@@ -1,3 +1,4 @@
+import { gapped, sentencesFor, slotOf } from '../domain/sentences';
 import { pickDistractors, shuffle, type Rng } from '../domain/distractors';
 import { hasKanji, isKatakana } from '../domain/kana';
 import { toRomaji } from 'wanakana';
@@ -9,7 +10,7 @@ export interface Exercise {
   skill: Skill;
   word: Word;
   prompt: string;
-  promptKind: 'ja' | 'en' | 'audio';
+  promptKind: 'ja' | 'en' | 'audio' | 'sentence';
   hint: string;
   options: string[];
   optionsJa: boolean;
@@ -20,6 +21,9 @@ export interface Exercise {
   help: string;
   /** Reading help under each Japanese option. */
   optionHelp: Record<string, string>;
+  /** Fill the gap: the English translation shown under the sentence, and the sentence with the answer in it. */
+  gloss?: string;
+  filled?: string;
 }
 
 /** What the learner already knows, so questions only use words they have met and help only where it is needed. */
@@ -100,6 +104,22 @@ export function buildExercise(word: Word, skill: Skill, words: Word[], settings:
     case 'listening': {
       const options = choices(word.meaning, uniqueOthers(words, word, (w) => w.meaning, word.meaning, k.met, rng));
       return { ...base, help: '', type: 'listening-mc', prompt: '', promptKind: 'audio', hint: 'Listen, then choose the meaning', options, answer: word.meaning };
+    }
+    case 'gap': {
+      const list = sentencesFor(word);
+      if (list.length === 0) return buildExercise(word, 'recall', words, settings, rng, k);
+      const sentence = list[Math.floor(rng() * list.length)]!;
+      const { blank, filled } = gapped(sentence, word.text);
+      const slot = slotOf(word);
+      // wrong options fit the same grammatical slot, so only the meaning decides
+      const fits = words.filter((w) => slotOf(w) === slot && sentencesFor(w).length > 0);
+      const wrong = uniqueOthers(fits, word, (w) => w.text, word.text, k.met, rng).filter((t) => !sentence.ja.includes(t));
+      const options = choices(word.text, wrong);
+      const optionHelp: Record<string, string> = {};
+      for (const o of options) { const w = o === word.text ? word : words.find((x) => x.text === o && !x.deletedAt); if (w) optionHelp[o] = readingHelp(w, k); }
+      const shared = { ...base, help: '', prompt: blank, promptKind: 'sentence' as const, gloss: sentence.en, filled };
+      if (options.length < 2) return { ...shared, type: 'flashcard', hint: 'Which word fits the gap?', answer: word.text };
+      return { ...shared, type: 'gap-mc', hint: 'Which word fits the gap?', options, optionsJa: true, answer: word.text, optionHelp };
     }
     case 'sound': {
       // hear the word, pick how it is written. Wrong options sound alike where possible, so the ear has to do the work.

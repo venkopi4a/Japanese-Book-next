@@ -1,5 +1,5 @@
-export type Skill = 'recognition' | 'recall' | 'reading' | 'listening' | 'sound' | 'spelling' | 'dictation';
-export const SKILLS: Skill[] = ['recognition', 'recall', 'reading', 'listening', 'sound', 'spelling', 'dictation'];
+export type Skill = 'recognition' | 'recall' | 'reading' | 'listening' | 'sound' | 'gap' | 'spelling' | 'dictation';
+export const SKILLS: Skill[] = ['recognition', 'recall', 'reading', 'listening', 'sound', 'gap', 'spelling', 'dictation'];
 /** Skills where the learner hears the word and does not see it. */
 export const isAudioSkill = (s: Skill) => s === 'listening' || s === 'sound' || s === 'dictation';
 
@@ -40,7 +40,7 @@ export interface SkillState {
 }
 
 export type ExerciseType =
-  | 'flashcard' | 'meaning-mc' | 'recall-mc' | 'reading-mc' | 'reading-type' | 'listening-mc' | 'sound-mc' | 'spelling-type' | 'dictation-type' | 'romaji-type'
+  | 'flashcard' | 'meaning-mc' | 'recall-mc' | 'reading-mc' | 'reading-type' | 'listening-mc' | 'sound-mc' | 'gap-mc' | 'spelling-type' | 'dictation-type' | 'romaji-type'
   | 'kana-sound-mc' | 'kana-listen-mc';
 
 export type MistakeKind =

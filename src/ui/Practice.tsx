@@ -16,6 +16,7 @@ const SKILLS: [Skill, string, string][] = [
   ['reading', 'Reading', 'See the word, give its reading'],
   ['listening', 'Listening', 'Hear it, choose the meaning'],
   ['sound', 'Sound to word', 'Hear it, choose the Japanese'],
+  ['gap', 'Fill the gap', 'Finish the sentence'],
   ['spelling', 'Spelling', 'Type the Japanese yourself'],
   ['dictation', 'Dictation', 'Hear it, type the Japanese'],
 ];
