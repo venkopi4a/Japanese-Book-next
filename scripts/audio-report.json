@@ -2026,5 +2026,113 @@
   "reading": "オーキイコートデス。",
   "voice": "openjtalk mei (speed 0.85)",
   "seconds": 1.68
+ },
+ "おばさん": {
+  "kind": "contrast",
+  "reading": "オバサン",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 1.13
+ },
+ "おばあさん": {
+  "kind": "contrast",
+  "reading": "オバーサン",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 1.23
+ },
+ "おじさん": {
+  "kind": "contrast",
+  "reading": "オジサン",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 1.14
+ },
+ "おじいさん": {
+  "kind": "contrast",
+  "reading": "オジーサン",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 1.23
+ },
+ "びる": {
+  "kind": "contrast",
+  "reading": "ビル",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 0.81
+ },
+ "びーる": {
+  "kind": "contrast",
+  "reading": "ビール",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 0.95
+ },
+ "とる": {
+  "kind": "contrast",
+  "reading": "トル",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 0.82
+ },
+ "とおる": {
+  "kind": "contrast",
+  "reading": "トール",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 0.96
+ },
+ "くき": {
+  "kind": "contrast",
+  "reading": "クキ",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 0.84
+ },
+ "くうき": {
+  "kind": "contrast",
+  "reading": "クーキ",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 1.0
+ },
+ "きて": {
+  "kind": "contrast",
+  "reading": "キテ",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 0.98
+ },
+ "きって": {
+  "kind": "contrast",
+  "reading": "キッテ",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 1.07
+ },
+ "いた": {
+  "kind": "contrast",
+  "reading": "イタ",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 0.84
+ },
+ "いった": {
+  "kind": "contrast",
+  "reading": "イッタ",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 0.97
+ },
+ "さか": {
+  "kind": "contrast",
+  "reading": "サカ",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 1.09
+ },
+ "さっか": {
+  "kind": "contrast",
+  "reading": "サッカ",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 1.18
+ },
+ "おと": {
+  "kind": "contrast",
+  "reading": "オト",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 0.93
+ },
+ "おっと": {
+  "kind": "contrast",
+  "reading": "オット",
+  "voice": "openjtalk mei (speed 0.65)",
+  "seconds": 1.04
  }
 }

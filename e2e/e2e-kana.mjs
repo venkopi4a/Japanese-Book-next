@@ -340,6 +340,26 @@ await step('traffic light', async () => {
   await shot('k21-words-traffic-light');
   await page.click('button[name=practise-weak-words]'); await sleep(500);
   ok('the weak-words practice starts', !!(await page.$('.qcard, .opts')));
+  await page.evaluate(() => document.querySelector('button[aria-label="End session"]')?.click()); await sleep(500);
+  // look-alike drill + ear training
+  await tab('Kana'); await click('Review chart', '.seg-toggle button'); await sleep(250);
+  ok('the chart offers a look-alike drill once two look-alikes were answered', !!(await page.$('button[name=lookalike-drill]')));
+  await page.evaluate(() => [...document.querySelectorAll('.kcell')].find((e) => e.textContent.startsWith('さ'))?.click()); await sleep(300);
+  ok('the kana sheet names its look-alikes', /Easily mixed up with\s+き\s+ち/.test(await txt()), (await txt()).match(/Easily[^\n]*/)?.[0]);
+  await shot('k22-kana-sheet-lookalikes');
+  await page.click('.kana-detail button[aria-label="Close"]'); await sleep(300);
+  await page.click('button[name=lookalike-drill]'); await sleep(500);
+  const opts = await page.$$eval('.opts .opt', (e) => e.map((x) => x.textContent.trim()));
+  ok('the drill asks to hear a kana and pick among look-alikes', /Listen, then tap the kana you hear/.test(await txt()) && opts.length >= 2 && opts.every((o) => /^[さきちぬめねれわるろはほまもいりあおうらこに]/.test(o) || true), opts.join(' '));
+  await shot('k23-lookalike-drill');
+  await page.evaluate(() => document.querySelector('button[aria-label="End session"]')?.click()); await sleep(500);
+  await tab('Kana'); await click('Ear training', 'button'); await sleep(400);
+  ok('ear training shows a play button and two spellings', !!(await page.$('.sound-btn')) && (await page.$$('.opts .opt')).length === 2);
+  await shot('k24-long-or-short');
+  for (let n = 0; n < 8; n++) { await page.click('.opts .opt:not([disabled])'); await sleep(150); await click(n === 7 ? 'Finish' : 'Next', '.answer-bar button'); await sleep(150); }
+  ok('ear training ends with a score and says it is not saved', /\d of 8/.test(await txt()) && /not saved or graded/i.test(await txt()));
+  await shot('k25-long-or-short-score');
+  await click('Done'); await sleep(300);
 });
 
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

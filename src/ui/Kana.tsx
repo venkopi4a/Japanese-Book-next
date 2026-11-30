@@ -1,3 +1,5 @@
+import { ListenClosely } from './ListenClosely';
+import { lookalikeIds, lookalikesOf } from '../domain/lookalikes';
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Blossom, Icon } from '../app/icons';
@@ -21,12 +23,15 @@ function FormStrip({ script, form, onStart, onChart }: { script: Script; form: M
   const weak = mine.filter((k) => ['red', 'yellow'].includes(form.get(k.id)?.tone ?? 'none'))
     .sort((a, b) => (form.get(a.id)!.tone === 'red' ? 0 : 1) - (form.get(b.id)!.tone === 'red' ? 0 : 1));
   const items: KanaItem[] = weak.map((k) => ({ kanaId: k.id, skill: 'recognition', reason: form.get(k.id)!.tone === 'red' ? 'You have been missing this one lately' : 'Still getting this one steady', promote: false }));
+  const drill = lookalikeIds(form, REVIEW_SESSION, script);
+  const drillItems: KanaItem[] = drill.map((kanaId) => ({ kanaId, skill: 'listening', reason: 'This one looks like another kana you know', promote: false }));
   return (
     <div class="formstrip">
       <button class="counts" onClick={onChart} disabled={!onChart} aria-label={`${red} need work, ${yellow} getting there, ${green} going well`}>
         <span class="t-red"><i />{red} need work</span><span class="t-yellow"><i />{yellow} getting there</span><span class="t-green"><i />{green} good</span>
       </button>
       {items.length > 0 && <button class="btn" onClick={() => onStart({ kind: 'review', items, title: red ? 'Weak kana' : 'Kana practice' })}>Practise the {red ? 'weak' : 'unsteady'} ones ({Math.min(items.length, REVIEW_SESSION)})</button>}
+      {drillItems.length > 0 && <button class="btn" name="lookalike-drill" onClick={() => onStart({ kind: 'review', items: drillItems, title: 'Look-alikes' })}>Look-alike drill: hear it, pick the right one ({drillItems.length})</button>}
     </div>
   );
 }
@@ -103,13 +108,14 @@ function Grid({ rows, stage, form, onPick }: { rows: KanaRow[]; stage: KanaStage
 function KanaDetail({ k, onClose }: { k: KanaChar; onClose: () => void }) {
   const { settings, kana } = useApp();
   const f = kana.form.get(k.id);
+  const mix = lookalikesOf(k.char);
   const ex = KANA_EXAMPLES[k.char];
   return (
     <div class="sheet-bg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div class="sheet kana-detail" role="dialog" aria-modal="true" aria-label={`${k.char} ${k.romaji}`}>
         <div style="display:flex;align-items:center;gap:12px">
           <button class={`kana-disc small${k.char.length > 1 ? ' two' : ''}`} lang="ja" aria-label={`${k.char}, play the sound`} onClick={() => speakKana(k.char, settings.speechRate)}>{k.char}</button>
-          <div style="flex:1"><div class="roma-big">{k.romaji}</div><div class="m">{k.script}{k.stage === 'voiced' ? ' · with ゛ or ゜' : k.stage === 'combo' ? ' · combination' : ''}</div>{f && <div class={`lately t-${f.tone}`}><i />{f.n ? `Lately: right ${f.right} of ${f.n}` : 'Not answered yet'}</div>}</div>
+          <div style="flex:1"><div class="roma-big">{k.romaji}</div><div class="m">{k.script}{k.stage === 'voiced' ? ' · with ゛ or ゜' : k.stage === 'combo' ? ' · combination' : ''}</div>{mix.length > 0 && <div class="m" data-lookalikes="" lang="ja">Easily mixed up with {mix.join(' ')}</div>}{f && <div class={`lately t-${f.tone}`}><i />{f.n ? `Lately: right ${f.right} of ${f.n}` : 'Not answered yet'}</div>}</div>
           <button class="icon-btn ring" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:14px">
@@ -155,6 +161,7 @@ export function Kana({ onStart, onSettings }: { onStart: StartKana; onSettings: 
   const [script, setScript] = useState<Script>(() => (plan.lesson?.row.script ?? 'hiragana'));
   const [view, setView] = useState<'path' | 'chart'>('path');
   const [open, setOpen] = useState<KanaChar | null>(null);
+  const [ear, setEar] = useState(false);
   const rec = useMemo(() => new Map(states.filter((s) => s.skill === 'recognition' && isKanaId(s.wordId)).map((s) => [s.wordId, s])), [states]);
   const learned = kana.learned[script], mastered = kana.mastered[script], total = kana.total[script];
 
@@ -169,6 +176,7 @@ export function Kana({ onStart, onSettings }: { onStart: StartKana; onSettings: 
       <div class="bar duo" style="margin:6px 0 6px" role="progressbar" aria-valuenow={learned} aria-valuemin={0} aria-valuemax={total}><i class="learned" style={`width:${(learned / total) * 100}%`} /><i class="mastered" style={`width:${(mastered / total) * 100}%`} /></div>
       <div class="m">{learned} of {total} learned · {mastered} mastered{mastered === total ? ' · complete' : ''}</div>
       <FormStrip script={script} form={kana.form} onStart={onStart} onChart={view === 'path' ? () => setView('chart') : undefined} />
+      <button class="btn" name="long-or-short" style="width:100%;margin-top:8px" onClick={() => setEar(true)}>Ear training: long or short?</button>
 
       <div class="seg-toggle" role="group" aria-label="View">
         <button aria-pressed={view === 'path'} onClick={() => setView('path')}>Lessons</button>
@@ -186,6 +194,7 @@ export function Kana({ onStart, onSettings }: { onStart: StartKana; onSettings: 
         <details class="why"><summary>Where {script} comes from</summary><p>{script === 'hiragana' ? HIRAGANA_INTRO : KATAKANA_INTRO}</p></details>
       </>}
       {open && <KanaDetail k={open} onClose={() => setOpen(null)} />}
+      {ear && <ListenClosely onClose={() => setEar(false)} />}
     </div>
   );
 }

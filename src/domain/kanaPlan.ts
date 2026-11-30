@@ -1,3 +1,4 @@
+import { lookalikesOf } from './lookalikes';
 import { nearMisses, shuffle, type Rng } from './distractors';
 import { KANA, KANA_ROWS, isKanaId, kanaOf, type KanaChar, type KanaRow, type Script } from './kanaCourse';
 import { isDue, reasonFor, startOfDay } from './scheduler';
@@ -162,7 +163,9 @@ export function kanaQuestion(kana: KanaChar, skill: Skill, metIds: Set<string>, 
   if (skill === 'listening') {
     // look-alikes (か/が, つ/っ) only when that kana is in the pool, so nothing unseen sneaks in
     const chars = pool.map((k) => k.char);
-    const near = shuffle(nearMisses(kana.char).filter((c) => chars.includes(c)), rng);
+    // look-alikes first (ぬ/め/ね/れ/わ, シ/ツ), then near misses (か/が, つ/っ)
+    const look = shuffle(lookalikesOf(kana.char).filter((c) => chars.includes(c)), rng);
+    const near = [...look, ...shuffle(nearMisses(kana.char).filter((c) => chars.includes(c) && !look.includes(c)), rng)];
     const picks: string[] = [];
     for (const c of [...near, ...shuffle(pool.filter((k) => k.row === kana.row), rng).map((k) => k.char), ...shuffle(chars, rng)]) if (!picks.includes(c) && picks.length < 3) picks.push(c);
     return { kana, skill, options: shuffle([kana.char, ...picks], rng), answer: kana.char };
