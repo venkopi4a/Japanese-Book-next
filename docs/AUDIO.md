@@ -18,6 +18,16 @@ iPhones only allow sound that starts from a tap, so the first tap anywhere unloc
   (speed 0.55, then tempo 0.8), peak-normalises it, and adds 0.18 s of silence before and 0.25 s after: about 0.9 s per kana. `python scripts/kana_voice.py` redoes every kana clip.
   In the app, tapping a basic hiragana plays the kana and then its example word (`speakKana`).
 
+- Fill-the-gap sentences (54): **Open JTalk** Mei too, speed 0.85, `scripts/make-sentence-audio.py` (key = the sentence without punctuation, so `speak(sentence)` finds it).
+  Kokoro was not available when these were made, so they sound like the kana voice, not like the word voice.
+  Not Whisper-checked (no model in the sandbox): the reading Open JTalk uses for every sentence was printed and read by hand (only 日本 needed a fix: にほん, not ニッポン).
+  Sentences a learner adds themselves have no recording and use the phone voice.
+
+- Long-or-short ear drill (9 pairs, 18 words, `src/domain/contrasts.ts`): **Open JTalk** Mei, speed 0.65, `scripts/make-contrast-audio.py`. Both sides of a pair use the same voice and none is a starter word (those are Kokoro), so the voice never gives the answer away.
+  The script stops if the long word is not at least 0.08 s longer than the short one (measured 0.09-0.16 s). The difference is real but modest; it is a drill for training the ear, not a perfect recording of a native speaker.
+
+- Grammar examples (27 sentences, `src/domain/grammar.ts`): same voice and script as the fill-the-gap sentences (`make-sentence-audio.py` reads both files and skips clips that already exist).
+
 ## Checked by a listener
 Every word take is transcribed by Whisper (faster-whisper, medium) and must be heard as exactly that word;
 otherwise it is redone with another Kokoro voice, or from the kanji spelling. The result of every clip is in

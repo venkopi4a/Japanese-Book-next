@@ -1,3 +1,5 @@
+import { GrammarList } from './Grammar';
+import { WordFormStrip } from './WordForm';
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
@@ -23,7 +25,7 @@ const SKILLS: [Skill, string, string][] = [
 const wrap = (items: { wordId: string; skill: Skill; kind: 'new' | 'review'; reason: string }[]): SessionItem[] => items.map((i) => ({ ...i, promote: true }));
 
 export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }: { onStart: (title: string, items: SessionItem[]) => void; onLesson: StartWordLesson; onAdd: () => void; onSettings: () => void; initialTopics: string[] }) {
-  const [view, setView] = useState<'lessons' | 'practise'>(initialTopics.length ? 'practise' : 'lessons');
+  const [view, setView] = useState<'lessons' | 'practise' | 'grammar'>(initialTopics.length ? 'practise' : 'lessons');
   const path = useWordPath();
   const { words, states, attempts, settings } = useApp();
   const [topics, setTopics] = useState<string[]>(initialTopics);
@@ -71,11 +73,13 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
       <div class="seg-toggle" role="group" aria-label="View" style="margin:0 0 14px">
         <button aria-pressed={view === 'lessons'} onClick={() => setView('lessons')}>Lessons</button>
         <button aria-pressed={view === 'practise'} onClick={() => setView('practise')}>Practise</button>
+        <button aria-pressed={view === 'grammar'} onClick={() => setView('grammar')}>Grammar</button>
       </div>
       {view === 'lessons' ? <>
         <WordLessonCard next={path.next} onStart={onLesson} />
         <div class="section" style="margin-top:18px"><h2>Your units</h2><WordPath onStart={onLesson} /></div>
-      </> : <>
+      </> : view === 'grammar' ? <GrammarList /> : <>
+      <WordFormStrip onStart={onStart} />
       <div class="eyebrow" style="margin-top:6px">Topic</div>
       <div class="chips" role="group" aria-label="Topics">
         <button class="chip" aria-pressed={topics.length === 0} onClick={() => setTopics([])}>All topics</button>

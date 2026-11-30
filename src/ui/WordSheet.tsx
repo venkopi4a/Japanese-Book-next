@@ -1,3 +1,4 @@
+import { KanjiBreakdown } from './KanjiBreakdown';
 import { sentencesFor } from '../domain/sentences';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
@@ -52,6 +53,7 @@ export function WordSheet({ wordId, onClose }: { wordId: string | null; onClose:
         <div class="j" style="font-size:28px;margin:0 0 14px">{word.meaning}</div>
         <Meta k="Type" v={word.kind} /><Meta k="Topic" v={word.topic} /><Meta k="Lesson / unit" v={word.unit} />{word.note && <Meta k="Note" v={word.note} />}
         {photoUrl && <div class="row"><span class="m" style="font-size:15px">From a photo</span><button class="link" onClick={() => setShowPhoto(true)}>View photo</button></div>}
+        <KanjiBreakdown text={word.text} />
         <h2 style="margin-top:22px">Progress</h2>
         {SKILLS.map((s) => { const st = mine.find((x) => x.skill === s); return <Meta key={s} k={SKILL_NAMES[s]} v={st ? `${'●'.repeat(st.box)}${'○'.repeat(6 - st.box)} · ${when(st.dueAt, now)}` : 'not started'} />; })}
         <h2 style="margin-top:22px">Mistakes on this word</h2>

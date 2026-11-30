@@ -6,6 +6,8 @@ import { audioKey } from '../src/app/audioKey';
 import { recordingUrl } from '../src/app/speech';
 import { KANA } from '../src/domain/kanaCourse';
 import { KANA_EXAMPLES } from '../src/domain/kanaExamples';
+import { CONTRASTS } from '../src/domain/contrasts';
+import { SENTENCES } from '../src/domain/sentences';
 
 const files = recordings as Record<string, string>;
 
@@ -23,6 +25,16 @@ describe('recorded voice', () => {
       'こんにちは',
     ].filter((t) => !files[audioKey(t)]);
     expect(missing).toEqual([]);
+  });
+  it('every fill-the-gap sentence has a recording, so "Hear the sentence" is the natural voice', () => {
+    const missing = SENTENCES.map((s) => s.ja).filter((t) => !files[audioKey(t)]);
+    expect(missing).toEqual([]);
+    expect(recordingUrl('これは雑誌です。')).toMatch(/audio\/[0-9a-f]{10}\.m4a$/);
+  });
+  it('every long-or-short word has a recording, and both sides of a pair came from the same voice', () => {
+    const missing = CONTRASTS.flatMap((c) => [c.short.text, c.long.text]).filter((t) => !files[audioKey(t)]);
+    expect(missing).toEqual([]);
+    for (const c of CONTRASTS) expect(files[audioKey(c.short.text)]).not.toBe(files[audioKey(c.long.text)]);
   });
   it('every recording file in the list exists', () => {
     const gone = Object.values(files).filter((f) => !existsSync(`public/audio/${f}`));

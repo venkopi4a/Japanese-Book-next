@@ -1,3 +1,4 @@
+import { isHomeScreen, isPersisted, requestPersistence } from '../app/safety';
 import { useEffect, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { DEFAULTS } from '../app/settings';
@@ -27,6 +28,9 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const [ready, setReady] = useState<{ text: string; name: string; summary: BackupSummary } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { void repo.lastBackupAt().then(setLast); }, [repo]);
+  const [persisted, setPersisted] = useState<boolean | null>(null);
+  useEffect(() => { void requestPersistence().then(() => isPersisted()).then(setPersisted); }, []);
+  const homeScreen = isHomeScreen();
   const makeBackup = async () => {
     setBusy(true);
     try { setReady(await buildBackup(repo, profile, settings as unknown as Record<string, unknown>)); }
@@ -136,6 +140,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
             <input type="file" name="restore" accept=".json,application/json" disabled={busy} onChange={restore} style="display:none" />
           </label>
           <p class="m" style="margin:6px 0 0">Restoring adds what is missing and never deletes anything. It also works on a new phone: open the app, add yourself, then restore.</p>
+          <p class="m" style="margin:10px 0 0" role="status" data-storage="">Storage: {persisted === true ? 'the browser has agreed to keep this data.' : persisted === false ? 'the browser has not promised to keep this data, so a backup file matters.' : 'protection is not available here.'} {homeScreen ? '' : 'Tip: in Safari tap Share, then Add to Home Screen. Home Screen apps are the least likely to be cleared.'}</p>
         </div>
 
         <div class="section"><h2>This device</h2>
@@ -143,7 +148,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <p class="m" style="margin-top:16px">THE JAPANESE BOOK · version {APP_VERSION}</p>
         <p class="m" style="font-size:12px">Stroke order drawings: KanjiVG © Ulrich Apel, CC BY-SA 3.0 (kanjivg.tagaini.net).</p>
         <p class="m" style="margin-top:4px;font-size:11px">Voices: Kokoro (Apache 2.0) for words; Open JTalk with the Mei voice, © Nagoya Institute of Technology (CC BY 3.0), for single kana.</p>
-        <p class="m" style="margin-top:4px;font-size:11px">Word lookup: JMdict © Electronic Dictionary Research and Development Group (CC BY-SA 4.0, edrdg.org); word frequency from wordfreq (CC BY-SA 4.0).</p>
+        <p class="m" style="margin-top:4px;font-size:11px">Word lookup: JMdict © Electronic Dictionary Research and Development Group (CC BY-SA 4.0, edrdg.org); word frequency from wordfreq (CC BY-SA 4.0). Kanji meanings and readings: KANJIDIC2 © EDRDG (CC BY-SA 4.0).</p>
       </div>
     </div>
   );

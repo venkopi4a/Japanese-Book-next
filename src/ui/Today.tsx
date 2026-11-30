@@ -1,3 +1,4 @@
+import { BackupNudge } from './BackupNudge';
 import { useMemo } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Blossom, Icon } from '../app/icons';
@@ -81,6 +82,8 @@ export function Today({ onStart, onLesson, onKana, onKanaTab, onWordsTab, onAdd,
         })}
         {rows.length === 0 && <div class="m" style="margin-top:10px">Nothing is due. Add words or practise a topic below.</div>}
       </div>
+
+      <BackupNudge onSettings={onSettings} />
 
       <div class="section"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Your journey</h2><button class="link" onClick={onKanaTab}>Kana chart</button></div>
         <Journey onKana={onKanaTab} onWords={onWordsTab} />

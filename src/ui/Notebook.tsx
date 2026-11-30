@@ -1,3 +1,4 @@
+import { FormDot, useWordForms } from './WordForm';
 import { useMemo, useState } from 'preact/hooks';
 import { toKana } from 'wanakana';
 import { useApp } from '../app/state';
@@ -9,9 +10,9 @@ import { masteryOf } from '../domain/scheduler';
 import { planWeak } from '../domain/session';
 import { SKILLS, type Skill, type SkillState, type Word } from '../domain/types';
 
-type Filter = 'all' | 'new' | 'learning' | 'known' | 'weak' | 'fav';
+type Filter = 'all' | 'new' | 'learning' | 'known' | 'weak' | 'red' | 'fav';
 type Sort = 'topic' | 'newest' | 'reading';
-const FILTERS: [Filter, string][] = [['all', 'All'], ['new', 'New'], ['learning', 'Learning'], ['known', 'Known'], ['weak', 'Weak'], ['fav', 'Favourites']];
+const FILTERS: [Filter, string][] = [['all', 'All'], ['new', 'New'], ['learning', 'Learning'], ['known', 'Known'], ['weak', 'Weak'], ['red', 'Needs work'], ['fav', 'Favourites']];
 
 export function Squares({ states }: { states: Map<Skill, SkillState> }) {
   return <span aria-label="Skill progress">{SKILLS.map((s) => { const b = states.get(s)?.box; return <i key={s} class={`sq${b === undefined ? '' : b >= 3 ? ' k' : ' s'}`} />; })}</span>;
@@ -24,6 +25,7 @@ export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) =
   const [sort, setSort] = useState<Sort>('topic');
   const [topic, setTopic] = useState('');
   const topics = useMemo(() => topicCounts(words), [words]);
+  const forms = useWordForms();
 
   const byWord = useMemo(() => {
     const m = new Map<string, Map<Skill, SkillState>>();
@@ -41,6 +43,7 @@ export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) =
       if (filter === 'learning' && m !== 'learning') return false;
       if (filter === 'known' && m !== 'known') return false;
       if (filter === 'weak' && !weak.has(w.id)) return false;
+      if (filter === 'red' && forms.get(w.id)?.tone !== 'red') return false;
       if (filter === 'fav' && !w.favourite) return false;
       if (topic && w.topic !== topic) return false;
       if (!needle) return true;
@@ -50,7 +53,7 @@ export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) =
     if (sort === 'newest') list = [...list].sort((a, b) => b.createdAt - a.createdAt);
     if (sort === 'reading') list = [...list].sort((a, b) => toHiragana(a.reading).localeCompare(toHiragana(b.reading), 'ja'));
     return list;
-  }, [words, byWord, weak, q, filter, sort, topic]);
+  }, [words, byWord, weak, forms, q, filter, sort, topic]);
 
   const groups = useMemo(() => {
     if (sort !== 'topic') return [['', shown]] as [string, Word[]][];
@@ -61,7 +64,7 @@ export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) =
 
   const row = (w: Word) => (
     <button key={w.id} class="row tap" onClick={() => onOpen(w.id)}>
-      <span style="min-width:0"><span class="j" lang="ja" style="font-size:21px">{w.text}</span>{w.reading !== w.text && <> <span class="m" lang="ja">{w.reading}</span></>}
+      <span style="min-width:0"><FormDot tone={forms.get(w.id)?.tone} /> <span class="j" lang="ja" style="font-size:21px">{w.text}</span>{w.reading !== w.text && <> <span class="m" lang="ja">{w.reading}</span></>}
         <span class="roma" style="display:block">{romajiOf(w.reading || w.text)}</span></span>
       <span style="text-align:right;flex:none"><span style="font-size:14px;display:block">{w.meaning}</span><Squares states={byWord.get(w.id) ?? new Map()} /></span>
     </button>
