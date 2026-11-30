@@ -9,7 +9,7 @@ import { toRomaji } from 'wanakana';
 import { KANA_EXAMPLES } from '../domain/kanaExamples';
 import { HIRAGANA_INTRO, Hint, KATAKANA_INTRO, Origin, TraceButton, Writing } from './KanaWriting';
 import { KANA_ROWS, STAGE_NAMES, isKanaId, kanaOf, type KanaChar, type KanaRow, type KanaStage, type Script } from '../domain/kanaCourse';
-import { REVIEW_SESSION, lessonStatuses, planKana, type KanaForm, type KanaItem, type KanaPlan } from '../domain/kanaPlan';
+import { REVIEW_SESSION, lessonStatuses, notLearned, planKana, type KanaForm, type KanaItem, type KanaPlan } from '../domain/kanaPlan';
 import type { SkillState } from '../domain/types';
 import type { KanaMode } from './KanaSession';
 
@@ -164,6 +164,7 @@ export function Kana({ onStart, onSettings }: { onStart: StartKana; onSettings: 
   const [ear, setEar] = useState(false);
   const rec = useMemo(() => new Map(states.filter((s) => s.skill === 'recognition' && isKanaId(s.wordId)).map((s) => [s.wordId, s])), [states]);
   const learned = kana.learned[script], mastered = kana.mastered[script], total = kana.total[script];
+  const pending = useMemo(() => notLearned(kana.levels, script), [kana, script]);
 
   return (
     <div class="screen">
@@ -175,6 +176,11 @@ export function Kana({ onStart, onSettings }: { onStart: StartKana; onSettings: 
       </div>
       <div class="bar duo" style="margin:6px 0 6px" role="progressbar" aria-valuenow={learned} aria-valuemin={0} aria-valuemax={total}><i class="learned" style={`width:${(learned / total) * 100}%`} /><i class="mastered" style={`width:${(mastered / total) * 100}%`} /></div>
       <div class="m">{learned} of {total} learned · {mastered} mastered{mastered === total ? ' · complete' : ''}</div>
+      {pending.length > 0 && pending.length <= 10 && (
+        <div class="m not-learned" data-not-learned="" style="margin-top:4px">Not learned yet (answer each one right once):{' '}
+          {pending.map((k) => <button key={k.id} class="link j" lang="ja" style="font-size:18px;margin-right:8px" onClick={() => setOpen(k)}>{k.char}</button>)}
+        </div>
+      )}
       <FormStrip script={script} form={kana.form} onStart={onStart} onChart={view === 'path' ? () => setView('chart') : undefined} />
       <button class="btn" name="long-or-short" style="width:100%;margin-top:8px" onClick={() => setEar(true)}>Ear training: long or short?</button>
 

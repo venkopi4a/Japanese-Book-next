@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../src/domain/distractors';
 import { KANA, KANA_ROWS, kanaOf, isKanaId } from '../src/domain/kanaCourse';
-import { STRUGGLE_LIMIT, kanaIntroducedToday, kanaQuestion, kanaSummary, lessonStatuses, lessonSteps, planKana } from '../src/domain/kanaPlan';
+import type { KanaLevel } from '../src/domain/kanaPlan';
+import { STRUGGLE_LIMIT, kanaIntroducedToday, kanaQuestion, kanaSummary, lessonStatuses, lessonSteps, notLearned, planKana } from '../src/domain/kanaPlan';
 import { DAY, newState } from '../src/domain/scheduler';
 import type { Attempt, SkillState } from '../src/domain/types';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
 const st = (id: string, p: Partial<SkillState> = {}, skill: SkillState['skill'] = 'recognition'): SkillState => ({ ...newState(id, skill, NOW - 3 * DAY), ...p });
-const hira = kanaOf('hiragana');
+const hira = kanaOf('hiragana' as const);
 
 describe('kana course', () => {
   it('has 104 hiragana and 104 katakana: 46 basic, 25 voiced, 33 combinations each', () => {
@@ -182,5 +183,16 @@ describe('kana questions', () => {
     const q = kanaQuestion(hira[0]!, 'recognition', new Set([hira[0]!.id]), mulberry32(3));
     expect(q.options).toHaveLength(4);
     expect(new Set(q.options).size).toBe(4);
+  });
+});
+
+describe('notLearned', () => {
+  it('lists kana that are new or still learning, never learned or mastered ones', () => {
+    const all = kanaOf('hiragana' as const);
+    const levels = new Map<string, KanaLevel>(all.map((k) => [k.id, 'learned' as KanaLevel]));
+    expect(notLearned(levels, 'hiragana')).toEqual([]);
+    levels.set(all[3].id, 'learning'); levels.set(all[5].id, 'new'); levels.set(all[7].id, 'mastered');
+    expect(notLearned(levels, 'hiragana').map((k) => k.id)).toEqual([all[3].id, all[5].id]);
+    expect(notLearned(new Map(), 'katakana')).toHaveLength(kanaOf('katakana').length);
   });
 });

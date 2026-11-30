@@ -315,6 +315,7 @@ await step('traffic light', async () => {
   const [red, yellow, green] = [await n('red'), await n('yellow'), await n('green')];
   ok('chart colours: 3 red, 2 yellow, 2 green', red === 3 && yellow === 2 && green === 2, `${red}/${yellow}/${green}`);
   const t = await txt();
+  ok('"Not learned yet" stays hidden while more than 10 kana are unlearned', !(await page.$('[data-not-learned]')));
   ok('counts strip and weak-kana button show up', /3 need work/i.test(t) && /2 getting there/i.test(t) && /Practise the weak ones/i.test(t));
   await shot('k17-traffic-light');
   await click('Practise the weak', '.btn'); await sleep(500);
