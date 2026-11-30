@@ -76,6 +76,11 @@ export interface KanaSummary {
   total: Record<Script, number>;
 }
 
+/** Kana of a script that are not yet learned (never answered, or answered but never right), in chart order. */
+export function notLearned(levels: Map<string, KanaLevel>, script: Script): KanaChar[] {
+  return kanaOf(script).filter((k) => { const l = levels.get(k.id); return l === undefined || l === 'new' || l === 'learning'; });
+}
+
 export function kanaSummary(states: SkillState[], attempts: Attempt[]): KanaSummary {
   const byKana = new Map<string, Attempt[]>();
   for (const a of attempts) if (isKanaId(a.wordId)) (byKana.get(a.wordId) ?? byKana.set(a.wordId, []).get(a.wordId)!).push(a);
