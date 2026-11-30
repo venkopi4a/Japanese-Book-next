@@ -17,6 +17,7 @@ const SKILL_INFO: Record<Skill, [string, string]> = {
   reading: ['Reading', 'see kanji, give the reading'],
   listening: ['Listening', 'hear it, pick the meaning'],
   sound: ['Sound to word', 'hear it, pick the Japanese'],
+  gap: ['Fill the gap', 'finish a sentence'],
   spelling: ['Spelling', 'type it in Japanese'],
   dictation: ['Dictation', 'hear it, type the Japanese'],
 };

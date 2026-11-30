@@ -455,3 +455,9 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .unit-text em.fin { background: var(--ok-bg); color: var(--ok); }
 .stop-text small.gloss { color: var(--mu); font-size: 12px; margin-top: 1px; overflow-wrap: anywhere; }
 .hero-bloom { color: var(--sk); --eye: var(--ac); }
+
+/* Fill the gap */
+.qcard .ja.sentence { font-size: 27px; line-height: 1.55; margin-top: 4px; word-break: keep-all; overflow-wrap: break-word; }
+.qcard .en.gloss { font-family: inherit; font-weight: 500; font-size: 17px; color: var(--mu); margin-top: 10px; }
+.feedback .filled { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 2px; font-size: 20px; }
+.say-inline { background: none; border: 1px solid var(--ru); border-radius: 50%; width: 34px; height: 34px; display: inline-grid; place-items: center; color: var(--ind); flex: none; }

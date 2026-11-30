@@ -54,7 +54,7 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
   useEffect(() => {
     shownAt.current = Date.now();
     setTyped(''); setFb(null); setBusy(false);
-    if (q && word && settings.autoPlay && (q.flash || (ex && ex.promptKind !== 'en'))) speak(word.reading || word.text, settings.speechRate);
+    if (q && word && settings.autoPlay && (q.flash || (ex && ex.promptKind !== 'en' && ex.promptKind !== 'sentence'))) speak(word.reading || word.text, settings.speechRate);
     if (ex?.typed) setTimeout(() => inputRef.current?.focus(), 60);
   }, [q?.uid]);
 
@@ -184,7 +184,9 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
             ? <button class="btn" style="min-height:96px;min-width:96px;border-radius:50%" aria-label="Play audio" onClick={() => speak(word.reading || word.text, settings.speechRate)}><Icon name="speaker" size={36} /></button>
             : <>
               {ex.promptKind === 'ja' && <button class="say" aria-label="Hear the word" onClick={() => speak(word.reading || word.text, settings.speechRate)}><Icon name="speaker" size={18} /></button>}
-              <div class={ex.promptKind === 'ja' ? 'ja' : 'en'} lang={ex.promptKind === 'ja' ? 'ja' : undefined}>{ex.prompt}</div>
+              {ex.promptKind === 'sentence'
+                ? <><div class="ja sentence" lang="ja">{ex.prompt}</div><div class="en gloss">{ex.gloss}</div></>
+                : <div class={ex.promptKind === 'ja' ? 'ja' : 'en'} lang={ex.promptKind === 'ja' ? 'ja' : undefined}>{ex.prompt}</div>}
             </>}
           {ex.help && <div class="reading help" lang="ja">{ex.help}</div>}
           <div class="hint">{ex.hint}</div>
@@ -212,6 +214,7 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
         {fb && (
           <div class={`feedback rich ${fb.correct ? 'good' : 'bad'}`} role="status">
             <b>{fb.correct ? (fb.mistakes.length ? 'Correct' : 'Lovely') : 'Not quite'}</b>
+            {ex.filled && <div class="filled"><span class="j" lang="ja">{ex.filled}</span><button class="say-inline" aria-label="Hear the sentence" onClick={() => speak(ex.filled!, settings.speechRate)}><Icon name="speaker" size={18} /></button></div>}
             {!fb.correct && ex.typed && <div style="margin-top:4px">Answer: <span class="j" lang="ja" style="font-size:20px">{ex.answer}</span></div>}
             {fb.mistakes.length > 0 && explainMistakes(fb.mistakes).map((l) => <div class="m" key={l} style="margin-top:2px">{l}</div>)}
             {fb.variantNote && <div class="m" style="margin-top:2px">{fb.variantNote}</div>}

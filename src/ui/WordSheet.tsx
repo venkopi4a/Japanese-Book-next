@@ -1,3 +1,4 @@
+import { sentencesFor } from '../domain/sentences';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
@@ -9,7 +10,7 @@ import { SKILLS, type Skill, type Word, type WordKind } from '../domain/types';
 import { PhotoViewer, useBlobUrl } from './PhotoViewer';
 
 const KINDS: WordKind[] = ['word', 'noun', 'verb', 'adjective', 'expression', 'particle', 'grammar', 'kanji'];
-const SKILL_NAMES: Record<Skill, string> = { recognition: 'Recognition', recall: 'Recall', reading: 'Reading', listening: 'Listening', sound: 'Sound to word', spelling: 'Spelling', dictation: 'Dictation' };
+const SKILL_NAMES: Record<Skill, string> = { recognition: 'Recognition', recall: 'Recall', reading: 'Reading', listening: 'Listening', sound: 'Sound to word', gap: 'Fill the gap', spelling: 'Spelling', dictation: 'Dictation' };
 
 function when(due: number, now: number) {
   const d = Math.round((startOfDay(due) - startOfDay(now)) / DAY);
@@ -56,7 +57,7 @@ export function WordSheet({ wordId, onClose }: { wordId: string | null; onClose:
         <h2 style="margin-top:22px">Mistakes on this word</h2>
         {misses.length === 0 ? <div class="m">None recorded.</div> : misses.map((a) => <div class="row" key={a.id}><span lang="ja">{a.submitted || '(blank)'} <span class="m">instead of</span> {a.expected}</span><span class="m">{SKILL_NAMES[a.skill]}</span></div>)}
         <h2 style="margin-top:22px">Examples</h2>
-        {word.examples.length === 0 ? <div class="m">No examples yet. Add one with Edit.</div> : word.examples.map((e, i) => <div class="row" key={i} style="display:block"><div lang="ja">{e.ja}</div><div class="m">{e.en}</div></div>)}
+        {sentencesFor(word).length === 0 && word.examples.length === 0 ? <div class="m">No examples yet. Add one with Edit.</div> : [...sentencesFor(word), ...word.examples.filter((e) => !sentencesFor(word).some((s) => s.ja === e.ja))].map((e, i) => <div class="row" key={i} style="display:block"><div lang="ja">{e.ja}</div><div class="m">{e.en}</div></div>)}
         <button class="btn danger" style="width:100%;margin-top:28px" onClick={remove}>Delete word</button>
       </div>
       {showPhoto && photoUrl && <PhotoViewer url={photoUrl} title="Photo this word came from" onClose={() => setShowPhoto(false)} />}

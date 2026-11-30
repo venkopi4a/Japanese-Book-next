@@ -1,3 +1,4 @@
+import { sentencesFor } from './sentences';
 import { hasKanji } from './kana';
 import { isKanaId } from './kanaCourse';
 import { isDue, overdueDays, reasonFor } from './scheduler';
@@ -11,7 +12,7 @@ export const DEFAULT_NEW_LIMIT = 10;
 export const DEFAULT_REVIEW_LIMIT = 100;
 
 export const EXERCISE_FOR: Record<Skill, ExerciseType> = {
-  recognition: 'meaning-mc', recall: 'recall-mc', reading: 'reading-mc', listening: 'listening-mc', sound: 'sound-mc', spelling: 'spelling-type', dictation: 'dictation-type',
+  recognition: 'meaning-mc', recall: 'recall-mc', reading: 'reading-mc', listening: 'listening-mc', sound: 'sound-mc', gap: 'gap-mc', spelling: 'spelling-type', dictation: 'dictation-type',
 };
 
 const key = (wordId: string, skill: Skill) => `${wordId}|${skill}`;
@@ -25,6 +26,8 @@ export function unlockedSkills(word: Word, states: Map<Skill, SkillState>, romaj
     if (hasKanji(word.text) || romaji) out.push('reading'); // kana-only words only get a reading skill in beginner romaji mode
     // Two ladders from here. Writing: recognition > recall > spelling. Hearing: recognition > listening > sound > dictation.
     if ((states.get('listening')?.box ?? 0) >= 2) out.push('sound');
+    // in a sentence: needs the word's meaning to be solid and a sentence to put it in
+    if ((states.get('recall')?.box ?? 0) >= 2 && sentencesFor(word).length > 0) out.push('gap');
     if ((states.get('recall')?.box ?? 0) >= 2) out.push('spelling');
     if ((states.get('sound')?.box ?? 0) >= 2) out.push('dictation');
   }
