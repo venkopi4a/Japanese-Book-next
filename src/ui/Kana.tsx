@@ -7,9 +7,29 @@ import { toRomaji } from 'wanakana';
 import { KANA_EXAMPLES } from '../domain/kanaExamples';
 import { HIRAGANA_INTRO, Hint, KATAKANA_INTRO, Origin, TraceButton, Writing } from './KanaWriting';
 import { KANA_ROWS, STAGE_NAMES, isKanaId, kanaOf, type KanaChar, type KanaRow, type KanaStage, type Script } from '../domain/kanaCourse';
-import { REVIEW_SESSION, lessonStatuses, planKana, type KanaLevel, type KanaPlan } from '../domain/kanaPlan';
+import { REVIEW_SESSION, lessonStatuses, planKana, type KanaForm, type KanaItem, type KanaPlan } from '../domain/kanaPlan';
 import type { SkillState } from '../domain/types';
 import type { KanaMode } from './KanaSession';
+
+const TONE_WORD = { none: 'not answered yet', red: 'needs work', yellow: 'getting there', green: 'going well' } as const;
+
+/** Counts of red / yellow / green for one script, and a one-tap review of the weak ones. */
+function FormStrip({ script, form, onStart, onChart }: { script: Script; form: Map<string, KanaForm>; onStart: StartKana; onChart?: () => void }) {
+  const mine = kanaOf(script);
+  const count = (t: string) => mine.filter((k) => form.get(k.id)?.tone === t).length;
+  const red = count('red'), yellow = count('yellow'), green = count('green');
+  const weak = mine.filter((k) => ['red', 'yellow'].includes(form.get(k.id)?.tone ?? 'none'))
+    .sort((a, b) => (form.get(a.id)!.tone === 'red' ? 0 : 1) - (form.get(b.id)!.tone === 'red' ? 0 : 1));
+  const items: KanaItem[] = weak.map((k) => ({ kanaId: k.id, skill: 'recognition', reason: form.get(k.id)!.tone === 'red' ? 'You have been missing this one lately' : 'Still getting this one steady', promote: false }));
+  return (
+    <div class="formstrip">
+      <button class="counts" onClick={onChart} disabled={!onChart} aria-label={`${red} need work, ${yellow} getting there, ${green} going well`}>
+        <span class="t-red"><i />{red} need work</span><span class="t-yellow"><i />{yellow} getting there</span><span class="t-green"><i />{green} good</span>
+      </button>
+      {items.length > 0 && <button class="btn" onClick={() => onStart({ kind: 'review', items, title: red ? 'Weak kana' : 'Kana practice' })}>Practise the {red ? 'weak' : 'unsteady'} ones ({Math.min(items.length, REVIEW_SESSION)})</button>}
+    </div>
+  );
+}
 
 export type StartKana = (mode: KanaMode) => void;
 
@@ -55,11 +75,10 @@ export function KanaToday({ plan, onStart, compact = false }: { plan: KanaPlan; 
   );
 }
 
-/** Chart colours follow the same levels as every other count in the app. */
-const CELL: Record<KanaLevel, string> = { new: 'new', learning: 'miss', learned: 'ok', mastered: 'strong' };
+/** Chart colours show how each kana is going lately: red needs work, yellow is getting there, green is good, grey is untouched. */
 const POS: Record<string, number[]> = { y: [0, 2, 4], w: [0, 4, 5] }; // や row and わ row have gaps; ん sits on its own line
 
-function Grid({ rows, stage, levels, onPick }: { rows: KanaRow[]; stage: KanaStage; levels: Map<string, KanaLevel>; onPick: (k: KanaChar) => void }) {
+function Grid({ rows, stage, form, onPick }: { rows: KanaRow[]; stage: KanaStage; form: Map<string, KanaForm>; onPick: (k: KanaChar) => void }) {
   const cols = stage === 'combo' ? 3 : 5;
   const cells: (KanaChar | null)[] = [];
   for (const r of rows) {
@@ -73,7 +92,7 @@ function Grid({ rows, stage, levels, onPick }: { rows: KanaRow[]; stage: KanaSta
   return (
     <div class="kgrid" style={`grid-template-columns:repeat(${cols},1fr)`}>
       {cells.map((c, i) => c
-        ? <button key={c.id} class={`kcell ${CELL[levels.get(c.id) ?? 'new']}`} onClick={() => onPick(c)} aria-label={`${c.char} ${c.romaji}, how to write it`}><span class="j" lang="ja">{c.char}</span><small>{c.romaji}</small></button>
+        ? <button key={c.id} class={`kcell t-${form.get(c.id)?.tone ?? 'none'}`} onClick={() => onPick(c)} aria-label={`${c.char} ${c.romaji}, ${TONE_WORD[form.get(c.id)?.tone ?? 'none']}`}><span class="j" lang="ja">{c.char}</span><small>{c.romaji}</small></button>
         : <span key={i} />)}
     </div>
   );
@@ -82,14 +101,15 @@ function Grid({ rows, stage, levels, onPick }: { rows: KanaRow[]; stage: KanaSta
 
 /** One kana in detail: its sound, how to write it, why it looks that way, and a memory hint. Opened from the chart. */
 function KanaDetail({ k, onClose }: { k: KanaChar; onClose: () => void }) {
-  const { settings } = useApp();
+  const { settings, kana } = useApp();
+  const f = kana.form.get(k.id);
   const ex = KANA_EXAMPLES[k.char];
   return (
     <div class="sheet-bg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div class="sheet kana-detail" role="dialog" aria-modal="true" aria-label={`${k.char} ${k.romaji}`}>
         <div style="display:flex;align-items:center;gap:12px">
           <button class={`kana-disc small${k.char.length > 1 ? ' two' : ''}`} lang="ja" aria-label={`${k.char}, play the sound`} onClick={() => speakKana(k.char, settings.speechRate)}>{k.char}</button>
-          <div style="flex:1"><div class="roma-big">{k.romaji}</div><div class="m">{k.script}{k.stage === 'voiced' ? ' · with ゛ or ゜' : k.stage === 'combo' ? ' · combination' : ''}</div></div>
+          <div style="flex:1"><div class="roma-big">{k.romaji}</div><div class="m">{k.script}{k.stage === 'voiced' ? ' · with ゛ or ゜' : k.stage === 'combo' ? ' · combination' : ''}</div>{f && <div class={`lately t-${f.tone}`}><i />{f.n ? `Lately: right ${f.right} of ${f.n}` : 'Not answered yet'}</div>}</div>
           <button class="icon-btn ring" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:14px">
@@ -141,28 +161,29 @@ export function Kana({ onStart, onSettings }: { onStart: StartKana; onSettings: 
   return (
     <div class="screen">
       <div class="head"><h1>Kana</h1><button class="icon-btn ring" aria-label="Settings" onClick={onSettings}><Icon name="gear" size={20} /></button></div>
-      <KanaToday plan={plan} onStart={onStart} compact />
+      {view === 'path' && <KanaToday plan={plan} onStart={onStart} compact />}
 
       <div class="chips" role="group" aria-label="Script" style="margin-top:20px">
         {(['hiragana', 'katakana'] as Script[]).map((s) => <button key={s} class="chip" aria-pressed={script === s} onClick={() => setScript(s)}>{s === 'hiragana' ? 'Hiragana ひらがな' : 'Katakana カタカナ'}</button>)}
       </div>
       <div class="bar duo" style="margin:6px 0 6px" role="progressbar" aria-valuenow={learned} aria-valuemin={0} aria-valuemax={total}><i class="learned" style={`width:${(learned / total) * 100}%`} /><i class="mastered" style={`width:${(mastered / total) * 100}%`} /></div>
       <div class="m">{learned} of {total} learned · {mastered} mastered{mastered === total ? ' · complete' : ''}</div>
+      <FormStrip script={script} form={kana.form} onStart={onStart} onChart={view === 'path' ? () => setView('chart') : undefined} />
 
       <div class="seg-toggle" role="group" aria-label="View">
         <button aria-pressed={view === 'path'} onClick={() => setView('path')}>Lessons</button>
-        <button aria-pressed={view === 'chart'} onClick={() => setView('chart')}>Chart</button>
+        <button aria-pressed={view === 'chart'} onClick={() => setView('chart')}>Review chart</button>
       </div>
 
       {view === 'path' ? <Path script={script} onStart={onStart} /> : <>
-        <div class="legend m"><span><i class="kcell new" />not yet</span><span><i class="kcell miss" />not right yet</span><span><i class="kcell ok" />learned</span><span><i class="kcell strong" />mastered</span></div>
-        <div class="m" style="margin-top:4px">Tap any kana to see how to write it, why it looks that way, and to hear it.</div>
-        <details class="why"><summary>Where {script} comes from</summary><p>{script === 'hiragana' ? HIRAGANA_INTRO : KATAKANA_INTRO}</p></details>
+        <div class="legend m"><span><i class="kcell t-none" />not yet</span><span><i class="kcell t-red" />needs work</span><span><i class="kcell t-yellow" />getting there</span><span><i class="kcell t-green" />good</span></div>
+        <div class="m" style="margin-top:4px">Colours = your last 6 first-try answers. Tap a kana to hear it and see details.</div>
         {(['basic', 'voiced', 'combo'] as KanaStage[]).map((stage) => (
           <div class="section" key={stage}><h2>{STAGE_NAMES[stage]}</h2>
-            <Grid rows={KANA_ROWS.filter((r) => r.script === script && r.stage === stage)} stage={stage} levels={kana.levels} onPick={setOpen} />
+            <Grid rows={KANA_ROWS.filter((r) => r.script === script && r.stage === stage)} stage={stage} form={kana.form} onPick={setOpen} />
           </div>
         ))}
+        <details class="why"><summary>Where {script} comes from</summary><p>{script === 'hiragana' ? HIRAGANA_INTRO : KATAKANA_INTRO}</p></details>
       </>}
       {open && <KanaDetail k={open} onClose={() => setOpen(null)} />}
     </div>

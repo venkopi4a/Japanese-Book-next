@@ -2,6 +2,7 @@
 :root {
   --bg: #F6EFE1; --sf: #FBF6EA; --sf2: #EFE4CE; --ink: #222B4D; --mu: #5E647F; --ru: #E3D6BB;
   --ac: #C9442C; --onac: #FFF8EE; --ind: #2B3A6B; --sk: #EE9C98; --sk2: #F7D3CE;
+  --bad: #B5382A; --bad-bg: #F6D3CC; --mid: #9A7410; --mid-bg: #F7E8A6;
   --ok: #3F7D5C; --ok-bg: #DDEBDD; --warn: #A8601A; --warn-bg: #F7E6C8; --wa: #A8601A; --no: #A8601A;
   --scrim: rgba(34, 24, 12, .42); --paper-a: .08; --shadow: 0 1px 0 rgba(90, 60, 20, .05), 0 10px 22px -14px rgba(90, 60, 20, .45);
   --serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
@@ -12,6 +13,7 @@
   :root:not([data-theme="light"]) {
     --bg: #131A33; --sf: #1B2444; --sf2: #232E57; --ink: #F2E9D8; --mu: #A3A9C2; --ru: #2E3960;
     --ac: #F27A5F; --onac: #1A1F3A; --ind: #AFC0F2; --sk: #F1A7A2; --sk2: #5A3A58;
+    --bad: #F08A7A; --bad-bg: #4A2A36; --mid: #E8C95C; --mid-bg: #4A4228;
     --ok: #86C9A2; --ok-bg: #1F3A33; --warn: #EDBB6F; --warn-bg: #3A3150; --wa: #EDBB6F; --no: #EDBB6F;
     --scrim: rgba(0, 0, 0, .58); --paper-a: .05; --shadow: 0 10px 22px -14px rgba(0, 0, 0, .8);
   }
@@ -19,6 +21,7 @@
 :root[data-theme="dark"] {
   --bg: #131A33; --sf: #1B2444; --sf2: #232E57; --ink: #F2E9D8; --mu: #A3A9C2; --ru: #2E3960;
   --ac: #F27A5F; --onac: #1A1F3A; --ind: #AFC0F2; --sk: #F1A7A2; --sk2: #5A3A58;
+  --bad: #F08A7A; --bad-bg: #4A2A36; --mid: #E8C95C; --mid-bg: #4A4228;
   --ok: #86C9A2; --ok-bg: #1F3A33; --warn: #EDBB6F; --warn-bg: #3A3150; --wa: #EDBB6F; --no: #EDBB6F;
   --scrim: rgba(0, 0, 0, .58); --paper-a: .05; --shadow: 0 10px 22px -14px rgba(0, 0, 0, .8);
 }
@@ -461,3 +464,17 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .qcard .en.gloss { font-family: inherit; font-weight: 500; font-size: 17px; color: var(--mu); margin-top: 10px; }
 .feedback .filled { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 2px; font-size: 20px; }
 .say-inline { background: none; border: 1px solid var(--ru); border-radius: 50%; width: 34px; height: 34px; display: inline-grid; place-items: center; color: var(--ind); flex: none; }
+
+/* Kana form: red / yellow / green */
+.kcell.t-none { opacity: .55; }
+.kcell.t-red { border-color: var(--bad); background: var(--bad-bg); }
+.kcell.t-yellow { border-color: var(--mid); background: var(--mid-bg); }
+.kcell.t-green { border-color: var(--ok); background: var(--ok-bg); }
+.formstrip { margin-top: 10px; display: grid; gap: 8px; }
+.formstrip .counts { display: flex; gap: 14px; flex-wrap: wrap; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--ink); text-align: left; }
+.formstrip .counts span, .lately { display: inline-flex; align-items: center; gap: 6px; }
+.formstrip i, .lately i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex: none; background: var(--ru); }
+.t-red > i, .lately.t-red i { background: var(--bad); }
+.t-yellow > i, .lately.t-yellow i { background: var(--mid); }
+.t-green > i, .lately.t-green i { background: var(--ok); }
+.lately { font-size: 13px; color: var(--mu); margin-top: 4px; }

@@ -53,10 +53,12 @@ await step('chart', async () => {
   await tab('Kana'); let t = await txt();
   ok('kana tab shows a lesson path: lesson 1 next, the rest locked', /Lesson 1/.test(t) && /Next up/.test(t) && /Start any time/.test(t) && !/Locked/.test(t) && /0 of 104 learned/.test(t));
   await shot('k03-kana-path');
-  await click('Chart', '.seg-toggle button'); await sleep(150); t = await txt();
+  await click('Review chart', '.seg-toggle button'); await sleep(150); t = await txt();
   ok('the chart view shows every stage', /Basic/.test(t) && /With ゛ and ゜/.test(t) && /Combinations/.test(t));
   const cells = await page.$$eval('.kcell[aria-label]', (e) => e.length);
   ok('hiragana chart has all 104 characters', cells === 104, String(cells));
+  ok('the chart legend explains red, yellow and green', /needs work/i.test(t) && /getting there/i.test(t) && /good/i.test(t));
+  ok('untouched kana are grey and no weak-kana button yet', (await page.$$eval('.kcell.t-none[aria-label]', (e) => e.length)) === 104 && !/Practise the/i.test(t));
   ok('no horizontal overflow (Kana)', (await overflow()) <= 0);
   await shot('k03b-kana-chart');
   await click('Katakana', '.chip'); await sleep(150);
@@ -287,6 +289,35 @@ await step('people', async () => {
 await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
 await tab('Kana'); await sleep(200); await shot('k15-dark-kana');
 await tab('Progress'); await sleep(200); await shot('k16-dark-progress');
+
+// red / yellow / green chart, from seeded answers (done last so it cannot disturb the other checks)
+await step('traffic light', async () => {
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
+  // Mila's notebook is fresh: give her a few answers, then open it as her
+  await page.evaluate(async () => {
+    const names = (await indexedDB.databases()).map((d) => d.name).filter((n) => n.startsWith('jb:/Japanese-Book-next/:') && !n.endsWith(':local'));
+    for (const name of names) {
+      const db = await new Promise((res) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); });
+      if (!db.objectStoreNames.contains('attempts')) continue;
+      const tx = db.transaction('attempts', 'readwrite'); const st = tx.objectStore('attempts'); const t0 = Date.now() - 10 * 3600e3; let i = 0;
+      const add = (ch, pattern) => { for (const c of pattern) st.put({ id: `seed${ch}${i++}`, wordId: `kana:h:${ch}`, sessionId: 'seed', ts: t0 + i * 60e3, exercise: 'kana-sound-mc', skill: 'recognition', shown: ch, expected: ch, submitted: ch, correct: c === 'y', firstTry: true, boxBefore: 0, responseMs: null, mistakes: [] }); };
+      add('あ', 'nn'); add('か', 'ynn'); add('さ', 'yn'); add('い', 'yyy'); add('き', 'yyyy'); add('う', 'y'); add('こ', 'nyyyn');
+      await new Promise((r) => (tx.oncomplete = r));
+    }
+  });
+  await page.click('button[aria-label="Settings"]'); await sleep(300); await click('Switch person'); await sleep(300);
+  await page.click('button[aria-label="Study as Mila"]'); await page.waitForSelector('.tabbar'); await sleep(400); await tab('Kana');
+  await click('Review chart', '.seg-toggle button'); await sleep(250);
+  const n = (t) => page.$$eval(`.kcell.t-${t}[aria-label]`, (e) => e.length);
+  const [red, yellow, green] = [await n('red'), await n('yellow'), await n('green')];
+  ok('chart colours: 3 red, 2 yellow, 2 green', red === 3 && yellow === 2 && green === 2, `${red}/${yellow}/${green}`);
+  const t = await txt();
+  ok('counts strip and weak-kana button show up', /3 need work/i.test(t) && /2 getting there/i.test(t) && /Practise the weak ones/i.test(t));
+  await shot('k17-traffic-light');
+  await click('Practise the weak', '.btn'); await sleep(500);
+  ok('the weak-kana practice starts a review', !!(await page.$('.qcard, .kq, .options, .opts')));
+  await shot('k18-weak-practice');
+});
 
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log(log.join('\n')); if (log.some((l) => l.startsWith('FAIL'))) process.exitCode = 1;

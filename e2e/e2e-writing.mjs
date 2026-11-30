@@ -75,7 +75,7 @@ await step('lesson card', async () => {
 });
 
 await step('chart detail', async () => {
-  await tab('Kana'); await click('Chart', '.seg-toggle button'); await sleep(200);
+  await tab('Kana'); await click('Review chart', '.seg-toggle button'); await sleep(200);
   ok('the chart explains where hiragana comes from', /Where hiragana comes from/i.test(await txt()));
   await page.evaluate(() => [...document.querySelectorAll('.kcell[aria-label]')].find((e) => e.getAttribute('aria-label').startsWith('い '))?.click()); await sleep(400);
   await page.waitForSelector('.kana-detail .stroke-box path.stk'); await sleep(2300);
@@ -107,7 +107,7 @@ await step('chart detail', async () => {
 });
 
 await step('tracing', async () => {
-  await tab('Kana'); await click('Chart', '.seg-toggle button'); await click('Hiragana', '.chip'); await sleep(200);
+  await tab('Kana'); await click('Review chart', '.seg-toggle button'); await click('Hiragana', '.chip'); await sleep(200);
   await page.evaluate(() => [...document.querySelectorAll('.kcell[aria-label]')].find((e) => e.getAttribute('aria-label').startsWith('あ '))?.click()); await sleep(400);
   ok('the kana sheet offers "Try writing it"', /Try writing it/.test(await txt()));
   await click('Try writing it'); await sleep(400); await page.waitForSelector('.trace-box');
