@@ -6,6 +6,7 @@ import { audioKey } from '../src/app/audioKey';
 import { recordingUrl } from '../src/app/speech';
 import { KANA } from '../src/domain/kanaCourse';
 import { KANA_EXAMPLES } from '../src/domain/kanaExamples';
+import { SENTENCES } from '../src/domain/sentences';
 
 const files = recordings as Record<string, string>;
 
@@ -23,6 +24,11 @@ describe('recorded voice', () => {
       'こんにちは',
     ].filter((t) => !files[audioKey(t)]);
     expect(missing).toEqual([]);
+  });
+  it('every fill-the-gap sentence has a recording, so "Hear the sentence" is the natural voice', () => {
+    const missing = SENTENCES.map((s) => s.ja).filter((t) => !files[audioKey(t)]);
+    expect(missing).toEqual([]);
+    expect(recordingUrl('これは雑誌です。')).toMatch(/audio\/[0-9a-f]{10}\.m4a$/);
   });
   it('every recording file in the list exists', () => {
     const gone = Object.values(files).filter((f) => !existsSync(`public/audio/${f}`));

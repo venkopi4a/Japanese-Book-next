@@ -1702,5 +1702,329 @@
   "reading": "みず",
   "voice": "openjtalk mei (fallback)",
   "whisper_heard": "水"
+ },
+ "これは雑誌です": {
+  "kind": "sentence",
+  "reading": "コレワザッシデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.51
+ },
+ "わたしの本はここです": {
+  "kind": "sentence",
+  "reading": "ワタシノホンワココデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.1
+ },
+ "よく本を読みます": {
+  "kind": "sentence",
+  "reading": "ヨクホンヲヨミマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.65
+ },
+ "ときどき映画を見ます": {
+  "kind": "sentence",
+  "reading": "トキドキエーガヲミマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.93
+ },
+ "にゅーすを見ます": {
+  "kind": "sentence",
+  "reading": "ニュースヲミマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.38
+ },
+ "わたしは野球が好きです": {
+  "kind": "sentence",
+  "reading": "ワタシワヤキューガスキデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.13
+ },
+ "あにめは面白いです": {
+  "kind": "sentence",
+  "reading": "アニメワオモシロイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.84
+ },
+ "漫画を読みます": {
+  "kind": "sentence",
+  "reading": "マンガヲヨミマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.51
+ },
+ "ろっくを聞きます": {
+  "kind": "sentence",
+  "reading": "ロックヲキキマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.56
+ },
+ "じゃずも聞きます": {
+  "kind": "sentence",
+  "reading": "ジャズモキキマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.5
+ },
+ "ばすけっとぼーるが好きです": {
+  "kind": "sentence",
+  "reading": "バスケットボールガスキデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.11
+ },
+ "映画は面白いです": {
+  "kind": "sentence",
+  "reading": "エーガワオモシロイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.79
+ },
+ "ここは静かな町です": {
+  "kind": "sentence",
+  "reading": "ココワシズカナマチデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.06
+ },
+ "とても大きい都市です": {
+  "kind": "sentence",
+  "reading": "トテモオーキイトシデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.97
+ },
+ "町は賑やかです": {
+  "kind": "sentence",
+  "reading": "マチワニギヤカデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.73
+ },
+ "わたしの友達は優しいです": {
+  "kind": "sentence",
+  "reading": "ワタシノトモダチワヤサシイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.61
+ },
+ "友達は学生です": {
+  "kind": "sentence",
+  "reading": "トモダチワガクセーデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.98
+ },
+ "赤いかばんです": {
+  "kind": "sentence",
+  "reading": "アカイカバンデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.56
+ },
+ "白い靴です": {
+  "kind": "sentence",
+  "reading": "シロイクツデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.46
+ },
+ "手袋と帽子とこーとです": {
+  "kind": "sentence",
+  "reading": "テブクロトボーシトコートデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.3
+ },
+ "空港はあそこです": {
+  "kind": "sentence",
+  "reading": "クーコーワアソコデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.77
+ },
+ "ほてるはどこですか": {
+  "kind": "sentence",
+  "reading": "ホテルワドコデスカ。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.8
+ },
+ "ばす停はそこです": {
+  "kind": "sentence",
+  "reading": "バステーワソコデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.67
+ },
+ "日本の大学です": {
+  "kind": "sentence",
+  "reading": "ニッポンノダイガクデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.74
+ },
+ "でぱーととこんびにはここです": {
+  "kind": "sentence",
+  "reading": "デパートトコンビニワココデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.47
+ },
+ "今二時です": {
+  "kind": "sentence",
+  "reading": "イマ、ニジデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.0
+ },
+ "一時半です": {
+  "kind": "sentence",
+  "reading": "イチジハンデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.37
+ },
+ "地下鉄の切符です": {
+  "kind": "sentence",
+  "reading": "チカテツノキップデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.93
+ },
+ "地図とぱすぽーとです": {
+  "kind": "sentence",
+  "reading": "チズトパスポートデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.79
+ },
+ "傘は白いです": {
+  "kind": "sentence",
+  "reading": "カサワシロイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.53
+ },
+ "らーめんはおいしいです": {
+  "kind": "sentence",
+  "reading": "ラーメンワオイシイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.76
+ },
+ "かれーも好きです": {
+  "kind": "sentence",
+  "reading": "カレーモスキデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.51
+ },
+ "ぴざとけーきです": {
+  "kind": "sentence",
+  "reading": "ピザトケーキデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.57
+ },
+ "ご飯と水です": {
+  "kind": "sentence",
+  "reading": "ゴハントミズデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.58
+ },
+ "ご飯はおいしいです": {
+  "kind": "sentence",
+  "reading": "ゴハンワオイシイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.66
+ },
+ "わたしの友達は医者です": {
+  "kind": "sentence",
+  "reading": "ワタシノトモダチワイシャデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.34
+ },
+ "あの人は弁護士です": {
+  "kind": "sentence",
+  "reading": "アノヒトワベンゴシデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.87
+ },
+ "友達は優しい人です": {
+  "kind": "sentence",
+  "reading": "トモダチワヤサシイヒトデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.27
+ },
+ "べとなむ人の友達です": {
+  "kind": "sentence",
+  "reading": "ベトナムジンノトモダチデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.23
+ },
+ "かなだ人の学生です": {
+  "kind": "sentence",
+  "reading": "カナダジンノガクセーデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.04
+ },
+ "ぶらじる人の医者です": {
+  "kind": "sentence",
+  "reading": "ブラジルジンノイシャデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.84
+ },
+ "いぎりす人の友達です": {
+  "kind": "sentence",
+  "reading": "イギリスジンノトモダチデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.19
+ },
+ "かなだは大きいです": {
+  "kind": "sentence",
+  "reading": "カナダワオーキイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.73
+ },
+ "ぶらじるの友達です": {
+  "kind": "sentence",
+  "reading": "ブラジルノトモダチデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.94
+ },
+ "いぎりすの雑誌です": {
+  "kind": "sentence",
+  "reading": "イギリスノザッシデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.79
+ },
+ "すまほは小さいです": {
+  "kind": "sentence",
+  "reading": "スマホワチーサイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.85
+ },
+ "ぱそこんは大きいです": {
+  "kind": "sentence",
+  "reading": "パソコンワオーキイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.83
+ },
+ "日本のあにめです": {
+  "kind": "sentence",
+  "reading": "ニッポンノアニメデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.59
+ },
+ "わたしは日本出身です": {
+  "kind": "sentence",
+  "reading": "ワタシワニッポンシュッシンデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.15
+ },
+ "きれいな町です": {
+  "kind": "sentence",
+  "reading": "キレイナマチデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.53
+ },
+ "明るい友達です": {
+  "kind": "sentence",
+  "reading": "アカルイトモダチデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.78
+ },
+ "かっこいい帽子です": {
+  "kind": "sentence",
+  "reading": "カッコイイボーシデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.71
+ },
+ "小さいかばんです": {
+  "kind": "sentence",
+  "reading": "チーサイカバンデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.69
+ },
+ "大きいこーとです": {
+  "kind": "sentence",
+  "reading": "オーキイコートデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.68
  }
 }
