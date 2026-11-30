@@ -299,7 +299,7 @@ await step('traffic light', async () => {
     for (const name of names) {
       const db = await new Promise((res) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); });
       if (!db.objectStoreNames.contains('attempts')) continue;
-      const tx = db.transaction('attempts', 'readwrite'); const st = tx.objectStore('attempts'); const t0 = Date.now() - 10 * 3600e3; let i = 0;
+      const tx = db.transaction('attempts', 'readwrite'); const st = tx.objectStore('attempts'); const t0 = Date.now() - 5 * 86400e3; let i = 0;
       const add = (ch, pattern) => { for (const c of pattern) st.put({ id: `seed${ch}${i++}`, wordId: `kana:h:${ch}`, sessionId: 'seed', ts: t0 + i * 60e3, exercise: 'kana-sound-mc', skill: 'recognition', shown: ch, expected: ch, submitted: ch, correct: c === 'y', firstTry: true, boxBefore: 0, responseMs: null, mistakes: [] }); };
       add('あ', 'nn'); add('か', 'ynn'); add('さ', 'yn'); add('い', 'yyy'); add('き', 'yyyy'); add('う', 'y'); add('こ', 'nyyyn');
       await new Promise((r) => (tx.oncomplete = r));
@@ -317,6 +317,14 @@ await step('traffic light', async () => {
   await click('Practise the weak', '.btn'); await sleep(500);
   ok('the weak-kana practice starts a review', !!(await page.$('.qcard, .kq, .options, .opts')));
   await shot('k18-weak-practice');
+  await page.evaluate(() => document.querySelector('button[aria-label="End session"]')?.click()); await sleep(500);
+  await tab('Today'); await sleep(300);
+  ok('Today asks for a backup when nothing was ever saved', /Save your progress to a file/.test(await txt()) && !!(await page.$('button[name=backup-now]')));
+  await shot('k19-backup-nudge');
+  await page.click('button[name=backup-later]'); await sleep(300);
+  ok('"Later" hides the reminder', !/Save your progress to a file/.test(await txt()));
+  await page.click('button[aria-label="Settings"]'); await sleep(300);
+  ok('Settings tells whether the browser keeps the data', /Storage:/.test(await txt()));
 });
 
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

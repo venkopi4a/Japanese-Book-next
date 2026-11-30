@@ -478,3 +478,5 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .t-yellow > i, .lately.t-yellow i { background: var(--mid); }
 .t-green > i, .lately.t-green i { background: var(--ok); }
 .lately { font-size: 13px; color: var(--mu); margin-top: 4px; }
+
+.backup-nudge { margin-top: 14px; border-color: var(--mid); background: var(--mid-bg); }

@@ -1,3 +1,4 @@
+import { requestPersistence } from './safety';
 import { createContext } from 'preact';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -39,6 +40,7 @@ export function AppProvider({ profile, onSwitch, children }: { profile: Profile;
     (async () => {
       const repo = new Repo(await openUserDb(dbName(import.meta.env.BASE_URL, profile.id)));
       await repo.seedLibrary(LIBRARY);
+      void requestPersistence(); // ask the browser not to clear this data when space runs low
       const reload = async () => {
         const [words, states, attempts] = await Promise.all([repo.listWords(), repo.getStates(), repo.attemptsSince(0)]);
         setCtx({ repo, words, states, attempts, reload });
