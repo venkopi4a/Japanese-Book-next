@@ -483,3 +483,15 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 
 .fdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--ru); margin-right: 4px; vertical-align: middle; flex: none; }
 .fdot.t-red { background: var(--bad); } .fdot.t-yellow { background: var(--mid); } .fdot.t-green { background: var(--ok); }
+
+/* Kanji in this word */
+.kanji-card { display: flex; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--ru); }
+.kanji-big { font-size: 48px; line-height: 1; width: 64px; text-align: center; color: var(--ac); flex: none; }
+.kanji-info { min-width: 0; font-size: 15px; }
+
+/* Grammar */
+.grammar-row { display: flex; align-items: center; gap: 14px; }
+.grammar-row .particle { font-size: 34px; width: 52px; text-align: center; color: var(--ac); flex: none; }
+.particle-big { font-size: 84px; line-height: 1.1; text-align: center; color: var(--ac); }
+.particle-big small { display: block; font-size: 15px; color: var(--mu); font-family: var(--sans); }
+.stage .example mark { background: var(--sk2); color: var(--ac); border-radius: 4px; padding: 0 2px; }

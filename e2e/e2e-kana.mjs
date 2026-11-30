@@ -360,6 +360,28 @@ await step('traffic light', async () => {
   ok('ear training ends with a score and says it is not saved', /\d of 8/.test(await txt()) && /not saved or graded/i.test(await txt()));
   await shot('k25-long-or-short-score');
   await click('Done'); await sleep(300);
+  // kanji breakdown on the word sheet
+  await tab('Notebook'); await sleep(300);
+  await page.evaluate(() => [...document.querySelectorAll('.row.tap')].find((e) => e.textContent.includes('学生'))?.click()); await sleep(900);
+  let t2 = await txt();
+  ok('a word sheet lists its kanji with meanings and readings', /Kanji in this word/i.test(t2) && /study/i.test(t2) && /ガク/.test(t2) && /セイ/.test(t2), t2.match(/Kanji in this word[^]{0,200}/i)?.[0]?.replace(/\n/g, ' | '));
+  await page.evaluate(() => [...document.querySelectorAll('.screen')].pop()?.querySelector('[data-kanji]')?.scrollIntoView({ block: 'start' })); await sleep(200);
+  await shot('k26-kanji');
+  await click('Back'); await sleep(300);
+  // grammar
+  await tab('Words'); await sleep(250); await click('Grammar', '.seg-toggle button'); await sleep(250);
+  ok('Words > Grammar lists the particle lessons', (await page.$$('[data-grammar] .grammar-row')).length === 9);
+  await shot('k27-grammar-list');
+  await page.click('.grammar-row[data-lesson=wa]'); await sleep(400);
+  ok('a grammar lesson shows its rule and three recorded examples', (await page.$$('[data-example]')).length === 3 && /topic|as for/i.test(await txt()));
+  await shot('k28-grammar-learn');
+  await page.click('button[name=start-check]'); await sleep(300);
+  ok('the check blanks the particle', /＿＿/.test(await txt()) && (await page.$$('.opts .opt')).length === 3);
+  await shot('k29-grammar-check');
+  for (let n = 0; n < 3; n++) { await page.click('.opts .opt:not([disabled])'); await sleep(150); await click(n === 2 ? 'Finish' : 'Next', '.answer-bar button'); await sleep(150); }
+  ok('the grammar check ends with a score', /\d of 3/.test(await txt()));
+  await click('Done'); await sleep(300);
+  ok('the list remembers the best check', /Best check: \d of 3/.test(await txt()));
 });
 
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

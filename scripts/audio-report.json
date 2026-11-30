@@ -2134,5 +2134,77 @@
   "reading": "オット",
   "voice": "openjtalk mei (speed 0.65)",
   "seconds": 1.04
+ },
+ "わたしは学生です": {
+  "kind": "sentence",
+  "reading": "ワタシワガクセーデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.9
+ },
+ "友達は医者です": {
+  "kind": "sentence",
+  "reading": "トモダチワイシャデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.7
+ },
+ "わたしは映画が好きです": {
+  "kind": "sentence",
+  "reading": "ワタシワエーガガスキデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.11
+ },
+ "友達も学生です": {
+  "kind": "sentence",
+  "reading": "トモダチモガクセーデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.01
+ },
+ "あなたは学生ですか": {
+  "kind": "sentence",
+  "reading": "アナタワガクセーデスカ？",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.09
+ },
+ "これは雑誌ですか": {
+  "kind": "sentence",
+  "reading": "コレワザッシデスカ？",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.73
+ },
+ "日本に行きます": {
+  "kind": "sentence",
+  "reading": "ニッポンニイキマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.49
+ },
+ "二時に行きます": {
+  "kind": "sentence",
+  "reading": "ニジニイキマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.43
+ },
+ "ほてるに行きます": {
+  "kind": "sentence",
+  "reading": "ホテルニイキマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.53
+ },
+ "ほてるでご飯を食べます": {
+  "kind": "sentence",
+  "reading": "ホテルデゴハンヲタベマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.07
+ },
+ "ここで映画を見ます": {
+  "kind": "sentence",
+  "reading": "ココデエーガヲミマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.82
+ },
+ "地下鉄で行きます": {
+  "kind": "sentence",
+  "reading": "チカテツデイキマス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.76
  }
 }

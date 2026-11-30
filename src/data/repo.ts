@@ -10,7 +10,7 @@ import type { LibraryWord } from './library';
 /** Starter words whose text was wrong in an earlier version: libraryId → [wrong, right]. */
 export const LIBRARY_TEXT_FIXES: Record<string, [string, string]> = { t6mo0by: ['おはまえは', 'おなまえは'] };
 
-export const APP_VERSION = '0.24.0';
+export const APP_VERSION = '0.25.0';
 const uuid = () => globalThis.crypto.randomUUID();
 
 export type NewWord = Partial<Word> & Pick<Word, 'text' | 'reading' | 'meaning'>;

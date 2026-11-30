@@ -1,4 +1,4 @@
-"""Recordings for the fill-the-gap sentences (src/domain/sentences.ts): Open JTalk (Mei voice), a little slower than normal.
+"""Recordings for the fill-the-gap sentences (src/domain/sentences.ts) and the grammar examples (src/domain/grammar.ts): Open JTalk (Mei voice), a little slower than normal.
 Run by Claude, never by the app:  /path/to/venv/bin/python scripts/make-sentence-audio.py
 Adds one clip per sentence to public/audio and src/data/audio.json (key = audioKey(ja), see src/app/audioKey.ts),
 and a line to scripts/audio-report.json. Whisper is not run on these (the sandbox has no model); readings are checked by
@@ -35,12 +35,14 @@ def encode(audio, sr, path):
         subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', f.name, '-ac', '1', '-ar', '32000', '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', path], check=True)
 
 if __name__ == '__main__':
-    src = open(os.path.join(ROOT, 'src', 'domain', 'sentences.ts'), encoding='utf-8').read()
-    sentences = re.findall(r"ja: '([^']+)'", src)
+    sentences = []
+    for f in ('sentences.ts', 'grammar.ts'):   # fill-the-gap sentences and the grammar lesson examples
+        sentences += re.findall(r"ja: '([^']+)'", open(os.path.join(ROOT, 'src', 'domain', f), encoding='utf-8').read())
     manifest = json.load(open(MANIFEST, encoding='utf-8')); report = json.load(open(REPORT, encoding='utf-8'))
     for ja in sentences:
         key = audio_key(ja)
         name = hashlib.sha1(key.encode()).hexdigest()[:10] + '.m4a'
+        if key in manifest and os.path.exists(os.path.join(OUT_DIR, manifest[key])): continue   # already recorded
         audio, sr = clip(ja)
         encode(audio, sr, os.path.join(OUT_DIR, name))
         manifest[key] = name
