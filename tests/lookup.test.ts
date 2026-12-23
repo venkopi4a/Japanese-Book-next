@@ -120,3 +120,20 @@ describe('small helpers', () => {
     expect([kindOf('verb'), kindOf('i-adjective'), kindOf('na-adjective'), kindOf('noun'), kindOf('particle'), kindOf('expression'), kindOf('adverb')]).toEqual(['verb', 'adjective', 'adjective', 'noun', 'particle', 'expression', 'word']);
   });
 });
+
+import { splitList, lookupList } from '../src/domain/lookup';
+
+describe('adding a list of words', () => {
+  it('splits by lines, commas and 、, drops bullets, numbers, blanks and repeats', () => {
+    expect(splitList('water\n to eat , train station\n\n- cat\n2. dog\nWater\n水、猫')).toEqual(['water', 'to eat', 'train station', 'cat', 'dog', '水', '猫']);
+    expect(splitList(Array.from({ length: 40 }, (_, i) => `w${i}`).join('\n'))).toHaveLength(30);
+  });
+  it('looks every item up and puts the best match first', async () => {
+    const ix = buildIndex((await import('../src/data/dictionary.json')).default as never);
+    const rows = lookupList(ix, 'water\nneko\n食べます\nxqzzy');
+    expect(rows.map((r) => r.query)).toEqual(['water', 'neko', '食べます', 'xqzzy']);
+    expect(rows[0]!.options[0]!.text).toBe('水');
+    expect(rows[1]!.options[0]!.reading).toBe('ねこ');
+    expect(rows[3]!.options).toEqual([]);
+  });
+});

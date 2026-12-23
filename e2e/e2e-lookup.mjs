@@ -110,6 +110,21 @@ await step('Japanese in English letters (romaji)', async () => {
   ok('adding it from romaji saves the word with its reading and meaning', !!w && w.reading === 'つくえ' && w.meaning === 'desk' && w.source === 'user', JSON.stringify(w));
 });
 
+await step('adding a list of words at once', async () => {
+  await page.click('button[name=list-mode]'); await sleep(300);
+  await page.type('textarea[name=word-list]', 'rain\nyama\ntsukue\nqzxqzx');
+  await page.click('button[name=look-up-list]'); await sleep(500);
+  const rows = await page.$$eval('[data-list-row]', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  ok('every line of the list gets its best match', rows.length === 4 && /雨/.test(rows[0]) && /山/.test(rows[1]) && /already in your notebook/.test(rows[2]) && /No match/.test(rows[3]), rows.join(' | '));
+  const addLabel = await page.$eval('button[name=add-list]', (b) => b.textContent);
+  ok('the word already in the notebook (机) is not ticked again', /Add 2 words/.test(addLabel), addLabel);
+  await shot('l05-list');
+  await page.click('button[name=add-list]'); await sleep(700);
+  const ws = await allOf('words');
+  ok('adding the list saves the ticked words', ws.some((x) => x.text === '雨' && x.source === 'user') && ws.some((x) => x.text === '山' && x.source === 'user'), ws.filter((x) => x.source === 'user').map((x) => x.text).join(','));
+  await page.click('.seg-toggle button:not([name=list-mode])'); await sleep(300);
+});
+
 await step('no match and the by-hand fallback', async () => {
   await typeQ('qzxqzx');
   ok('it says there is no match', /No match for/.test(await txt()));
