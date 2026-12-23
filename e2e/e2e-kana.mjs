@@ -371,7 +371,7 @@ await step('traffic light', async () => {
   await click('Back'); await sleep(300);
   // grammar
   await tab('Words'); await sleep(250); await click('Grammar', '.seg-toggle button'); await sleep(250);
-  ok('Words > Grammar lists the particle lessons', (await page.$$('[data-grammar] .grammar-row')).length === 9);
+  ok('Words > Grammar lists 9 particle lessons and 6 sentence endings', (await page.$$('[data-grammar=particle] .grammar-row')).length === 9 && (await page.$$('[data-grammar=ending] .grammar-row')).length === 6);
   await shot('k27-grammar-list');
   await page.click('.grammar-row[data-lesson=wa]'); await sleep(400);
   ok('a grammar lesson shows its rule and three recorded examples', (await page.$$('[data-example]')).length === 3 && /topic|as for/i.test(await txt()));
@@ -379,10 +379,38 @@ await step('traffic light', async () => {
   await page.click('button[name=start-check]'); await sleep(300);
   ok('the check blanks the particle', /＿＿/.test(await txt()) && (await page.$$('.opts .opt')).length === 3);
   await shot('k29-grammar-check');
-  for (let n = 0; n < 3; n++) { await page.click('.opts .opt:not([disabled])'); await sleep(150); await click(n === 2 ? 'Finish' : 'Next', '.answer-bar button'); await sleep(150); }
-  ok('the grammar check ends with a score', /\d of 3/.test(await txt()));
+  for (let n = 0; n < 3; n++) { await page.click('.opts .opt:not([disabled])'); await sleep(150); await click('Next', '.answer-bar button'); await sleep(150); }
+  ok('after the check comes "build it": tiles and an empty sentence line', /Build it/.test(await txt()) && (await page.$$('[data-tiles] .tile')).length >= 2);
+  await shot('k29b-grammar-build');
+  for (let n = 0; n < 2; n++) {
+    while (await page.$('[data-tiles] .tile:not([disabled])')) { await page.click('[data-tiles] .tile:not([disabled])'); await sleep(60); }
+    await page.click('button[name=check-build]'); await sleep(200);
+    await click(n === 1 ? 'Finish' : 'Next', '.answer-bar button'); await sleep(200);
+  }
+  ok('the grammar lesson ends with a score out of 5', /\d of 5/.test(await txt()));
   await click('Done'); await sleep(300);
-  ok('the list remembers the best check', /Best check: \d of 3/.test(await txt()));
+  ok('the list remembers the best score', /Best: \d of 5/.test(await txt()));
+  // a sentence-ending lesson: the blank covers the whole ending
+  await page.click('.grammar-row[data-lesson=masen]'); await sleep(400);
+  await page.click('button[name=start-check]'); await sleep(300);
+  ok('an ending lesson blanks the whole ending and offers ません', /＿＿/.test(await txt()) && (await page.$$eval('.opts .opt', (b) => b.map((x) => x.textContent))).includes('ません'));
+  await shot('k29c-grammar-ending');
+  const wrong = await page.$$eval('.opts .opt', (b) => b.findIndex((x) => x.textContent !== 'ません'));
+  await (await page.$$('.opts .opt'))[wrong].click(); await sleep(200);
+  ok('a wrong pick explains why it does not fit', (await page.$('[data-why]')) !== null);
+  await shot('k29d-grammar-why');
+  await page.click('[aria-label="End session"]'); await sleep(300);
+  await page.click('.grammar-row[data-lesson=janai]'); await sleep(400);
+  await page.click('button[name=start-check]'); await sleep(300);
+  ok('long endings fit inside their buttons', await page.$$eval('.opts .opt', (b) => b.every((x) => x.scrollWidth <= x.clientWidth + 1)));
+  await shot('k29e-grammar-long');
+  await page.click('[aria-label="End session"]'); await sleep(300);
+  // build sentences practice
+  await click('Practise', '.seg-toggle button'); await sleep(250);
+  await page.click('button[name=build-sentences]'); await sleep(400);
+  ok('Practise > Build sentences opens a round with word tiles', /1 of \d/.test(await txt()) && (await page.$$('[data-tiles] .tile')).length >= 3);
+  await shot('k30-build-sentences');
+  await page.click('[aria-label="End session"]'); await sleep(300);
 });
 
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

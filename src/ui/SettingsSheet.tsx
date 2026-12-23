@@ -5,6 +5,7 @@ import { DEFAULTS } from '../app/settings';
 import { APP_VERSION } from '../data/repo';
 import { dbName } from '../data/db';
 import { BackupError, buildBackup, parseBackup, saveBackupFile, type BackupSummary } from '../data/backup';
+import { loadGrammar, mergeGrammar } from '../app/grammarProgress';
 import { loadProfiles, removeProfile } from '../app/profiles';
 import { chooseVoice, hasVoice, isRobotic, japaneseVoices, loadVoices, onVoicesChanged, speak, speakWithPhone, speechSupported, voiceQuality, type VoiceLike } from '../app/speech';
 
@@ -33,7 +34,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const homeScreen = isHomeScreen();
   const makeBackup = async () => {
     setBusy(true);
-    try { setReady(await buildBackup(repo, profile, settings as unknown as Record<string, unknown>)); }
+    try { setReady(await buildBackup(repo, profile, settings as unknown as Record<string, unknown>, Date.now(), loadGrammar(profile.id) as unknown as Record<string, unknown>)); }
     catch { toast('Could not make the backup. Nothing was changed.'); }
     finally { setBusy(false); }
   };
@@ -55,6 +56,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       const ok = window.confirm(`Restore the backup of ${file.profile.name} from ${when} into ${profile.name}?\n\n${summary.words} words, ${summary.attempts} answers, ${summary.photos} photos.\n\nNothing is deleted. Missing items are added, and a word or skill is replaced only by a more recent copy. The backup's settings replace the current ones.`);
       if (!ok) return;
       const r = await repo.mergeSnapshot(snapshot);
+      mergeGrammar(profile.id, file.grammar);
       const known = Object.fromEntries(Object.entries(file.settings ?? {}).filter(([k, v]) => k in DEFAULTS && typeof v === typeof (DEFAULTS as any)[k]));
       setSettings(known as any);
       await reload();
@@ -149,6 +151,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <p class="m" style="font-size:12px">Stroke order drawings: KanjiVG © Ulrich Apel, CC BY-SA 3.0 (kanjivg.tagaini.net).</p>
         <p class="m" style="margin-top:4px;font-size:11px">Voices: Kokoro (Apache 2.0) for words; Open JTalk with the Mei voice, © Nagoya Institute of Technology (CC BY 3.0), for single kana.</p>
         <p class="m" style="margin-top:4px;font-size:11px">Word lookup: JMdict © Electronic Dictionary Research and Development Group (CC BY-SA 4.0, edrdg.org); word frequency from wordfreq (CC BY-SA 4.0). Kanji meanings and readings: KANJIDIC2 © EDRDG (CC BY-SA 4.0).</p>
+        <p class="m" style="margin-top:4px;font-size:11px">Example sentences for your own words: Tatoeba (tatoeba.org), CC BY 2.0 FR.</p>
       </div>
     </div>
   );

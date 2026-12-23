@@ -495,3 +495,21 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .particle-big { font-size: 84px; line-height: 1.1; text-align: center; color: var(--ac); }
 .particle-big small { display: block; font-size: 15px; color: var(--mu); font-family: var(--sans); }
 .stage .example mark { background: var(--sk2); color: var(--ac); border-radius: 4px; padding: 0 2px; }
+
+/* ---- v0.26: sentence endings, build it ---- */
+.grammar-row .particle.long { font-size: 20px; width: 72px; line-height: 1.15; overflow-wrap: anywhere; }
+.particle-big.long { font-size: 52px; }
+.grammar-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.opt.kana-opt.long { font-size: 24px; white-space: nowrap; padding: 6px 4px; }
+.opt.kana-opt.xlong { font-size: 17px; line-height: 1.25; padding: 6px 4px; word-break: keep-all; }
+.why { color: var(--ink); opacity: .85; }
+.build-card { min-height: 150px; }
+.build-line { min-height: 64px; margin-top: 14px; padding: 10px; border-radius: 16px; border: 2px dashed var(--ru); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; transition: border-color .15s, background-color .15s; }
+.build-line.good { border-style: solid; border-color: var(--ok); background: var(--ok-bg); }
+.build-line.bad { border-style: solid; border-color: var(--warn); background: var(--warn-bg); }
+.tiles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+.tile { min-height: 48px; min-width: 48px; padding: 6px 14px; border-radius: 12px; border: 1.5px solid var(--ru); background: var(--sf); font-size: 22px; color: var(--ink); box-shadow: 0 2px 0 var(--ru); transition: transform .1s, opacity .15s; }
+.tile:active { transform: translateY(1px); box-shadow: none; }
+.tile.used { opacity: .25; box-shadow: none; }
+.tile.placed { background: var(--sf2); animation: pop .2s ease both; }
+@media (prefers-reduced-motion: reduce) { .tile.placed { animation: none; } }

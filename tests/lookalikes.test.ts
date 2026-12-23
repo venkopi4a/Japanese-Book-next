@@ -40,3 +40,17 @@ describe('look-alike kana', () => {
     expect(ids.every((i) => KANA_BY_ID.has(i))).toBe(true);
   });
 });
+
+import { TELL_APART, tellApart } from '../src/domain/lookalikes';
+
+describe('telling look-alikes apart', () => {
+  it('every kana in a look-alike group has a one-line tip', () => {
+    for (const g of LOOKALIKE_GROUPS) for (const c of g) expect(TELL_APART[c], c).toBeTruthy();
+  });
+  it('gives both tips only when the two are look-alikes', () => {
+    expect(tellApart('ぬ', 'め')).toEqual({ answer: TELL_APART['ぬ'], picked: TELL_APART['め'] });
+    expect(tellApart('シ', 'ツ')?.picked).toMatch(/side by side/);
+    expect(tellApart('あ', 'ぬ')).toBeNull();
+    expect(tellApart('あ', 'あ')).toBeNull();
+  });
+});

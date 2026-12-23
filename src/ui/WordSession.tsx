@@ -1,3 +1,4 @@
+import { sentencesFor } from '../domain/sentences';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { buildExercise, readingHelp, romajiOf, type Exercise, type Known } from '../app/exercise';
@@ -119,7 +120,7 @@ export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; 
   // ---------- learn card ----------
   if (step.kind === 'learn') {
     const w = step.word;
-    const ex0 = w.examples[0];
+    const ex0 = w.examples[0] ?? sentencesFor(w)[0];
     return (
       <Overlay>
         {top}

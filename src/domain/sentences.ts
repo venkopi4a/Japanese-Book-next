@@ -86,3 +86,61 @@ export function slotOf(w: Pick<Word, 'text' | 'topic'>): 'adj' | 'verb' | 'noun'
   if (w.topic === 'Grammar' || w.topic === 'Greetings' || w.topic === 'Frequency' || w.topic === 'Numbers' || w.topic === 'Time') return 'other';
   return 'noun';
 }
+
+/** Words that point (this, that, here …): always one tile. */
+const DEMONSTRATIVES = ['この', 'その', 'あの', 'どの', 'これ', 'それ', 'あれ', 'どれ', 'ここ', 'そこ', 'あそこ', 'どこ'];
+
+/** Particles that become their own tile when a sentence is cut up for "build it". */
+const PARTICLES = new Set(['は', 'を', 'の', 'が', 'も', 'と', 'か', 'に', 'で', 'へ', 'や']);
+
+/**
+ * Cuts a sentence into word tiles for "build it": the known words (longest first) and the particles become tiles,
+ * anything else between them becomes one tile, and a single leftover character that is not a particle (な in 静かな)
+ * joins the tile before it. Returns null when the sentence cannot be cut into 3-8 tiles that spell it exactly.
+ */
+export function sentenceTiles(ja: string, known: string[]): string[] | null {
+  const s = ja.replace(/[。、？！?!\s]/g, '');
+  // pointing words contain の/こ/そ/あ and must never be split (あの is one word, not あ + の)
+  const words = [...new Set([...known, ...DEMONSTRATIVES].filter((k) => k && k.length > 0))].sort((a, b) => b.length - a.length);
+  const out: string[] = [];
+  let rest = '';
+  const flush = () => {
+    if (!rest) return;
+    if (rest.length === 1 && !PARTICLES.has(rest) && out.length) out[out.length - 1] += rest;
+    else out.push(rest);
+    rest = '';
+  };
+  for (let i = 0; i < s.length;) {
+    const w = words.find((k) => s.startsWith(k, i));
+    if (w) { flush(); out.push(w); i += w.length; continue; }
+    const c = s[i]!;
+    if (PARTICLES.has(c) && i > 0) { flush(); out.push(c); i++; continue; }   // a sentence never starts with a particle
+    rest += c; i++;
+  }
+  flush();
+  return out.join('') === s && out.length >= 3 && out.length <= 8 ? out : null;
+}
+
+export interface BuildSentenceItem { ja: string; en: string; build: string }
+/**
+ * Sentences for Words > Practise > Build sentences: the built-in sentences and the learner's own examples whose words
+ * have all been met (when at least `min` such exist; otherwise any), each cut into tiles by the starter and notebook words.
+ */
+export function buildSentences(words: Pick<Word, 'id' | 'text' | 'examples' | 'deletedAt'>[], met: Set<string>, min = 4): BuildSentenceItem[] {
+  const live = words.filter((w) => !w.deletedAt);
+  const known = live.map((w) => w.text);
+  const metTexts = new Set(live.filter((w) => met.has(w.id)).map((w) => w.text));
+  const pool: (Example & { words: string[] })[] = [
+    ...SENTENCES.map((s) => ({ ...s, words: s.gap })),
+    ...live.flatMap((w) => (w.examples ?? []).filter((e) => e.ja && e.en).map((e) => ({ ...e, words: [w.text] }))),
+  ];
+  const seen = new Set<string>();
+  const items = pool.flatMap((s) => {
+    if (seen.has(s.ja)) return [];
+    seen.add(s.ja);
+    const tiles = sentenceTiles(s.ja, known);
+    return tiles ? [{ ja: s.ja, en: s.en, build: tiles.join('|'), ready: s.words.every((t) => metTexts.has(t)) }] : [];
+  });
+  const ready = items.filter((x) => x.ready);
+  return (ready.length >= min ? ready : items).map(({ ja, en, build }) => ({ ja, en, build }));
+}

@@ -16,6 +16,8 @@ export interface BackupFile {
   format: typeof BACKUP_FORMAT; version: number; app: string; exportedAt: number;
   profile: { name: string };
   settings: Record<string, unknown>;
+  /** Best grammar scores (added in v0.26; older files have none). */
+  grammar?: Record<string, unknown>;
   data: Omit<Snapshot, 'photos'> & { photos: PhotoFile[] };
 }
 export interface BackupSummary { words: number; attempts: number; photos: number }
@@ -28,11 +30,11 @@ const b64 = (bytes: Uint8Array) => {
 };
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-export async function buildBackup(repo: Repo, profile: { name: string }, settings: Record<string, unknown>, now = Date.now()): Promise<{ text: string; name: string; summary: BackupSummary }> {
+export async function buildBackup(repo: Repo, profile: { name: string }, settings: Record<string, unknown>, now = Date.now(), grammar: Record<string, unknown> = {}): Promise<{ text: string; name: string; summary: BackupSummary }> {
   const snap = await repo.snapshot();
   const photos: PhotoFile[] = [];
   for (const p of snap.photos) photos.push({ id: p.id, width: p.width, height: p.height, createdAt: p.createdAt, type: p.blob.type, data: b64(new Uint8Array(await p.blob.arrayBuffer())) });
-  const file: BackupFile = { format: BACKUP_FORMAT, version: BACKUP_VERSION, app: APP_VERSION, exportedAt: now, profile: { name: profile.name }, settings, data: { ...snap, photos } };
+  const file: BackupFile = { format: BACKUP_FORMAT, version: BACKUP_VERSION, app: APP_VERSION, exportedAt: now, profile: { name: profile.name }, settings, grammar, data: { ...snap, photos } };
   const day = new Date(now).toISOString().slice(0, 10);
   const who = profile.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'backup';
   return { text: JSON.stringify(file), name: `japanese-book-${who}-${day}.json`, summary: { words: snap.words.length, attempts: snap.attempts.length, photos: photos.length } };

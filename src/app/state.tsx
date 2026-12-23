@@ -1,6 +1,7 @@
 import { requestPersistence } from './safety';
 import { createContext } from 'preact';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { fillExamples } from './examples';
 import type { ComponentChildren } from 'preact';
 import { dbName, openUserDb } from '../data/db';
 import { LIBRARY } from '../data/library';
@@ -44,6 +45,8 @@ export function AppProvider({ profile, onSwitch, children }: { profile: Profile;
       const reload = async () => {
         const [words, states, attempts] = await Promise.all([repo.listWords(), repo.getStates(), repo.attemptsSince(0)]);
         setCtx({ repo, words, states, attempts, reload });
+        // the learner's own words get example sentences in the background (once each); refresh when any did
+        void fillExamples(repo, words, profile.id).then((n) => { if (n) void reload(); }, () => {});
       };
       await reload();
     })();

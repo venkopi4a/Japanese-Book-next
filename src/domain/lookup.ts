@@ -142,3 +142,17 @@ export function lookup(ix: DictIndex, query: string, limit = 8): Match[] {
       return { text, reading, pos, kind: kindOf(pos), rank, meaning: meaningOf(senses, b.first) };
     });
 }
+
+/** Splits a pasted list into separate words: one per line, or separated by commas, 、 or ・. Duplicates and blanks are dropped; at most 30. */
+export function splitList(text: string): string[] {
+  const seen = new Set<string>();
+  return text.split(/[\n\r,，、;；・]+/).map((s) => s.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter((s) => {
+    const k = s.toLowerCase();
+    if (!s || seen.has(k)) return false;
+    seen.add(k); return true;
+  }).slice(0, 30);
+}
+
+export interface ListRow { query: string; options: Match[] }
+/** Looks up every word of a pasted list: the best few matches each (the first is the one that will be added). */
+export const lookupList = (ix: DictIndex, text: string, per = 4): ListRow[] => splitList(text).map((query) => ({ query, options: lookup(ix, query, per) }));
