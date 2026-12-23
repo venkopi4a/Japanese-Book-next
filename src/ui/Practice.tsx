@@ -10,6 +10,7 @@ import { planMistakes, planToday, planWeak, unlockedSkills, wordsIntroducedToday
 import { kanaOf } from '../domain/kanaCourse';
 import type { Skill, SkillState } from '../domain/types';
 import type { SessionItem } from './Session';
+import { BuildPractice } from './BuildSentence';
 import { WordLessonCard, WordPath, useWordPath, type StartWordLesson } from './WordPath';
 
 const SKILLS: [Skill, string, string][] = [
@@ -26,6 +27,7 @@ const wrap = (items: { wordId: string; skill: Skill; kind: 'new' | 'review'; rea
 
 export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }: { onStart: (title: string, items: SessionItem[]) => void; onLesson: StartWordLesson; onAdd: () => void; onSettings: () => void; initialTopics: string[] }) {
   const [view, setView] = useState<'lessons' | 'practise' | 'grammar'>(initialTopics.length ? 'practise' : 'lessons');
+  const [building, setBuilding] = useState(false);
   const path = useWordPath();
   const { words, states, attempts, settings } = useApp();
   const [topics, setTopics] = useState<string[]>(initialTopics);
@@ -98,6 +100,11 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
         {mode('Weak words', 'Skills that keep slipping', wrap(d.weak.slice(0, 15)))}
         {mode('Mistakes', 'What you missed yesterday and today', wrap(d.mistakes.slice(0, 15)))}
       </div>
+      <div class="eyebrow" style="margin-top:26px">Sentences</div>
+      <div class="list">
+        <button class="row tap" name="build-sentences" onClick={() => setBuilding(true)}><span><b style="font-weight:700">Build sentences</b><br /><span class="m">Put a sentence together from word tiles</span></span><span class="m">8</span></button>
+      </div>
+      {building && <BuildPractice onClose={() => setBuilding(false)} />}
       <div class="eyebrow" style="margin-top:26px">Practise a skill</div>
       <div class="list">
         {SKILLS.map(([skill, name, sub]) => mode(name, sub, d.free(skill)))}

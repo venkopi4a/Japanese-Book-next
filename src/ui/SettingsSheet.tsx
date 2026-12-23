@@ -5,6 +5,7 @@ import { DEFAULTS } from '../app/settings';
 import { APP_VERSION } from '../data/repo';
 import { dbName } from '../data/db';
 import { BackupError, buildBackup, parseBackup, saveBackupFile, type BackupSummary } from '../data/backup';
+import { loadGrammar, mergeGrammar } from '../app/grammarProgress';
 import { loadProfiles, removeProfile } from '../app/profiles';
 import { chooseVoice, hasVoice, isRobotic, japaneseVoices, loadVoices, onVoicesChanged, speak, speakWithPhone, speechSupported, voiceQuality, type VoiceLike } from '../app/speech';
 
@@ -33,7 +34,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const homeScreen = isHomeScreen();
   const makeBackup = async () => {
     setBusy(true);
-    try { setReady(await buildBackup(repo, profile, settings as unknown as Record<string, unknown>)); }
+    try { setReady(await buildBackup(repo, profile, settings as unknown as Record<string, unknown>, Date.now(), loadGrammar(profile.id) as unknown as Record<string, unknown>)); }
     catch { toast('Could not make the backup. Nothing was changed.'); }
     finally { setBusy(false); }
   };
@@ -55,6 +56,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       const ok = window.confirm(`Restore the backup of ${file.profile.name} from ${when} into ${profile.name}?\n\n${summary.words} words, ${summary.attempts} answers, ${summary.photos} photos.\n\nNothing is deleted. Missing items are added, and a word or skill is replaced only by a more recent copy. The backup's settings replace the current ones.`);
       if (!ok) return;
       const r = await repo.mergeSnapshot(snapshot);
+      mergeGrammar(profile.id, file.grammar);
       const known = Object.fromEntries(Object.entries(file.settings ?? {}).filter(([k, v]) => k in DEFAULTS && typeof v === typeof (DEFAULTS as any)[k]));
       setSettings(known as any);
       await reload();

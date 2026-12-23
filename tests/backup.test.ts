@@ -89,3 +89,24 @@ describe('backup and restore', () => {
     expect(() => parseBackup(JSON.stringify(good))).toThrow(/damaged/);
   });
 });
+
+import { loadGrammar, mergeGrammar, saveGrammar } from '../src/app/grammarProgress';
+
+describe('grammar scores in the backup', () => {
+  it('are written into the file and merged back on another phone (each lesson keeps its better score)', async () => {
+    const a = await fresh();
+    saveGrammar('pa', 'wa', 5, 5);
+    saveGrammar('pa', 'masen', 2, 5);
+    const { text } = await buildBackup(a, { name: 'A' }, {}, 1000, loadGrammar('pa') as unknown as Record<string, unknown>);
+    const { file } = parseBackup(text);
+    expect(file.grammar).toEqual({ wa: { score: 5, total: 5 }, masen: { score: 2, total: 5 } });
+    saveGrammar('pb', 'masen', 4, 5);
+    expect(mergeGrammar('pb', file.grammar)).toBe(1);
+    expect(loadGrammar('pb')).toEqual({ masen: { score: 4, total: 5 }, wa: { score: 5, total: 5 } });
+  });
+  it('an older backup without grammar changes nothing', () => {
+    saveGrammar('pc', 'o', 3, 3);
+    expect(mergeGrammar('pc', undefined)).toBe(0);
+    expect(loadGrammar('pc')).toEqual({ o: { score: 3, total: 3 } });
+  });
+});

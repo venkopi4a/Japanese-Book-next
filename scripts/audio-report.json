@@ -2206,5 +2206,107 @@
   "reading": "チカテツデイキマス。",
   "voice": "openjtalk mei (speed 0.85)",
   "seconds": 1.76
+ },
+ "これは本です": {
+  "kind": "sentence",
+  "reading": "コレワホンデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.38
+ },
+ "ほてるはここです": {
+  "kind": "sentence",
+  "reading": "ホテルワココデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.65
+ },
+ "お茶を飲みません": {
+  "kind": "sentence",
+  "reading": "オチャヲノミマセン。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.52
+ },
+ "肉を食べません": {
+  "kind": "sentence",
+  "reading": "ニクヲタベマセン。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.57
+ },
+ "てれびを見ません": {
+  "kind": "sentence",
+  "reading": "テレビヲミマセン。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.48
+ },
+ "映画を見ました": {
+  "kind": "sentence",
+  "reading": "エーガヲミマシタ。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.5
+ },
+ "本を読みました": {
+  "kind": "sentence",
+  "reading": "ホンヲヨミマシタ。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.49
+ },
+ "昨日すしを食べました": {
+  "kind": "sentence",
+  "reading": "キノー、スシヲタベマシタ。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.81
+ },
+ "わたしは学生じゃないです": {
+  "kind": "sentence",
+  "reading": "ワタシワガクセージャナイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.26
+ },
+ "これは水じゃないです": {
+  "kind": "sentence",
+  "reading": "コレワミズジャナイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.79
+ },
+ "今日は休みじゃないです": {
+  "kind": "sentence",
+  "reading": "キョーワヤスミジャナイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.93
+ },
+ "昨日は雨でした": {
+  "kind": "sentence",
+  "reading": "キノーワアメデシタ。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.65
+ },
+ "てすとは昨日でした": {
+  "kind": "sentence",
+  "reading": "テストワキノーデシタ。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.81
+ },
+ "先生は親切でした": {
+  "kind": "sentence",
+  "reading": "センセーワシンセツデシタ。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.15
+ },
+ "この部屋は大きくないです": {
+  "kind": "sentence",
+  "reading": "コノヘヤワオーキクナイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.11
+ },
+ "今日は寒くないです": {
+  "kind": "sentence",
+  "reading": "キョーワサムクナイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 1.83
+ },
+ "このらーめんは高くないです": {
+  "kind": "sentence",
+  "reading": "コノラーメンワタカクナイデス。",
+  "voice": "openjtalk mei (speed 0.85)",
+  "seconds": 2.3
  }
 }
