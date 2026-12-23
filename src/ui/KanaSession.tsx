@@ -1,3 +1,4 @@
+import { tellApart } from '../domain/lookalikes';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { toRomaji } from 'wanakana';
 import { useApp } from '../app/state';
@@ -194,6 +195,7 @@ export function KanaSession({ mode, onClose, onStart }: { mode: KanaMode; onClos
         {wrong && <>
           <div><b>Not quite.</b> <span class="j" lang="ja" style="font-size:22px">{step.kana.char}</span> is <b>{step.kana.romaji}</b></div>
           {step.kana.hint && <div class="m" style="margin-top:2px">{step.kana.hint}</div>}
+          {listening && picked && (() => { const t = tellApart(question.answer, picked); return t && <div class="m why" data-why="" style="margin-top:4px"><span lang="ja">{question.answer}</span>: {t.answer}. <span lang="ja">{picked}</span>: {t.picked}.</div>; })()}
           {!step.second && <div class="m" style="margin-top:2px">It comes back once more before the end.</div>}
           <button class="btn primary" style="width:100%;margin-top:10px" onClick={next}>Continue</button>
         </>}
