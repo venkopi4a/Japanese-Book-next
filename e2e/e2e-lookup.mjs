@@ -122,6 +122,9 @@ await step('adding a list of words at once', async () => {
   await page.click('button[name=add-list]'); await sleep(700);
   const ws = await allOf('words');
   ok('adding the list saves the ticked words', ws.some((x) => x.text === '雨' && x.source === 'user') && ws.some((x) => x.text === '山' && x.source === 'user'), ws.filter((x) => x.source === 'user').map((x) => x.text).join(','));
+  await sleep(1500);
+  const ame = (await allOf('words')).find((x) => x.text === '雨');
+  ok('a word you add gets a real example sentence by itself', !!ame && ame.examples.length > 0 && ame.examples[0].ja.includes('雨') && !!ame.examples[0].en, JSON.stringify(ame?.examples));
   await page.click('.seg-toggle button:not([name=list-mode])'); await sleep(300);
 });
 

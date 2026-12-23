@@ -151,6 +151,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <p class="m" style="font-size:12px">Stroke order drawings: KanjiVG © Ulrich Apel, CC BY-SA 3.0 (kanjivg.tagaini.net).</p>
         <p class="m" style="margin-top:4px;font-size:11px">Voices: Kokoro (Apache 2.0) for words; Open JTalk with the Mei voice, © Nagoya Institute of Technology (CC BY 3.0), for single kana.</p>
         <p class="m" style="margin-top:4px;font-size:11px">Word lookup: JMdict © Electronic Dictionary Research and Development Group (CC BY-SA 4.0, edrdg.org); word frequency from wordfreq (CC BY-SA 4.0). Kanji meanings and readings: KANJIDIC2 © EDRDG (CC BY-SA 4.0).</p>
+        <p class="m" style="margin-top:4px;font-size:11px">Example sentences for your own words: Tatoeba (tatoeba.org), CC BY 2.0 FR.</p>
       </div>
     </div>
   );
