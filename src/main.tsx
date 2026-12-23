@@ -34,6 +34,12 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
         }
       });
     });
+    // an iPhone Home Screen app is usually resumed, not restarted, so also look for a new version whenever it comes back
+    // to the screen (at most every 10 minutes) instead of only when it starts
+    let lastCheck = Date.now();
+    const check = () => { if (Date.now() - lastCheck > 10 * 60_000) { lastCheck = Date.now(); void reg.update().catch(() => {}); } };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    window.addEventListener('focus', check);
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
   }).catch(() => { /* the app still works online without the offline worker */ });
