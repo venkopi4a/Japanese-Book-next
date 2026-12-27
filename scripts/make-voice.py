@@ -233,12 +233,12 @@ def check(work, part, parts):
         left = rest
     print(f'part {part}: done, {len(left)} for the second look', flush=True)
 
-def fix(work, most=30):
+def fix(work, part=0, parts=1, most=30):
     """What was not heard right in a group: heard alone, and recorded again up to three times. Stops after a while, because
     PyTorch never gives memory back; exit code 3 = more to do, start it again."""
     import soundfile as sf
     threads = int(os.environ.get('THREADS', 4)); done = heard_so_far(work); path = lambda x: os.path.join(work, 'wav', x['name'] + '.flac')
-    left = [x for x in json.load(open(os.path.join(work, 'todo.json'))) if x['name'] not in done and os.path.exists(path(x))]
+    left = [x for x in json.load(open(os.path.join(work, 'todo.json')))[part::parts] if x['name'] not in done and os.path.exists(path(x))]
     listen, voice, lost, takes = listener('medium', threads), None, [], 0
     for i, x in enumerate(left):
         if takes >= most: print(f'{len(left) - i} left, left out {lost}', flush=True); sys.exit(3)
@@ -249,7 +249,7 @@ def fix(work, most=30):
             if off(h, x) < best[0] or heard_ok(h, x): best = (off(h, x), h, b)
         good = heard_ok(best[1], x); near = close(best[1], x)
         if best[2] is not a: sf.write(path(x), best[2], SR, format='FLAC')
-        note(os.path.join(work, 'heard-fix.jsonl'), x, True if good else 'near' if near else False, best[1], tries)
+        note(os.path.join(work, f'heard-fix{part}.jsonl'), x, True if good else 'near' if near else False, best[1], tries)
         if not good and not near: lost.append(x['text'] + ' heard as ' + best[1])
     print('all heard, left out', lost, flush=True)
 
@@ -288,5 +288,5 @@ if __name__ == '__main__':
     if cmd == 'pick': pick(a[0], a[1])
     elif cmd == 'say': say(a[0], int(a[1]))
     elif cmd == 'check': check(a[0], int(a[1]), int(a[2]))
-    elif cmd == 'fix': fix(a[0])
+    elif cmd == 'fix': fix(a[0], *map(int, a[1:]))
     elif cmd == 'pack': pack(a[0], int(a[1]) if len(a) > 1 else 1)
