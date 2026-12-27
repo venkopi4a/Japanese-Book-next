@@ -10,6 +10,8 @@ that is not heard as the right word is made again, and one that is far off is le
   python make-voice.py say   <work dir> <workers>             records what is missing (the workers share one loaded voice)
   python make-voice.py check <work dir> <part> <parts>        listens to every clip
   python make-voice.py fix   <work dir>                       records again what was not heard right (repeat while it exits with 3)
+  python make-voice.py extra <work dir>                       everyday words that would borrow the melody of a sound-alike (紙 from 神)
+  python make-voice.py spare <work dir> [part parts]          what this voice does not say clearly, by Kokoro (needs kokoro-onnx, misaki[ja])
   python make-voice.py pack  <work dir>                       writes public/voice, src/data/voice.json, src/data/word-sentences.json
 VOICE_KIT = folder with sbv.py, m/lux, bert, w-small, w-medium. Each step can be stopped and started again.
 """
@@ -255,15 +257,71 @@ def fix(work, part=0, parts=1, most=30):
         if not good and not near: lost.append(x['text'] + ' heard as ' + best[1])
     print('all heard, left out', lost, flush=True)
 
+EXTRA = '箸|はし 飴|あめ 鼻|はな 髪|かみ 紙|かみ 歯|は 葉|は 火|ひ 変える|かえる 飼う|かう 奥|おく 糸|いと 振る|ふる 空き|あき 鮭|さけ 柿|かき 牡蠣|かき 酢|す 咳|せき 端|はし'
+def extra(work):
+    import soundfile as sf
+    f = os.path.join(work, 'todo.json'); todo = json.load(open(f)); have = {x['key'] for x in todo}
+    for k in EXTRA.split():
+        if k not in have: text, reading = k.split('|'); todo.append({'kind': 'word', 'text': text, 'reading': reading, 'say': text, 'want': reading, 'key': k, 'name': name_of(k)})
+    json.dump(todo, open(f, 'w'), ensure_ascii=False)
+    sys.path.insert(0, KIT); from sbv import Sbv
+    threads = int(os.environ.get('THREADS', 4)); voice, listen, done = Sbv(threads, ('lux',)), listener('medium', threads), heard_so_far(work)
+    for x in todo:
+        if x['key'] not in EXTRA.split() or x['name'] in done: continue
+        for t in range(4):
+            a = take(voice, x, t); h = listen([a]); ok = heard_ok(h, x)
+            if ok: break
+        sf.write(os.path.join(work, 'wav', x['name'] + '.flac'), a, SR, format='FLAC'); note(os.path.join(work, 'heard-extra.jsonl'), x, bool(ok), h, t + 1); print(x['key'], bool(ok), h, flush=True)
+
+def sound(d, x):
+    """Good enough to teach with? A word or a form has to be heard exactly: this voice slurs the first sound of some words (へた came out
+    as "peta", 円 as "den"), so "almost" may teach a wrong consonant. A sentence may be written down differently, but has to begin right."""
+    if d['ok'] is True or heard_ok(d['heard'], x): return True
+    return d['ok'] == 'near' and x['kind'] == 'sentence' and romaji(d['heard'])[:3] == romaji(x['text'])[:3]
+
+def latest(work):
+    import glob; heard = {}
+    for f in sorted(glob.glob(os.path.join(work, 'heard-*.jsonl'))):   # a later look counts more: check, extra, fix, spare
+        for l in open(f): d = json.loads(l); heard[d['name']] = d
+    return heard
+
+def spare(work, part=0, parts=1):
+    """What Lux does not say clearly, by Kokoro: a round per voice, heard in groups first, then alone. Only what is heard exactly is kept.
+    The judge was tested on 24 known-good recordings: the medium model hears 22 of them right."""
+    import soundfile as sf, scipy.signal as ss; from kokoro_onnx import Kokoro; from misaki import ja
+    log = os.path.join(work, f'heard-spare{part}.jsonl'); done = {json.loads(l)['name'] for l in open(log)} if os.path.exists(log) else set()
+    heard = latest(work); listen, g2p = listener('medium', int(os.environ.get('THREADS', 4))), ja.JAG2P()
+    kokoro = Kokoro(os.path.join(KIT, 'kokoro', 'model.onnx'), os.path.join(KIT, 'kokoro', 'voices.npz'))
+    left = [x for x in json.load(open(os.path.join(work, 'todo.json')))[part::parts] if x['name'] in heard and x['name'] not in done and not sound(heard[x['name']], x) and (x['kind'] != 'sentence' or x.get('app'))]
+    said = {}
+    def take2(x, voice):
+        a, sr = kokoro.create(g2p(x['say'].rstrip('。'))[0] + '.', voice=voice, speed=.9, lang='ja', is_phonemes=True)
+        return shape(ss.resample_poly(a, 147, 80).astype(np.float32))
+    def keep(x, a, h, voice): sf.write(os.path.join(work, 'wav', x['name'] + '.flac'), a, SR, format='FLAC'); note(log, x, True, h, 1); print(x['text'], voice, h[:30], flush=True)
+    for voice in ('jf_alpha', 'jf_tebukuro', 'jf_gongitsune'):
+        takes, rest = [(x, take2(x, voice)) for x in left], []
+        while takes:
+            group, secs = [], 0.0
+            while takes and len(group) < 10 and secs + len(takes[0][1]) / SR + .9 < 26: group.append(takes.pop(0)); secs += len(group[-1][1]) / SR + .9
+            pieces = [p for p in re.split(r'[\s。、,.！？!?]+', listen([a for _, a in group])) if p]
+            for i, (x, a) in enumerate(group):
+                h = pieces[i] if len(pieces) == len(group) else next((p for p in pieces if heard_ok(p, x)), '')
+                if heard_ok(h, x): keep(x, a, h, voice)
+                else: rest.append((x, a))
+        left = []
+        for x, a in rest:
+            h = listen([a])
+            if heard_ok(h, x): keep(x, a, h, voice)
+            else: left.append(x); said[x['name']] = h
+        print(f'-- {voice}: {len(left)} left', flush=True)
+    for x in left: note(log, x, False, said[x['name']], 3); print('NO', x['text'], said[x['name']][:30], flush=True)
+
 # ---- packing ---------------------------------------------------------------------------------------------------------
 def pack(work, version=1):
-    import glob; from concurrent.futures import ThreadPoolExecutor
-    todo = json.load(open(os.path.join(work, 'todo.json'))); heard = {}
-    for f in glob.glob(os.path.join(work, 'heard-*.jsonl')):
-        for l in open(f): d = json.loads(l); heard[d['name']] = d
+    from concurrent.futures import ThreadPoolExecutor
+    todo = json.load(open(os.path.join(work, 'todo.json'))); heard = latest(work)
     for x in todo:
-        d = heard.get(x['name'])
-        if d and not d['ok'] and heard_ok(d['heard'], x): d['ok'] = True   # the rules may have become fairer since
+        if x['name'] in heard: heard[x['name']]['ok'] = sound(heard[x['name']], x)
     dest = os.path.join(ROOT, 'public', 'voice'); os.makedirs(dest, exist_ok=True)
     good = [x for x in todo if heard.get(x['name'], {}).get('ok') and not x.get('app')]
     def encode(x, out): subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', os.path.join(work, 'wav', x['name'] + '.flac'), '-ac', '1', '-ar', '24000', '-c:a', 'aac', '-b:a', '36k', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-movflags', '+faststart', out], check=True)
@@ -294,4 +352,6 @@ if __name__ == '__main__':
     elif cmd == 'say': say(a[0], int(a[1]))
     elif cmd == 'check': check(a[0], int(a[1]), int(a[2]))
     elif cmd == 'fix': fix(a[0], *map(int, a[1:]))
+    elif cmd == 'extra': extra(a[0])
+    elif cmd == 'spare': spare(a[0], *map(int, a[1:]))
     elif cmd == 'pack': pack(a[0], int(a[1]) if len(a) > 1 else 1)

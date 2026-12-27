@@ -4,7 +4,7 @@ const PORT = 4192, srv = serve(PORT, { root: SITE }), b = await launch(), page =
 const open = async () => { await page.goto(`http://localhost:${PORT}${BASE}`, { waitUntil: 'networkidle0' }); await page.waitForSelector('.tabbar'); await sleep(400); };
 const sheet = () => page.$eval('.overlay', (e) => e.innerText);
 await open();
-// own words: 待つ and 持つ were taken for each other twice; 学校 was missed on three days; 飲む is ready for its kanji question
+// own words: 待つ and 持つ were taken for each other twice; 学校 was missed on three days; 飲む is ready for its kanji question (the gap one is done: it gets a recorded sentence)
 await db(page, async ({ put, clear }) => {
   const day = 86400000, now = Date.now();
   const w = (id, text, reading, meaning, x = {}) => ({ id, kind: 'word', text, reading, meaning, topic: null, unit: null, note: null, examples: [], accepted: [], source: 'user', libraryId: null, photoId: null, favourite: false, createdAt: now - 20 * day, updatedAt: now, deletedAt: null, ...x });
@@ -12,7 +12,7 @@ await db(page, async ({ put, clear }) => {
   await put('words', [w('u1', '待つ', 'まつ', 'to wait'), w('u2', '持つ', 'もつ', 'to hold'), w('u3', '学校', 'がっこう', 'school', { examples: [{ ja: '学校に行きます。', en: 'I go to school.' }] }), w('u4', '飲む', 'のむ', 'to drink'), w('u5', '食べる', 'たべる', 'to eat')]);
   const st = (wordId, skill, box, lastDays) => ({ wordId, skill, box, dueAt: now, correct: 3, lapses: 0, introducedAt: now - 20 * day, lastAt: now - lastDays * day, lastCorrect: true });
   await put('skillStates', [st('u1', 'recognition', 1, 0), st('u2', 'recognition', 1, 0), st('u3', 'recognition', 0, 1), st('u5', 'recognition', 1, 0),
-    ...['recognition', 'recall', 'reading', 'listening', 'spelling', 'forms'].map((s) => st('u4', s, 2, 9))]);
+    ...['recognition', 'recall', 'reading', 'listening', 'spelling', 'forms', 'gap'].map((s) => st('u4', s, 2, 9))]);
   let n = 0; const a = (wordId, days, skill, correct, submitted) => ({ id: `s${++n}`, wordId, sessionId: 's', ts: now - days * day, exercise: 'x', skill, shown: '', expected: '', submitted, correct, firstTry: true, boxBefore: 0, responseMs: 900, mistakes: [], options: null, appVersion: 'x', deviceId: 'd' });
   await put('attempts', [a('u1', 5, 'recognition', false, 'to hold'), a('u2', 3, 'recall', false, '待つ'), a('u1', 0, 'recognition', true, 'to wait'), a('u2', 0, 'recognition', true, 'to hold'),
     a('u3', 6, 'recognition', false, 'x'), a('u3', 3, 'recognition', false, 'x'), a('u3', 1, 'recognition', false, 'x'), a('u4', 9, 'recognition', true, 'to drink'), a('u4', 8, 'spelling', true, '飲む'), a('u5', 0, 'recognition', true, 'to eat')]);

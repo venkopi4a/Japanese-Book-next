@@ -42,7 +42,11 @@ otherwise it is redone with another Kokoro voice, or from the kanji spelling. Th
 `scripts/audio-report.json` (`whisper_heard`). Single kana are calibrated, not judged: Whisper is unreliable on one
 syllable even for a perfect clip.
 
-The voice pack: `make-voice.py check` listens to every clip (Whisper small, then medium when in doubt). A clip not heard as its word is recorded again, up to three times; one that is still far off is left out and the phone voice is used.
+The voice pack: `make-voice.py check` listens to every clip (Whisper small, then medium when in doubt) and `fix` records again what was not heard right, up to three times.
+Lux slurs the first sound of some words, the same way every time (へた as "peta", 円 as "den", 薬 as "susuri"); a pause in front does not help. So "almost right" is not good enough:
+a word or a form is used only when it is heard exactly, otherwise Kokoro says it (`spare`), and if that is not heard exactly either, it is left out and the phone voice is used.
+A sentence may be written down differently (1時半 for 一時半), but has to begin right. The judge was tested on 24 known-good recordings: it hears 22 of them right, so a few good clips are thrown away too.
+About 20 everyday words get a clip of their own because they would borrow the melody of a sound-alike (`EXTRA`: 紙 from 神, 箸 from 橋).
 Result of the v0.30 pack: @@RESULT
 
 ## Making the voice pack (Claude, not Venko)
