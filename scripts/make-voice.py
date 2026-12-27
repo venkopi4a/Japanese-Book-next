@@ -39,7 +39,8 @@ def romaji(text):
     global _kks
     if _kks is None:
         import pykakasi; _kks = pykakasi.kakasi()
-    r = re.sub(r'[^a-z]', '', ''.join(x['hepburn'] for x in _kks.convert(unicodedata.normalize('NFKC', text))).lower())
+    t = re.sub(r'\d{1,2}', lambda m: ('' if int(m[0]) < 10 else '十' if int(m[0]) < 20 else '一二三四五六七八九'[int(m[0]) // 10 - 1] + '十') + ('〇一二三四五六七八九'[int(m[0]) % 10] if int(m[0]) % 10 or int(m[0]) == 0 else ''), unicodedata.normalize('NFKC', text))   # the listener writes 6時 for ろくじ
+    r = re.sub(r'[^a-z]', '', ''.join(x['hepburn'] for x in _kks.convert(t)).lower())
     return re.sub(r'([aeiou])\1+', r'\1', r.replace('ou', 'o').replace('ei', 'e').replace('wo', 'o').replace('dzu', 'zu').replace('dji', 'ji'))
 
 def hira(s): return ''.join(chr(ord(c) - 0x60) if 'ァ' <= c <= 'ヶ' else c for c in s)
@@ -239,6 +240,7 @@ def fix(work, part=0, parts=1, most=30):
     import soundfile as sf
     threads = int(os.environ.get('THREADS', 4)); done = heard_so_far(work); path = lambda x: os.path.join(work, 'wav', x['name'] + '.flac')
     left = [x for x in json.load(open(os.path.join(work, 'todo.json')))[part::parts] if x['name'] not in done and os.path.exists(path(x))]
+    left.sort(key=lambda x: not x.get('app'))   # the app's own sentences first: every one must have a recording
     listen, voice, lost, takes = listener('medium', threads), None, [], 0
     for i, x in enumerate(left):
         if takes >= most: print(f'{len(left) - i} left, left out {lost}', flush=True); sys.exit(3)
@@ -259,6 +261,9 @@ def pack(work, version=1):
     todo = json.load(open(os.path.join(work, 'todo.json'))); heard = {}
     for f in glob.glob(os.path.join(work, 'heard-*.jsonl')):
         for l in open(f): d = json.loads(l); heard[d['name']] = d
+    for x in todo:
+        d = heard.get(x['name'])
+        if d and not d['ok'] and heard_ok(d['heard'], x): d['ok'] = True   # the rules may have become fairer since
     dest = os.path.join(ROOT, 'public', 'voice'); os.makedirs(dest, exist_ok=True)
     good = [x for x in todo if heard.get(x['name'], {}).get('ok') and not x.get('app')]
     def encode(x, out): subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', os.path.join(work, 'wav', x['name'] + '.flac'), '-ac', '1', '-ar', '24000', '-c:a', 'aac', '-b:a', '36k', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-movflags', '+faststart', out], check=True)
