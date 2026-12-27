@@ -1,3 +1,4 @@
+import { Focus, Sheet as BottomSheet } from './Layer';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
@@ -264,10 +265,10 @@ export function PhotoFlow({ files, resume, onClose, onLearn }: { files: File[]; 
 }
 
 function Shell({ children }: { children: preact.ComponentChildren }) {
-  return <div class="overlay" role="dialog" aria-modal="true" aria-label="Add words from a photo"><div class="inner">{children}</div></div>;
+  return <Focus label="Add words from a photo">{children}</Focus>;
 }
 function Sheet({ children, label }: { children: preact.ComponentChildren; label: string }) {
-  return <div class="sheet-bg"><div class="sheet" role="dialog" aria-modal="true" aria-label={label}>{children}</div></div>;
+  return <BottomSheet label={label}>{children}</BottomSheet>;
 }
 
 function EntrySheet({ item, onSave, onRemove, onCancel }: { item: ReviewItem | null; onSave: (e: { text: string; reading: string; meaning: string }) => void; onRemove?: () => void; onCancel: () => void }) {
@@ -284,7 +285,7 @@ function EntrySheet({ item, onSave, onRemove, onCancel }: { item: ReviewItem | n
     onSave({ text, reading, meaning });
   };
   return (
-    <div class="sheet-bg"><div class="sheet" role="dialog" aria-modal="true" aria-label={item ? 'Check this word' : 'Add a missing word'}><form onSubmit={submit}>
+    <BottomSheet label={item ? 'Check this word' : 'Add a missing word'}><form onSubmit={submit}>
       <h2 style="font-size:20px">{item ? 'Check this word' : 'Add a missing word'}</h2>
       {item && item.status === 'needs-check' && <div class="note" style="margin:2px 0 4px">{item.reasons.join(' · ')}</div>}
       <label class="field"><span>Japanese</span><input name="text" class="input ja" lang="ja" value={f.text} onInput={set('text')} autocapitalize="off" autocorrect="off" spellcheck={false} /></label>
@@ -293,6 +294,6 @@ function EntrySheet({ item, onSave, onRemove, onCancel }: { item: ReviewItem | n
       {err && <p class="note" role="alert" style="margin:12px 0 0">{err}</p>}
       <button class="btn primary" type="submit" style="margin-top:18px">{item ? 'Looks right' : 'Add word'}</button>
       <div style="display:flex;gap:10px;margin-top:10px">{onRemove && <button type="button" class="btn danger" style="flex:1" onClick={onRemove}>Remove</button>}<button type="button" class="btn" style="flex:1" onClick={onCancel}>Cancel</button></div>
-    </form></div></div>
+    </form></BottomSheet>
   );
 }

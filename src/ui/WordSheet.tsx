@@ -1,3 +1,4 @@
+import { Focus, Page } from './Layer';
 import { KanjiBreakdown } from './KanjiBreakdown';
 import { WordForms } from './WordForms';
 import { skillsOf } from '../domain/session';
@@ -36,16 +37,15 @@ export function WordSheet({ wordId, onClose }: { wordId: string | null; onClose:
   useEffect(() => { if (word?.photoId) repo.getPhoto(word.photoId).then((p) => setPhoto(p?.blob ?? null)); else setPhoto(null); }, [word?.photoId]);
   const photoUrl = useBlobUrl(photo);
 
-  if (editing) return <Form word={word} onDone={(saved) => { if (word && saved) setEditing(false); else onClose(); }} />;
-  if (!word) return null;
+  if (!word) return editing ? <Form word={null} onDone={onClose} /> : null;
   const remove = async () => {
     await repo.deleteWord(word.id); await reload(); onClose();
     toast(`Deleted ${word.text}`, { label: 'Undo', run: async () => { await repo.updateWord(word.id, { deletedAt: null }); await reload(); } });
   };
   return (
-    <div class="overlay" role="dialog" aria-modal="true" aria-label={word.text}><div class="inner">
+    <><Page label={word.text} onBack={onClose}>
       <div class="topbar">
-        <button class="link" onClick={onClose} style="display:flex;align-items:center;gap:2px"><Icon name="back" /> Back</button>
+        <button class="link back" onClick={onClose}><Icon name="back" /> Back</button>
         <span style="flex:1" />
         <button class="icon-btn" aria-label={word.favourite ? 'Remove from favourites' : 'Add to favourites'} aria-pressed={word.favourite} style={word.favourite ? 'color:var(--ac)' : ''} onClick={async () => { await repo.updateWord(word.id, { favourite: !word.favourite }); await reload(); }}><Icon name="star" fill={word.favourite} /></button>
         <button class="link" onClick={() => setEditing(true)}>Edit</button>
@@ -71,7 +71,8 @@ export function WordSheet({ wordId, onClose }: { wordId: string | null; onClose:
         <button class="btn danger" style="width:100%;margin-top:28px" onClick={remove}>Delete word</button>
       </div>
       {showPhoto && photoUrl && <PhotoViewer url={photoUrl} title="Photo this word came from" onClose={() => setShowPhoto(false)} />}
-    </div></div>
+    </Page>
+    {editing && <Form word={word} onDone={() => setEditing(false)} />}</>
   );
 }
 
@@ -101,7 +102,7 @@ function Form({ word, onDone }: { word: Word | null; onDone: (saved: boolean) =>
     await reload(); toast(word ? 'Saved' : `Added ${text}`); onDone(true);
   };
   return (
-    <div class="overlay" role="dialog" aria-modal="true" aria-label={word ? 'Edit word' : 'Add a word'}><div class="inner">
+    <Focus label={word ? 'Edit word' : 'Add a word'}>
       <div class="topbar"><button class="link" onClick={() => onDone(false)}>Cancel</button><span class="j" style="flex:1;text-align:center;font-size:18px">{word ? 'Edit word' : 'Add a word'}</span><span style="width:64px" /></div>
       <form class="screen" style="padding-top:8px" onSubmit={save}>
         <label class="field"><span>Japanese</span><input name="text" class="input ja" lang="ja" value={f.text} onInput={set('text')} autocapitalize="off" autocorrect="off" spellcheck={false} /></label>
@@ -118,6 +119,6 @@ function Form({ word, onDone }: { word: Word | null; onDone: (saved: boolean) =>
         {err && <p class="note" role="alert" style="margin:14px 0 0">{err}</p>}
         <button class="btn primary" type="submit" style="margin-top:20px">{word ? 'Save' : 'Add word'}</button>
       </form>
-    </div></div>
+    </Focus>
   );
 }

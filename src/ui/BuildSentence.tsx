@@ -1,3 +1,5 @@
+import { Focus } from './Layer';
+import { Hanamaru } from './Hanamaru';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { readingsKnown } from '../app/exercise';
 import { hasKanji } from '../domain/kana';
@@ -33,6 +35,7 @@ export function BuildSentence({ q, last, heard, tag, note, onDone }: { q: BuildQ
           {tag && <span class="tag">{tag}</span>}
           {heard ? <button class="btn sound-btn" aria-label="Play audio" onClick={say}><Icon name="speaker" size={40} /></button> : <div class="en gloss" style="font-size:22px">{q.en}</div>}
           <div class="hint">{heard ? 'Build the sentence you hear' : 'Tap the words in the right order'}</div>
+          {result === true && <Hanamaru />}
         </div>
         <div class={`build-line${result === true ? ' good' : result === false ? ' bad' : ''}`} data-build-line="" aria-label="Your sentence">
           {placed.length === 0 ? <span class="m">Your sentence appears here</span> : placed.map((i, at) => (
@@ -70,7 +73,7 @@ export function BuildPractice({ onClose }: { onClose: () => void }) {
   const [score, setScore] = useState(0);
   const done = i >= round.length;
   return (
-    <div class="overlay kana-session" role="dialog" aria-modal="true" aria-label="Build sentences"><div class="inner">
+    <Focus class="kana-session" label="Build sentences">
       <div class="topbar">
         <button class="icon-btn" aria-label="End session" onClick={onClose}><Icon name="close" /></button>
         <div style="flex:1"><div class="m step-line"><span>Build sentences</span><b class="step-count">{done ? 'Done' : `${i + 1} of ${round.length}`}</b></div></div>
@@ -83,6 +86,6 @@ export function BuildPractice({ onClose }: { onClose: () => void }) {
         <p class="m" style="margin:8px 0 18px">{score === round.length ? 'Every sentence right.' : 'Particles go right after the word they mark, and the verb or です comes last.'}</p>
         <button class="btn primary" onClick={onClose}>Done</button>
       </div></div>}
-    </div></div>
+    </Focus>
   );
 }

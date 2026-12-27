@@ -16,6 +16,11 @@ export function StageBar({ learned, mastered, total }: { learned: number; master
   );
 }
 
+/** Finished lessons, folded into one line so a path opens at the lesson that is next. */
+export function Fold({ n, open, onToggle, what = 'finished' }: { n: number; open: boolean; onToggle: () => void; what?: string }) {
+  return <button class="fold" name="fold-finished" aria-expanded={open} onClick={onToggle}><span><b>{n} {n === 1 ? 'lesson' : 'lessons'}</b> {what}</span><span class="fold-go">{open ? 'Hide' : 'Show'}</span></button>;
+}
+
 /** The key to the colours, written once in plain words. */
 export function StageKey() {
   return (

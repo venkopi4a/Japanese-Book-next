@@ -1,3 +1,5 @@
+import { Focus } from './Layer';
+import { Hanamaru } from './Hanamaru';
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
@@ -19,7 +21,7 @@ export function KanjiPractice({ onClose }: { onClose: () => void }) {
   const next = () => { setPicked(null); setI(i + 1); };
   const pickedMeaning = q && picked && q.kind === 'look' && !right ? (table?.[picked]?.[3] ?? []).slice(0, 2).join(', ') : '';
   return (
-    <div class="overlay kana-session" role="dialog" aria-modal="true" aria-label="Kanji in your words"><div class="inner">
+    <Focus class="kana-session" label="Kanji in your words">
       <div class="topbar">
         <button class="icon-btn" aria-label="End session" onClick={onClose}><Icon name="close" /></button>
         <div style="flex:1"><div class="m step-line"><span>Kanji in your words</span><b class="step-count">{done ? 'Done' : round.length ? `${i + 1} of ${round.length}` : ''}</b></div></div>
@@ -31,6 +33,7 @@ export function KanjiPractice({ onClose }: { onClose: () => void }) {
           <div class="qcard" key={`${seed}-${i}`}>
             {q.kind === 'look' ? <div class="en">{q.item.meaning}</div> : <div class="ja kanji-ask" lang="ja">{q.item.char}</div>}
             <div class="hint">{q.kind === 'meaning' ? 'What does this kanji mean?' : q.kind === 'look' ? 'Which kanji is it?' : 'Which word is written with it?'}</div>
+            {picked && right && <Hanamaru />}
           </div>
           <div class={`opts${q.kind === 'look' ? ` grammar-opts${q.options.length === 4 ? ' four' : ''}` : ''}`}>
             {q.options.map((o) => <button key={o.key} class={`opt${o.ja ? ' ja' : ''}${q.kind === 'look' ? ' kana-opt' : ''}${!picked ? '' : o.key === q.answer ? ' good' : o.key === picked ? ' bad' : ' dim'}`} lang={o.ja ? 'ja' : undefined} disabled={!!picked}
@@ -54,6 +57,6 @@ export function KanjiPractice({ onClose }: { onClose: () => void }) {
         </> : <p class="m" style="margin-bottom:18px">Learn a few words with kanji first.</p>}
         <button class="btn" style="width:100%;margin-top:8px" onClick={onClose}>Done</button>
       </div></div>}
-    </div></div>
+    </Focus>
   );
 }

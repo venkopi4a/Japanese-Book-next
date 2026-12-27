@@ -2,7 +2,7 @@ import { useMemo } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Blossom, Icon } from '../app/icons';
 import { kanaOf } from '../domain/kanaCourse';
-import { levelFor, milestones } from '../domain/levels';
+import { milestones } from '../domain/levels';
 import { DAY, startOfDay } from '../domain/scheduler';
 import { weakWordItems, wordForms } from '../domain/wordForm';
 import { wordSummary } from '../domain/wordPath';
@@ -12,6 +12,8 @@ import { isKanaId } from '../domain/kanaCourse';
 import type { Skill } from '../domain/types';
 import type { SessionItem } from './Session';
 import { Journey } from './Stages';
+import { LevelCard } from './Level';
+import { Page } from './Layer';
 
 const SKILL_INFO: Record<Skill, [string, string]> = {
   recognition: ['Recognition', 'see Japanese, pick the meaning'],
@@ -26,8 +28,9 @@ const SKILL_INFO: Record<Skill, [string, string]> = {
   kanji: ['Look-alike kanji', 'find the right way to write it'],
 };
 
-export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (title: string, items: SessionItem[]) => void; onAdd: () => void; onSettings: () => void; onOpen: (id: string) => void }) {
-  const { words, states, attempts, profile, kana, schedule } = useApp();
+/** How it is going, in full. Opened from the level card on Today. */
+export function Progress({ onStart, onBack, onOpen }: { onStart: (title: string, items: SessionItem[]) => void; onBack: () => void; onOpen: (id: string) => void }) {
+  const { words, states, attempts, kana, schedule } = useApp();
   const now = Date.now();
   const d = useMemo(() => {
     const vocabAttempts = attempts.filter((a) => !isKanaId(a.wordId));
@@ -44,33 +47,18 @@ export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (tit
     return {
       learned, started, hira, kata, calendar, best,
       streak: streak(attempts, now, studied),
-      level: levelFor(learned + hira + kata),
       miles: milestones({ words: learned, hiragana: hira, hiraganaTotal: kanaOf('hiragana').length, katakana: kata, katakanaTotal: kanaOf('katakana').length, bestStreak: best, anyStudy: states.length > 0 }),
       ret: retention(vocabAttempts), acc: skillAccuracy(vocabAttempts, now), conf: confusionPairs(vocabAttempts).slice(0, 5), weak: weakWordItems(wordForms(words, attempts), attempts, 15, true).map((i) => ({ ...i, promote: isWordDue(schedule.get(i.wordId), now) })),
     };
   }, [words, states, attempts, kana, schedule]);
-  const lv = d.level;
-  const toNext = lv.to === null ? 0 : lv.to - (d.learned + d.hira + d.kata);
   const maxDay = Math.max(1, ...d.calendar.map((x) => x.n));
 
   return (
-    <div class="screen">
-      <div class="head"><h1>Progress</h1>
-        <button class="btn accent" onClick={onAdd}><Icon name="plus" size={18} /> Add</button>
-        <button class="icon-btn ring" aria-label="Settings" onClick={onSettings}><Icon name="gear" size={20} /></button>
-      </div>
-
-      <div class="card level-card">
-        <div class="level-badge"><Blossom size={46} /></div>
-        <div style="flex:1;min-width:0">
-          <div class="eyebrow" style="margin:0">{profile.name} · level {lv.n}</div>
-          <div class="j" style="font-size:26px;line-height:1.2">{lv.name}</div>
-          {lv.to !== null && <>
-            <div class="bar" style="margin:8px 0 4px"><i style={`width:${((d.learned + d.hira + d.kata - lv.from) / (lv.to - lv.from)) * 100}%`} /></div>
-            <div class="m" style="font-size:13px">Learn {toNext} more to reach {lv.nextName}</div>
-          </>}
-        </div>
-      </div>
+    <Page label="Progress" onBack={onBack}>
+      <div class="topbar"><button class="link back" onClick={onBack}><Icon name="back" /> Today</button></div>
+      <div class="screen" style="padding-top:6px">
+      <div class="head"><h1>Progress</h1></div>
+      <LevelCard />
       <p class="m" style="margin:8px 2px 0;font-size:13px">Your level grows with every word and kana you learn.</p>
 
       <div class="section"><h2>Where you are</h2>
@@ -116,6 +104,7 @@ export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (tit
       {d.conf.length > 0 && <div class="section"><h2>Kana you mix up</h2>
         {d.conf.map((c) => <div class="row" key={c.expected + c.got}><span class="j" lang="ja" style="font-size:21px">{c.expected} → {c.got}</span><span class="m">{c.count} times in {c.words} words</span></div>)}</div>}
       </details>
-    </div>
+      </div>
+    </Page>
   );
 }

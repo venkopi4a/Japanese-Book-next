@@ -1,3 +1,4 @@
+import { Focus } from './Layer';
 import { tellApart } from '../domain/lookalikes';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { toRomaji } from 'wanakana';
@@ -10,6 +11,8 @@ import { KANA_BY_ID, kanaOf, type KanaChar, type KanaRow } from '../domain/kanaC
 import { KANA_EXAMPLES } from '../domain/kanaExamples';
 import { Hint, Origin, TraceButton, Writing } from './KanaWriting';
 import { LessonComplete, useOverall } from './Celebrate';
+import { Hanamaru } from './Hanamaru';
+import { Versus } from './Versus';
 import { REVIEW_SESSION, kanaQuestion, lessonSteps, planKana, type KanaItem, type KanaQuestion, type LessonStep } from '../domain/kanaPlan';
 
 /** What a kana session is: a lesson (one row) or a review of due kana. */
@@ -172,21 +175,24 @@ export function KanaSession({ mode, onClose, onStart }: { mode: KanaMode; onClos
   const listening = step.skill === 'listening';
   const right = picked !== null && picked === question.answer;
   const wrong = picked !== null && !right;
+  const other = wrong ? kanaOf(step.kana.script).find((k) => k.id !== step.kana.id && (listening ? k.char : k.romaji) === picked) : undefined;
+  const side = (k: KanaChar) => ({ text: k.char, meaning: k.romaji, say: speechSupported() ? () => speak(k.char, settings.speechRate) : undefined });
   return (
     <Overlay>
       {top}
       <div class="q"><div class="stage">
-        <div class={`qcard${wrong ? ' shake' : ''}`} key={step.uid}>
+        {other ? <div class="qcard split kana" data-versus="" key={`v${step.uid}`}><Versus asked={side(step.kana)} picked={side(other)} /></div> : <div class={`qcard${wrong ? ' shake' : ''}`} key={step.uid}>
           {step.second && <span class="tag">One more try</span>}
           {listening
             ? <button class="btn sound-btn" aria-label="Play audio" onClick={() => speak(step.kana.char, settings.speechRate)}><Icon name="speaker" size={40} /></button>
             : <div class="kana-big" lang="ja">{step.kana.char}</div>}
           <div class="hint">{listening ? 'Listen, then tap the kana you hear' : 'Which sound is this?'}</div>
-        </div>
+          {right && <Hanamaru />}
+        </div>}
         <div class="opts grid2">
           {question.options.map((o) => {
             const cls = !picked ? '' : o === question.answer ? ' good' : o === picked ? ' bad' : ' dim';
-            return <button key={o} class={`opt${listening ? ' ja kana-opt' : ' sound-opt'}${cls}`} lang={listening ? 'ja' : undefined} disabled={!!picked} onClick={() => answer(o)}>{o}{picked && o === question.answer && <span class="bloom"><Blossom size={20} /></span>}</button>;
+            return <button key={o} class={`opt${listening ? ' ja kana-opt' : ' sound-opt'}${cls}`} lang={listening ? 'ja' : undefined} disabled={!!picked} onClick={() => answer(o)}>{o}</button>;
           })}
         </div>
       </div></div>
@@ -235,7 +241,7 @@ function Match({ kanas, rate, onDone }: { kanas: KanaChar[]; rate: number; onDon
 }
 
 function Overlay({ children }: { children: preact.ComponentChildren }) {
-  return <div class="overlay kana-session" role="dialog" aria-modal="true"><div class="inner">{children}</div></div>;
+  return <Focus class="kana-session">{children}</Focus>;
 }
 function Top({ progress, title, phase, count, combo, onClose }: { progress: number; title: string; phase: string; count: string; combo: number; onClose: () => void }) {
   return (

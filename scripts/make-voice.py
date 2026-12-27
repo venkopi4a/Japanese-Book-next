@@ -15,8 +15,6 @@ VOICE_KIT = folder with sbv.py, m/lux, bert, w-small, w-medium. Each step can be
 """
 import hashlib, json, os, re, subprocess, sys, unicodedata
 import numpy as np
-# without these PyTorch keeps a plan for every new sentence length, about 100 MB each
-os.environ.setdefault('LRU_CACHE_CAPACITY', '1'); os.environ.setdefault('ONEDNN_PRIMITIVE_CACHE_CAPACITY', '1')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KIT = os.environ.get('VOICE_KIT', '.')
@@ -155,13 +153,25 @@ def take(voice, x, seed=0):
     assert sr == SR
     return shape(a)
 
-def say(work, workers, turn=12):
-    """Loads the voice once and forks the workers, so they share it. PyTorch never gives memory back, so a worker is replaced after a while."""
+def few_lengths(voice, step=48, warm=range(96, 385, 48)):
+    """PyTorch prepares itself again for every new clip length, which takes longer than speaking (and keeps about 100 MB each).
+    So the last stage gets its input padded with silence to one of a few lengths, and the extra sound is cut off again."""
+    import torch
+    dec = voice.m['lux']._TTSModel__net_g.dec; run = dec.forward
+    def forward(z, *a, **k):
+        n = z.shape[2]; out = run(torch.nn.functional.pad(z, (0, -n % step)), *a, **k)
+        return out[:, :, :n * (out.shape[2] // (n + -n % step))]
+    dec.forward = forward
+    with torch.no_grad():
+        for n in warm: run(torch.zeros(1, 192, n), g=torch.zeros(1, dec.cond.in_channels, 1))
+
+def say(work, workers, turn=40):
+    """Loads the voice once and forks the workers, so they share it. A worker is replaced after a while: its memory grows."""
     sys.path.insert(0, KIT); from sbv import Sbv; import gc, soundfile as sf
     todo = json.load(open(os.path.join(work, 'todo.json'))); os.makedirs(os.path.join(work, 'wav'), exist_ok=True)
     path = lambda x: os.path.join(work, 'wav', x['name'] + '.flac')
     todo = [x for x in todo if not os.path.exists(path(x))]; jobs = [todo[i:i + turn] for i in range(0, len(todo), turn)]
-    voice = Sbv(1, ('lux',)); gc.collect(); gc.freeze(); running = failed = 0
+    voice = Sbv(1, ('lux',)); few_lengths(voice); gc.collect(); gc.freeze(); running = failed = 0
     while jobs or running:
         while jobs and running < workers:
             job = jobs.pop(0); running += 1

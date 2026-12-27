@@ -1,3 +1,5 @@
+import { Focus } from './Layer';
+import { Hanamaru } from './Hanamaru';
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
@@ -41,7 +43,7 @@ export function MixUpDrill({ pair, onClose }: { pair: Pick<MixUp, 'a' | 'b'>; on
   };
   const start = () => { setRound(pairRound(pair, Date.now(), speechSupported())); setScore(0); setPhase('ask'); setPicked(null); setI(0); };
   return (
-    <div class="overlay kana-session" role="dialog" aria-modal="true" aria-label="Side by side"><div class="inner">
+    <Focus class="kana-session" label="Side by side">
       <div class="topbar">
         <button class="icon-btn" aria-label="End session" onClick={onClose}><Icon name="close" /></button>
         <div style="flex:1"><div class="m step-line"><span>Side by side</span><b class="step-count">{phase === 'look' ? 'Look' : phase === 'ask' ? `${i + 1} of ${round.length}` : 'Done'}</b></div></div>
@@ -68,6 +70,7 @@ export function MixUpDrill({ pair, onClose }: { pair: Pick<MixUp, 'a' | 'b'>; on
             {q.kind === 'sound' ? <button class="btn sound-btn" aria-label="Play audio" onClick={() => say(q.word)}><Icon name="speaker" size={40} /></button>
               : q.kind === 'word' ? <div class="ja" lang="ja">{q.word.text}</div> : <div class="en">{q.word.meaning}</div>}
             <div class="hint">{q.kind === 'sound' ? 'Which one do you hear?' : q.kind === 'word' ? 'What does it mean?' : 'Which one is it?'}</div>
+            {picked === q.word && <Hanamaru />}
           </div>
           <div class="opts">
             {both.map((w) => <button key={w.id} class={`opt${q.kind === 'word' ? '' : ' ja'}${!picked ? '' : w === q.word ? ' good' : w === picked ? ' bad' : ' dim'}`} lang={q.kind === 'word' ? undefined : 'ja'} disabled={!!picked} onClick={() => pick(w)}>{q.kind === 'word' ? w.meaning : w.text}</button>)}
@@ -86,6 +89,6 @@ export function MixUpDrill({ pair, onClose }: { pair: Pick<MixUp, 'a' | 'b'>; on
         {score < round.length && <button class="btn primary" onClick={() => setPhase('look')}>Once more</button>}
         <button class={`btn${score < round.length ? '' : ' primary'}`} style="width:100%;margin-top:8px" onClick={onClose}>Done</button>
       </div></div>}
-    </div></div>
+    </Focus>
   );
 }

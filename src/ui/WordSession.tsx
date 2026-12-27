@@ -1,3 +1,4 @@
+import { Focus } from './Layer';
 import { sentencesFor } from '../domain/sentences';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
@@ -7,6 +8,8 @@ import { Blossom, Icon } from '../app/icons';
 import { mulberry32, shuffle } from '../domain/distractors';
 import { isWordDue } from '../domain/wordSchedule';
 import { LessonComplete, useOverall } from './Celebrate';
+import { Hanamaru } from './Hanamaru';
+import { Versus, pickedWord, wordSide } from './Versus';
 import { wordLessonInfo, wordLessonSteps, wordSummary, wordUnits, type WordLesson, type WordStep } from '../domain/wordPath';
 import type { Word } from '../domain/types';
 
@@ -149,23 +152,25 @@ export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; 
   if (!ex) return null;
   const right = picked !== null && picked === ex.answer;
   const wrong = picked !== null && !right;
-  const w = step.word;
+  const w = step.word, other = wrong ? pickedWord(words, w, picked, false) : undefined;
+  const say = (x: Word) => speakWord(x, settings.speechRate);
   return (
     <Overlay>
       {top}
       <div class="q"><div class="stage">
-        <div class={`qcard${wrong ? ' shake' : ''}`} key={step.uid}>
+        {other ? <div class="qcard split" data-versus="" key={`v${step.uid}`}><Versus asked={wordSide(w, say)} picked={wordSide(other, say)} /></div> : <div class={`qcard${wrong ? ' shake' : ''}`} key={step.uid}>
           {step.second && <span class="tag">One more try</span>}
           <button class="say" aria-label="Play the word" onClick={() => speakWord(w, settings.speechRate)}><Icon name="speaker" size={18} /></button>
           <div class="ja" lang="ja">{ex.prompt}</div>
           {ex.help && <div class="reading help" lang="ja">{ex.help}</div>}
           <div class="hint">{ex.hint}</div>
-        </div>
+          {right && <Hanamaru />}
+        </div>}
         {ex.type === 'flashcard'
           ? <div class="opts grid2"><button class="opt" disabled={!!picked} onClick={() => answer(ex.answer)}>I knew it</button><button class="opt" disabled={!!picked} onClick={() => answer('')}>I didn't</button></div>
           : <div class="opts">{ex.options.map((o) => {
             const cls = !picked ? '' : o === ex.answer ? ' good' : o === picked ? ' bad' : ' dim';
-            return <button key={o} class={`opt${cls}`} disabled={!!picked} onClick={() => answer(o)}>{o}{picked && o === ex.answer && <span class="bloom"><Blossom size={20} /></span>}</button>;
+            return <button key={o} class={`opt${cls}`} disabled={!!picked} onClick={() => answer(o)}>{o}</button>;
           })}</div>}
       </div></div>
       <div class={`answer-bar${right ? ' good show' : wrong ? ' bad show' : ''}`} role="status">
@@ -213,7 +218,7 @@ function MatchWords({ words, rate, k, onDone }: { words: Word[]; rate: number; k
 }
 
 function Overlay({ children }: { children: preact.ComponentChildren }) {
-  return <div class="overlay kana-session" role="dialog" aria-modal="true"><div class="inner">{children}</div></div>;
+  return <Focus class="kana-session">{children}</Focus>;
 }
 function Top({ progress, title, phase, count, combo, onClose }: { progress: number; title: string; phase: string; count: string; combo: number; onClose: () => void }) {
   return (

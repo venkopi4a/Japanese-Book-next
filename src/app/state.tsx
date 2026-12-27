@@ -2,6 +2,7 @@ import { requestPersistence } from './safety';
 import { createContext } from 'preact';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fillExamples } from './examples';
+import { forgetKept } from './kept';
 import { keepClips, loadVoicePack } from './voicePack';
 import type { ComponentChildren } from 'preact';
 import { dbName, openUserDb } from '../data/db';
@@ -40,6 +41,7 @@ export function AppProvider({ profile, onSwitch, children }: { profile: Profile;
   const timer = useRef<number>(0);
 
   useEffect(() => {
+    forgetKept();
     const s = loadSettings(profile.id);
     setS(s); applyTheme(s.theme); setPreferredVoice(s.voiceURI, s.voiceName); setVoiceMode(s.voiceMode);
     void loadVoicePack(); // which common words have a recording

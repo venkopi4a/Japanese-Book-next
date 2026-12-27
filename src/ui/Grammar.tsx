@@ -1,3 +1,4 @@
+import { Focus } from './Layer';
 import { useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Blossom, Icon } from '../app/icons';
@@ -7,6 +8,7 @@ import { mulberry32 } from '../domain/distractors';
 import { GRAMMAR, GRAMMAR_GROUPS, afterOf, beforeOf, blankOf, grammarBuild, grammarCheck, lessonTotal, type GrammarExample, type GrammarLesson } from '../domain/grammar';
 import { isGrammarDue, type GrammarQuiz } from '../domain/grammarReview';
 import { BuildSentence } from './BuildSentence';
+import { Hanamaru } from './Hanamaru';
 
 /** Words > Grammar: particles first, then the polite sentence endings. One short lesson each. */
 export function GrammarList() {
@@ -57,7 +59,7 @@ function GrammarLessonView({ lesson, onClose }: { lesson: GrammarLesson; onClose
   const step = phase === 'learn' ? 'Learn' : phase === 'check' ? `${i + 1} of ${total}` : phase === 'build' ? `${qs.length + i + 1} of ${total}` : 'Done';
 
   return (
-    <div class="overlay kana-session" role="dialog" aria-modal="true" aria-label={`${lesson.particle} ${lesson.title}`}><div class="inner">
+    <Focus class="kana-session" label={`${lesson.particle} ${lesson.title}`}>
       <div class="topbar">
         <button class="icon-btn" aria-label="End session" onClick={() => onClose(phase === 'end' ? score : null)}><Icon name="close" /></button>
         <div style="flex:1"><div class="m step-line"><span>Grammar · {lesson.title}{phase === 'build' ? ' · Build it' : ''}</span><b class="step-count">{step}</b></div></div>
@@ -83,12 +85,13 @@ function GrammarLessonView({ lesson, onClose }: { lesson: GrammarLesson; onClose
       {phase === 'build' && bs[i] && <BuildSentence key={`b${i}`} q={bs[i]!} last={i + 1 >= bs.length} onDone={built} />}
 
       {phase === 'end' && <div class="q"><div class="stage" style="text-align:center">
+        {score === total && <Hanamaru big />}
         <div class="big" style="font-size:34px">{score} of {total}</div>
         <p class="m" style="margin:8px 0 18px">{score === total ? `${lesson.particle} is yours.` : 'Read the three examples once more, then try again.'}</p>
         {score < total && <button class="btn primary" onClick={again}>Try again</button>}
         <button class={`btn${score < total ? '' : ' primary'}`} style="width:100%;margin-top:8px" onClick={() => onClose(score)}>Done</button>
       </div></div>}
-    </div></div>
+    </Focus>
   );
 }
 
@@ -105,6 +108,7 @@ function GapQuestion({ lesson, example, options, answer, review, onDone }: { les
           <div class="ja sentence" lang="ja">{blankOf(example)}</div>
           <div class="en gloss">{example.en}</div>
           <div class="hint">{lesson.kind === 'particle' ? 'Which particle fits the gap?' : 'Which ending fits the gap?'}</div>
+          {right && <Hanamaru />}
         </div>
         <div class="opts grammar-opts">
           {options.map((o) => {

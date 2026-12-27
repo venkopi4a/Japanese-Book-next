@@ -1,3 +1,5 @@
+import { Focus } from './Layer';
+import { Hanamaru } from './Hanamaru';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
@@ -29,7 +31,7 @@ export function ListenClosely({ onClose }: { onClose: () => void }) {
   const again = () => { setRound(contrastRound(rng.current)); setI(0); setScore(0); setPicked(null); };
 
   return (
-    <div class="overlay kana-session" role="dialog" aria-modal="true" aria-label="Long or short?"><div class="inner">
+    <Focus class="kana-session" label="Long or short?">
       <div class="topbar">
         <button class="icon-btn" aria-label="End session" onClick={onClose}><Icon name="close" /></button>
         <div style="flex:1"><div class="m step-line"><span>Long or short? · listen closely</span><b class="step-count">{Math.min(i + 1, round.length)} of {round.length}</b></div></div>
@@ -49,6 +51,7 @@ export function ListenClosely({ onClose }: { onClose: () => void }) {
             <div class="qcard" key={i}>
               <button class="btn sound-btn" aria-label="Play audio" onClick={() => speak(q.contrast[q.heard].text, settings.speechRate)}><Icon name="speaker" size={40} /></button>
               <div class="hint">Which one did you hear?</div>
+            {picked === q.answer && <Hanamaru />}
             </div>
             <div class="opts grid2">
               {q.options.map((o) => {
@@ -70,6 +73,6 @@ export function ListenClosely({ onClose }: { onClose: () => void }) {
           </div>
         </>
       )}
-    </div></div>
+    </Focus>
   );
 }

@@ -1,3 +1,4 @@
+import { Focus } from './Layer';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { buildExercise, explainMistakes, readingsKnown, romajiOf, type Exercise, type Known } from '../app/exercise';
@@ -19,7 +20,11 @@ import { GrammarAsk } from './Grammar';
 import { mixUps, mixedWith, stubbornWords } from '../domain/mixups';
 import { swapped } from '../domain/kanjiLook';
 import { useKanjiTable } from '../app/kanjiTable';
-import { ART } from './Today';
+import { roundMoves } from '../domain/moves';
+import { Hanamaru } from './Hanamaru';
+import { Moves } from './Moves';
+import { Scene } from './Scene';
+import { Versus, pickedWord, wordSide } from './Versus';
 
 /** grammar: a grammar question instead of a word (the id of its lesson; wordId is empty then). */
 export interface SessionItem extends PlanItem { promote: boolean; grammar?: string }
@@ -39,7 +44,9 @@ function initialQueue(items: SessionItem[], readingTyped: boolean): Q[] {
 
 /** left: how many more questions wait after this round. */
 export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { title: string; items: SessionItem[]; left?: number; onMore: () => void; onClose: () => void; onAgain: (items: SessionItem[]) => void }) {
-  const { repo, words, states, attempts, settings, reload, katakanaDone, profile } = useApp();
+  const { repo, words, states, attempts, settings, reload, katakanaDone, profile, schedule } = useApp();
+  const before = useRef(schedule); // how long each word could wait when the round began
+  const asked = useRef(new Set<string>());
   const usable = useMemo(() => items.filter((i) => !isAudioSkill(i.skill) || speechSupported()), [items]);
   const [queue, setQueue] = useState<Q[]>(() => initialQueue(usable, settings.readingMode !== 'choice'));
   const [fb, setFb] = useState<Feedback | null>(null);
@@ -133,7 +140,7 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
       correct, firstTry: q.firstTry, responseMs: Date.now() - shownAt.current, mistakes, options: ex.options.length ? ex.options : null,
       sessionId: session.current, promote: q.promote,
     });
-    if (q.firstTry) { stats.current.answered++; if (correct) stats.current.firstOk++; else missed.current.set(`${q.wordId}|${q.skill}`, { wordId: q.wordId, skill: q.skill, kind: 'review', reason: 'Worth another look', promote: false }); }
+    if (q.firstTry) { asked.current.add(q.wordId); stats.current.answered++; if (correct) stats.current.firstOk++; else missed.current.set(`${q.wordId}|${q.skill}`, { wordId: q.wordId, skill: q.skill, kind: 'review', reason: 'Worth another look', promote: false }); }
     setCombo((c) => (correct && q.firstTry ? c + 1 : correct ? c : 0));
     answeredAt.current = Date.now(); setNudge(null);
     setFb({ correct, mistakes, variantNote, picked: value });
@@ -173,10 +180,11 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
     const done = s.answered + s.learned > 0;
     return (
       <Overlay>
-        <div class="hero-end"><img src={ART} alt="" /><div class="petals" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} class="petal" style={`--x:${(i * 37) % 100}%;--s:${9 + (i % 4) * 3}px;--d:${(i % 7) * 0.45}s;--t:${5 + (i % 5)}s`} />)}</div></div>
-        <div class="topbar" style="position:absolute;right:0;left:0;top:0;justify-content:flex-end"><button class="icon-btn ring" aria-label="Close" onClick={close}><Icon name="close" /></button></div>
-        <div class="q" style="margin-top:-34px">
-          <div style="text-align:center">
+        <div class="topbar" style="position:absolute;right:0;left:0;top:0;z-index:2;justify-content:flex-end;pointer-events:none"><button class="icon-btn ring" style="pointer-events:auto" aria-label="Close" onClick={close}><Icon name="close" /></button></div>
+        <div class="q" style="padding-top:0">
+          <EndScene to={left ? total.current / (total.current + left) : 1} petals={pct === 100} />
+          <div style="text-align:center;margin-top:-22px;position:relative">
+            {pct === 100 && s.answered >= 5 && <Hanamaru big />}
             <div class="j" style="font-size:34px;line-height:1.2">{!done ? 'Nothing to practise' : left ? 'Round complete' : 'Session complete'}</div>
             {done && <div class="m" style="margin-top:6px">{pct === 100 ? 'Every answer right first time. Beautiful.' : pct !== null && pct >= 70 ? 'Well done. That is how words stay.' : 'Good work. The tricky ones come back soon, and that is how they stick.'}</div>}
           </div>
@@ -188,6 +196,7 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
               <div><div class="big" style="font-size:34px">{days}</div><div class="m">day streak</div></div>
             </div></div>
           )}
+          <Moves moves={roundMoves(asked.current, before.current, schedule, Date.now())} />
           {missed.current.size > 0 && (
             <div class="section"><h2>Worth another look</h2>
               {[...missed.current.values()].map((m) => { const g = m.grammar && GRAMMAR.find((l) => l.id === m.grammar); if (g) return <div class="row" key={`g${g.id}`}><span class="j" lang="ja" style="font-size:20px">{g.particle}</span><span class="m">Grammar: {g.title}</span></div>; const w = words.find((x) => x.id === m.wordId)!; return <div class="row" key={m.wordId + m.skill}><span><span class="j" lang="ja" style="font-size:20px">{w.text}</span> <span class="m" lang="ja">{w.reading}</span></span><span class="m">{w.meaning}</span></div>; })}
@@ -236,13 +245,15 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
   if (!ex) return null;
 
   const showKana = ex.typed === 'romaji' && typed ? previewKana(typed) : '';
+  const other = fb && !fb.correct && ex.options.length > 0 && ex.skill !== 'reading' ? pickedWord(words, word, fb.picked ?? '', ex.optionsJa) : undefined;
+  const sayWord = speechSupported() ? (w: Word) => speakWord(w, settings.speechRate) : undefined;
   const needsNext = !!fb && (!fb.correct || fb.mistakes.length > 0);
   return (
     <Overlay>
       <Top progress={progress} count={count} onClose={close} label={q.second ? 'One more try' : q.reason} />
       <div class="q" ref={scroller}><div class="stage">
         {combo >= 3 && <div style="text-align:center;margin-bottom:8px"><span class="combo" key={combo}><Blossom size={16} /> {combo} in a row</span></div>}
-        <div class="qcard" key={q.uid}>
+        {other ? <div class="qcard split" data-versus="" key={`v${q.uid}`}><Versus asked={wordSide(word, sayWord)} picked={wordSide(other, sayWord)} /></div> : <div class="qcard" key={q.uid}>
           {q.second && <span class="tag">One more try</span>}
           {ex.promptKind === 'audio'
             ? <button class="btn sound-btn" aria-label="Play audio" onClick={() => speakWord(word, settings.speechRate)}><Icon name="speaker" size={40} /></button>
@@ -256,14 +267,15 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
           {ex.form && <div class="form-ask"><span class="tag">{ex.form.name}</span><div class="en cue">{ex.form.cue}</div>
             {ex.form.example && <div class="m">Like <span lang="ja">{ex.form.example.from} → <b>{ex.form.example.to}</b></span></div>}</div>}
           <div class="hint">{ex.hint}</div>
-        </div>
+          {fb?.correct && <Hanamaru />}
+        </div>}
 
         {ex.type === 'flashcard' && !fb && <div class="opts"><button class="opt" onClick={() => submit('yes')}>I knew it</button><button class="opt" onClick={() => submit('no')}>I didn’t</button></div>}
         {ex.options.length > 0 && (
           <div class="opts">
             {ex.options.map((o) => {
               const cls = !fb ? '' : o === ex.answer ? ' good' : o === fb.picked ? ' bad' : ' dim';
-              return <button key={o} class={`opt${ex.optionsJa ? ' ja' : ''}${cls}`} lang={ex.optionsJa ? 'ja' : undefined} disabled={!!fb} onClick={() => submit(o)}>{o}{ex.optionHelp[o] && <small class="ohelp" lang="ja">{ex.optionHelp[o]}</small>}{fb && o === ex.answer && <span class="bloom"><Blossom size={22} /></span>}</button>;
+              return <button key={o} class={`opt${ex.optionsJa ? ' ja' : ''}${cls}`} lang={ex.optionsJa ? 'ja' : undefined} disabled={!!fb} onClick={() => submit(o)}>{o}{ex.optionHelp[o] && <small class="ohelp" lang="ja">{ex.optionHelp[o]}</small>}</button>;
             })}
           </div>
         )}
@@ -283,13 +295,13 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
           <div class={`feedback rich ${fb.correct ? 'good' : 'bad'}`} role="status">
             <b>{fb.correct ? (fb.mistakes.length ? 'Correct' : 'Lovely') : 'Not quite'}</b>
             {ex.form && !fb.correct && formSeen(inflect(word)!, fb.picked ?? '') && <div class="m" style="margin-top:2px">{formSeen(inflect(word)!, fb.picked ?? '')}</div>}
-            {!fb.correct && <Picked ex={ex} picked={fb.picked ?? ''} words={words} />}
+            {!fb.correct && ex.skill === 'kanji' && <KanjiPair picked={fb.picked ?? ''} answer={ex.answer} />}
             {ex.filled && <div class="filled"><span class="j" lang="ja">{ex.filled}</span><button class="say-inline" aria-label="Hear the sentence" onClick={() => speak(ex.filled!, settings.speechRate)}><Icon name="speaker" size={18} /></button></div>}
             {!fb.correct && ex.typed && <div style="margin-top:4px">Answer: <span class="j" lang="ja" style="font-size:20px">{ex.answer}</span></div>}
             {ex.form && <div class="rule"><span lang="ja">{ex.form.rule}</span>{speechSupported() && <button type="button" class="say-inline" aria-label="Hear the answer" onMouseDown={keepFocus} onClick={() => speak(ex.form!.say, settings.speechRate)}><Icon name="speaker" size={18} /></button>}</div>}
             {fb.mistakes.length > 0 && explainMistakes(fb.mistakes).map((l) => <div class="m" key={l} style="margin-top:2px">{l}</div>)}
             {fb.variantNote && <div class="m" style="margin-top:2px">{fb.variantNote}</div>}
-            <div class="m" style="margin-top:6px"><span lang="ja">{word.text}</span> · <span lang="ja">{word.reading}</span> · {romajiOf(word.reading || word.text, word.meaning)} · {word.meaning}</div>
+            {!other && <div class="m" style="margin-top:6px"><span lang="ja">{word.text}</span> · <span lang="ja">{word.reading}</span> · {romajiOf(word.reading || word.text, word.meaning)} · {word.meaning}</div>}
             {!fb.correct && !q.second && <div class="m" style="margin-top:6px">It will come back once more at the end.</div>}
           </div>
         )}
@@ -299,15 +311,19 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
   );
 }
 
-/** After a wrong pick: what the picked one is. Seeing both at once is what keeps them apart next time. */
-function Picked({ ex, picked, words }: { ex: Exercise; picked: string; words: Word[] }) {
-  const pair = ex.skill === 'kanji' ? swapped(picked, ex.answer) : null;
+/** After a wrong look-alike kanji: what each of the two means. */
+function KanjiPair({ picked, answer }: { picked: string; answer: string }) {
+  const pair = swapped(picked, answer);
   const { table } = useKanjiTable(!!pair);
   const mean = (c: string) => (table?.[c]?.[3] ?? []).slice(0, 2).join(', ');
-  if (pair) return mean(pair[0]) ? <div class="m picked"><span lang="ja">{pair[0]}</span> is “{mean(pair[0])}”, <span lang="ja">{pair[1]}</span> is “{mean(pair[1])}”.</div> : null;
-  if (!ex.options.length || ex.skill === 'reading') return null;
-  const w = words.find((x) => !x.deletedAt && x.id !== ex.word.id && (ex.optionsJa ? x.text === picked : x.meaning === picked));
-  return w ? <div class="m picked">You picked <span lang="ja">{w.text}</span>{w.reading !== w.text && <> (<span lang="ja">{w.reading}</span>)</>}: {w.meaning}.</div> : null;
+  return pair && mean(pair[0]) ? <div class="m picked"><span lang="ja">{pair[0]}</span> is “{mean(pair[0])}”, <span lang="ja">{pair[1]}</span> is “{mean(pair[1])}”.</div> : null;
+}
+
+/** The picture above a finished round: the sun climbs as far as the round has brought today's reviews. */
+function EndScene({ to, petals }: { to: number; petals: boolean }) {
+  const [sun, setSun] = useState(0);
+  useEffect(() => { const t = window.setTimeout(() => setSun(to), 300); return () => window.clearTimeout(t); }, [to]);
+  return <Scene end done={sun} petals={petals} />;
 }
 
 /** A reminder in the learner's own words, kept as the note of the word. */
@@ -324,7 +340,7 @@ function Trick({ word }: { word: Word }) {
 }
 
 function Overlay({ children }: { children: preact.ComponentChildren }) {
-  return <div class="overlay" role="dialog" aria-modal="true"><div class="inner">{children}</div></div>;
+  return <Focus>{children}</Focus>;
 }
 function Top({ progress, count, onClose, label }: { progress: number; count: string; onClose: () => void; label: string }) {
   return (

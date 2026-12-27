@@ -36,22 +36,23 @@ export interface Verdict { ok: boolean; why?: Why }
 
 const START_TOL = 17, END_TOL = 20, MEAN_TOL = 11, MAX_TOL = 25;
 
-export function judgeStroke(user: Pt[], expected: Pt[]): Verdict {
+/** slack: how much more room to give; writing from memory, without a guide to follow, needs more than tracing. */
+export function judgeStroke(user: Pt[], expected: Pt[], slack = 1): Verdict {
   if (user.length === 0 || expected.length === 0) return { ok: false, why: 'short' };
   const expLen = pathLength(expected), userLen = pathLength(user);
   const first = user[0]!, last = user[user.length - 1]!;
   const dotLike = expLen < 14; // small marks such as the ゛ dots
   if (userLen < Math.min(3, expLen * 0.5)) return { ok: false, why: 'short' };
-  if (dist(first, expected[0]!) > START_TOL) {
-    return { ok: false, why: dist(first, expected[expected.length - 1]!) <= START_TOL && dist(last, expected[0]!) <= END_TOL ? 'direction' : 'start' };
+  if (dist(first, expected[0]!) > START_TOL * slack) {
+    return { ok: false, why: dist(first, expected[expected.length - 1]!) <= START_TOL * slack && dist(last, expected[0]!) <= END_TOL * slack ? 'direction' : 'start' };
   }
-  if (dist(last, expected[expected.length - 1]!) > END_TOL) return { ok: false, why: 'end' };
+  if (dist(last, expected[expected.length - 1]!) > END_TOL * slack) return { ok: false, why: 'end' };
   if (dotLike) return { ok: true };
   if (userLen < expLen * 0.55 || userLen > expLen * 1.7) return { ok: false, why: 'shape' };
   const a = resample(user, 24), b = resample(expected, 24);
   let sum = 0, max = 0;
   for (let i = 0; i < 24; i++) { const d = dist(a[i]!, b[i]!); sum += d; if (d > max) max = d; }
-  return sum / 24 <= MEAN_TOL && max <= MAX_TOL ? { ok: true } : { ok: false, why: 'shape' };
+  return sum / 24 <= MEAN_TOL * slack && max <= MAX_TOL * slack ? { ok: true } : { ok: false, why: 'shape' };
 }
 
 export const WHY_TEXT: Record<Why, string> = {
@@ -60,4 +61,13 @@ export const WHY_TEXT: Record<Why, string> = {
   direction: 'This stroke goes the other way. Start at the number.',
   end: 'Keep going to the end of the stroke.',
   shape: 'Follow the shape of the guide a little closer.',
+};
+
+/** The same, when there is no guide and no number to point at. */
+export const WHY_FROM_MEMORY: Record<Why, string> = {
+  short: 'Draw the whole stroke with one move of your finger.',
+  start: 'This stroke starts somewhere else.',
+  direction: 'This stroke goes the other way.',
+  end: 'The start is right. It ends somewhere else.',
+  shape: 'Close. The shape is a little different.',
 };

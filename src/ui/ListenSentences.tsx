@@ -1,3 +1,5 @@
+import { Focus } from './Layer';
+import { Hanamaru } from './Hanamaru';
 import { useEffect, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
@@ -23,7 +25,7 @@ export function ListenSentences({ onClose }: { onClose: () => void }) {
   const done = i >= round.length, item = round[i];
   const next = (right: boolean) => { if (right) setScore((s) => s + 1); setI(i + 1); };
   return (
-    <div class="overlay kana-session" role="dialog" aria-modal="true" aria-label="Listen to sentences"><div class="inner">
+    <Focus class="kana-session" label="Listen to sentences">
       <div class="topbar">
         <button class="icon-btn" aria-label="End session" onClick={onClose}><Icon name="close" /></button>
         <div style="flex:1"><div class="m step-line"><span>Listen to sentences</span><b class="step-count">{done ? 'Done' : `${i + 1} of ${round.length}`}</b></div></div>
@@ -38,7 +40,7 @@ export function ListenSentences({ onClose }: { onClose: () => void }) {
         <button class="btn primary" onClick={() => { setRound(make()); setI(0); setScore(0); }}>Another round</button>
         <button class="btn" style="width:100%;margin-top:8px" onClick={onClose}>Done</button>
       </div></div>}
-    </div></div>
+    </Focus>
   );
 }
 
@@ -55,6 +57,7 @@ function WhatDoesItMean({ q, last, onDone }: { q: Meaning; last: boolean; onDone
           <button class="btn sound-btn" aria-label="Play audio" onClick={() => say()}><Icon name="speaker" size={40} /></button>
           <button class="link" style="margin-top:6px" onClick={() => say(settings.speechRate * 0.75)}>Play it slowly</button>
           <div class="hint">What does the sentence say?</div>
+            {picked === q.en && <Hanamaru />}
         </div>
         <div class="opts">
           {q.options.map((o) => <button key={o} class={`opt${!picked ? '' : o === q.en ? ' good' : o === picked ? ' bad' : ' dim'}`} disabled={!!picked} onClick={() => setPicked(o)}>{o}</button>)}

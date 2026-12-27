@@ -1,3 +1,5 @@
+import { Seg } from './Seg';
+import { Sheet } from './Layer';
 import { isHomeScreen, isPersisted, requestPersistence } from '../app/safety';
 import { useEffect, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
@@ -75,8 +77,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const label = (v: VoiceLike) => `${v.name}${isRobotic(v) ? ' (robotic)' : voiceQuality(v) >= 2 && !/enhanced|premium/i.test(v.name) ? ' (natural)' : ''}`;
 
   return (
-    <div class="sheet-bg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div class="sheet" role="dialog" aria-modal="true" aria-label="Settings">
+    <Sheet label="Settings" onClose={onClose}>
         <div style="display:flex;align-items:center"><h2 style="flex:1;font-size:22px">Settings</h2><button class="link" onClick={onClose}>Done</button></div>
 
         <div class="row" style="border-top:0;padding-top:4px">
@@ -87,10 +88,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <label class="field"><span>Theme</span><select class="select" value={settings.theme} onChange={(e) => sel('theme', (e.target as HTMLSelectElement).value)}><option value="auto">Match my phone</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
 
         <div class="section" style="margin-top:22px"><h2>Voice</h2></div>
-        <div class="seg-toggle" role="group" aria-label="Voice" style="margin-top:6px">
-          <button aria-pressed={settings.voiceMode === 'recorded'} onClick={() => setSettings({ voiceMode: 'recorded' })}>Natural voice</button>
-          <button aria-pressed={settings.voiceMode === 'device'} onClick={() => setSettings({ voiceMode: 'device' })}>Phone voice</button>
-        </div>
+        <Seg label="Voice" value={settings.voiceMode} onChange={(voiceMode) => setSettings({ voiceMode })} style="margin-top:6px" options={[['recorded', 'Natural voice'], ['device', 'Phone voice']]} />
         <p class="m voice-info">{settings.voiceMode === 'recorded'
           ? 'Natural Japanese recordings: every kana, all built-in words, and about 3,000 common words with their forms and a sentence each. The ones for your words are saved on this phone, so they work offline. Rare words use the phone voice below.'
           : 'Everything is spoken by the phone voice below. iPhone does not give web apps its Enhanced voices (like O-ren Enhanced), so this is usually Kyoko.'}</p>
@@ -152,7 +150,6 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <p class="m" style="margin-top:4px;font-size:11px">Look-alike kanji: worked out from KRADFILE and KANJIDIC2, © EDRDG (CC BY-SA 4.0).</p>
         <p class="m" style="margin-top:4px;font-size:11px">Word lookup: JMdict © Electronic Dictionary Research and Development Group (CC BY-SA 4.0, edrdg.org); word frequency from wordfreq (CC BY-SA 4.0). Kanji meanings and readings: KANJIDIC2 © EDRDG (CC BY-SA 4.0).</p>
         <p class="m" style="margin-top:4px;font-size:11px">Example sentences for your own words: Tatoeba (tatoeba.org), CC BY 2.0 FR.</p>
-      </div>
-    </div>
+    </Sheet>
   );
 }
