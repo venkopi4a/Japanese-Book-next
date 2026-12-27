@@ -686,5 +686,7 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .write-ask { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .write-ask .roma-big { font-size: 44px; }
 .write-ask .sound-btn { width: 60px; height: 60px; margin: 0; }
+/* rows outside the screen are not laid out until they come near: with 250 words the Notebook opened in 0.25 s, most of it for rows nobody saw */
+.word-row { content-visibility: auto; contain-intrinsic-size: auto 67px; }
 .word-row > span:first-child { flex: 0 1 auto; min-width: 45%; } .word-row > span:last-child { min-width: 0; }
 .showing { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: 4px 0 -10px; color: var(--mu); font-size: 14px; }
