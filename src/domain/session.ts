@@ -1,38 +1,79 @@
 import { sentencesFor } from './sentences';
 import { hasKanji } from './kana';
 import { isKanaId } from './kanaCourse';
-import { isDue, overdueDays, reasonFor } from './scheduler';
-import type { Attempt, ExerciseType, Skill, SkillState, Word } from './types';
+import { mulberry32, shuffle } from './distractors';
+import { startOfDay } from './scheduler';
+import { isAudioSkill, isOwn, type Attempt, type ExerciseType, type Skill, type SkillState, type Word } from './types';
+import { isWordDue, wordOverdueDays, type WordDue } from './wordSchedule';
 
 export interface PlanItem { wordId: string; skill: Skill; kind: 'new' | 'review'; reason: string }
-export interface PlanOptions { now: number; newLimit?: number; reviewLimit?: number; introducedToday?: number; romaji?: boolean }
-export interface Plan { reviews: PlanItem[]; news: PlanItem[]; overdue: number; deferred: number }
+/** audio: false when this device cannot play sound, so no word waits for a question that cannot be asked. */
+export interface PlanOptions { now: number; newLimit?: number; introducedToday?: number; romaji?: boolean; audio?: boolean }
+export interface Plan { reviews: PlanItem[]; news: PlanItem[]; overdue: number }
 
 export const DEFAULT_NEW_LIMIT = 10;
-export const DEFAULT_REVIEW_LIMIT = 100;
+/** Reviews come in rounds: short enough to finish, and stopping after one is fine. A handful left over joins the round. */
+export const ROUND = 20;
+export const roundOf = <T>(items: T[]): [T[], T[]] => (items.length <= ROUND + 5 ? [items, []] : [items.slice(0, ROUND), items.slice(ROUND)]);
+/** With more reviews waiting than this, Today says to do them before new words. */
+export const BUSY = 40;
 
 export const EXERCISE_FOR: Record<Skill, ExerciseType> = {
   recognition: 'meaning-mc', recall: 'recall-mc', reading: 'reading-mc', listening: 'listening-mc', sound: 'sound-mc', gap: 'gap-mc', spelling: 'spelling-type', dictation: 'dictation-type',
 };
 
+/** A fair guess of the time a set of questions takes: about 8 seconds to tap, 20 to type. */
+export const minutesFor = (items: { skill: Skill }[]) => Math.max(1, Math.round(items.reduce((s, i) => s + (i.skill === 'spelling' || i.skill === 'dictation' ? 20 : 8), 0) / 60));
+
 const key = (wordId: string, skill: Skill) => `${wordId}|${skill}`;
 
-/** Skills a word offers once its earlier skills are in place. */
+/**
+ * Skills a word offers once its earlier skills are in place. A word is asked once per visit and visits are days apart, so
+ * one right answer opens the next rung (recognition needs two: the check right after the card proves little).
+ */
 export function unlockedSkills(word: Word, states: Map<Skill, SkillState>, romaji = false): Skill[] {
   const out: Skill[] = ['recognition'];
-  const rec = states.get('recognition');
-  if (rec && rec.box >= 2) {
-    out.push('recall', 'listening');
-    if (hasKanji(word.text) || romaji) out.push('reading'); // kana-only words only get a reading skill in beginner romaji mode
-    // Two ladders from here. Writing: recognition > recall > spelling. Hearing: recognition > listening > sound > dictation.
-    if ((states.get('listening')?.box ?? 0) >= 2) out.push('sound');
-    // in a sentence: needs the word's meaning to be solid and a sentence to put it in
-    if ((states.get('recall')?.box ?? 0) >= 2 && sentencesFor(word).length > 0) out.push('gap');
-    if ((states.get('recall')?.box ?? 0) >= 2) out.push('spelling');
-    if ((states.get('sound')?.box ?? 0) >= 2) out.push('dictation');
+  const box = (s: Skill) => states.get(s)?.box ?? 0;
+  if (box('recognition') < 2) return out;
+  out.push('recall', 'listening');
+  if (hasKanji(word.text) || romaji) out.push('reading'); // kana-only words only get a reading skill in beginner romaji mode
+  // Two ladders from here. Writing: recognition > recall > spelling. Hearing: recognition > listening > sound > dictation.
+  if (box('listening') >= 1) out.push('sound');
+  if (box('recall') >= 1) {
+    if (sentencesFor(word).length > 0) out.push('gap'); // in a sentence: needs a sentence to put it in
+    out.push('spelling');
   }
+  if (box('sound') >= 1) out.push('dictation');
   return out;
 }
+
+/** The order in which a word meets its skills. Kanji words learn their reading before they are typed. */
+const ORDER: Skill[] = ['recognition', 'recall', 'reading', 'spelling', 'listening', 'gap', 'sound', 'dictation'];
+const KANA_ORDER: Skill[] = ['recognition', 'recall', 'listening', 'spelling', 'gap', 'sound', 'dictation'];
+/** Getting the harder one right shows the easier ones are still there, so they need no question of their own. */
+const COVERS: Partial<Record<Skill, Skill[]>> = {
+  recall: ['recognition'], sound: ['listening', 'recognition'], spelling: ['recall', 'recognition'], dictation: ['sound', 'listening', 'recognition'],
+};
+
+/**
+ * The one question a due word gets: what was missed last time; else a skill it has never tried, in learning order;
+ * else its weakest skill (ties: the one not asked for longest). Skills proven by a harder one are skipped.
+ */
+export function nextSkill(word: Word, states: Map<Skill, SkillState>, missed: Skill | null = null, romaji = false, audio = true): Skill {
+  const open = unlockedSkills(word, states, romaji).filter((s) => audio || !isAudioSkill(s));
+  if (missed && open.includes(missed)) return missed;
+  const covered = new Set(open.filter((s) => (states.get(s)?.box ?? 0) >= 1).flatMap((s) => COVERS[s] ?? []));
+  const order = open.includes('reading') ? ORDER : KANA_ORDER;
+  const list = open.filter((s) => !covered.has(s) || states.get(s)?.box === 0).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const fresh = list.find((s) => !states.has(s));
+  if (fresh) return fresh;
+  return [...list].sort((a, b) => states.get(a)!.box - states.get(b)!.box || (states.get(a)!.lastAt ?? 0) - (states.get(b)!.lastAt ?? 0))[0] ?? 'recognition';
+}
+
+const FIRST: Partial<Record<Skill, string>> = {
+  recall: 'New step: from the meaning', reading: 'New step: its reading', listening: 'New step: by ear', spelling: 'New step: type it',
+  gap: 'New step: in a sentence', sound: 'New step: hear it, find it', dictation: 'New step: hear it, type it',
+};
 
 function indexStates(states: SkillState[]) {
   const byWord = new Map<string, Map<Skill, SkillState>>();
@@ -47,53 +88,36 @@ function indexStates(states: SkillState[]) {
 export const wordsIntroducedToday = (states: SkillState[], dayStart: number) =>
   states.filter((s) => s.skill === 'recognition' && !isKanaId(s.wordId) && s.introducedAt >= dayStart).length;
 
-/** Today's plan: overdue and due reviews first, then a limited number of new words. */
-export function planToday(words: Word[], states: SkillState[], opts: PlanOptions): Plan {
+/**
+ * Today's plan. Reviews: every word that is due, one question each. The longest overdue and the shakiest words come
+ * first; inside each round they are mixed, so the order gives nothing away (the same order all day). New words: the
+ * learner's own before the starter library.
+ */
+export function planToday(words: Word[], states: SkillState[], schedule: Map<string, WordDue>, opts: PlanOptions): Plan {
   const { now } = opts;
   const byWord = indexStates(states);
-  const reviews: (PlanItem & { late: number; box: number; lapses: number })[] = [];
+  const due: { item: PlanItem; late: number; step: number }[] = [];
   const newWords: Word[] = [];
   for (const w of words) {
     if (w.deletedAt) continue;
-    const ws = byWord.get(w.id) ?? new Map<Skill, SkillState>();
-    if (!ws.has('recognition')) { newWords.push(w); continue; }
-    for (const skill of unlockedSkills(w, ws, opts.romaji)) {
-      const s = ws.get(skill);
-      if (!s) reviews.push({ wordId: w.id, skill, kind: 'review', reason: 'New skill unlocked', late: 0, box: -1, lapses: 0 });
-      else if (isDue(s, now)) reviews.push({ wordId: w.id, skill, kind: 'review', reason: reasonFor(s, now), late: overdueDays(s, now), box: s.box, lapses: s.lapses });
-    }
+    const plan = schedule.get(w.id);
+    if (!plan) { newWords.push(w); continue; }
+    if (!isWordDue(plan, now)) continue;
+    const ws = byWord.get(w.id)!, late = wordOverdueDays(plan, now);
+    const skill = nextSkill(w, ws, plan.missed, opts.romaji, opts.audio);
+    const reason = plan.missed ? 'You missed it last time' : late > 0 ? `Overdue by ${late} ${late === 1 ? 'day' : 'days'}` : (!ws.has(skill) && FIRST[skill]) || 'Due today';
+    due.push({ item: { wordId: w.id, skill, kind: 'review', reason }, late, step: plan.step });
   }
-  reviews.sort((a, b) => b.late - a.late || a.box - b.box || b.lapses - a.lapses);
-  const limit = opts.reviewLimit ?? DEFAULT_REVIEW_LIMIT;
+  due.sort((a, b) => b.late - a.late || a.step - b.step);
+  const rng = mulberry32(startOfDay(now) / 60000);
+  const reviews: PlanItem[] = [];
+  for (let i = 0; i < due.length; i += ROUND) reviews.push(...shuffle(due.slice(i, i + ROUND).map((d) => d.item), rng));
   const room = Math.max(0, (opts.newLimit ?? DEFAULT_NEW_LIMIT) - (opts.introducedToday ?? 0));
-  newWords.sort((a, b) => a.createdAt - b.createdAt);
+  newWords.sort((a, b) => Number(isOwn(b)) - Number(isOwn(a)) || a.createdAt - b.createdAt);
   return {
-    reviews: reviews.slice(0, limit).map(({ wordId, skill, kind, reason }) => ({ wordId, skill, kind, reason })),
+    reviews, overdue: due.filter((d) => d.late > 0).length,
     news: newWords.slice(0, room).map((w) => ({ wordId: w.id, skill: 'recognition' as Skill, kind: 'new' as const, reason: 'New word' })),
-    overdue: reviews.filter((r) => r.late > 0).length,
-    deferred: Math.max(0, reviews.length - limit),
   };
-}
-
-/** Weak words: repeated lapses at a low box, or a poor recent record with enough evidence. */
-export function planWeak(states: SkillState[], attempts: Attempt[], recent = 5): PlanItem[] {
-  const last = new Map<string, Attempt[]>();
-  for (const a of [...attempts].sort((x, y) => y.ts - x.ts)) {
-    const k = key(a.wordId, a.skill);
-    const list = last.get(k) ?? [];
-    if (list.length < recent) list.push(a);
-    last.set(k, list);
-  }
-  const out: { item: PlanItem; score: number }[] = [];
-  for (const s of states) {
-    if (isKanaId(s.wordId)) continue; // kana have their own course
-    const r = last.get(key(s.wordId, s.skill)) ?? [];
-    const poor = r.length >= 3 && r.filter((a) => a.correct && a.firstTry).length / r.length < 0.6;
-    if ((s.lapses >= 2 && s.box < 3) || poor) {
-      out.push({ item: { wordId: s.wordId, skill: s.skill, kind: 'review', reason: poor ? 'Wrong more than a third of recent tries' : `Keeps slipping (${s.lapses} misses)` }, score: s.lapses });
-    }
-  }
-  return out.sort((a, b) => b.score - a.score).map((o) => o.item);
 }
 
 /** Mistakes since a time: skills whose latest attempt in that window was not a clean first-try answer. */

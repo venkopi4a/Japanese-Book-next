@@ -1,6 +1,7 @@
 // Builds the app and runs every browser test, a few suites at a time. Usage: npm run e2e (E2E_JOBS=1 for one by one)
 import { spawn } from 'node:child_process';
 import os from 'node:os';
+import chromium from '@sparticuz/chromium';
 const BASE = process.env.APP_BASE || '/Japanese-Book-next/';
 const shell = process.platform === 'win32';
 const run = (cmd, args, env = {}, limit = 0) => new Promise((done) => {
@@ -16,6 +17,9 @@ if (app.status) { console.log(app.out + app.err); process.exit(1); }
 // the test variant makes photo recognition fail on purpose, to check the error screen
 const variant = await run('npx', ['vite', 'build', '--outDir', 'e2e/.dist-fail', '--emptyOutDir'], { VITE_BASE: BASE, VITE_RECOGNISER: 'fail' });
 if (variant.status) { console.log(variant.out + variant.err); process.exit(1); }
+
+// unpacks the browser once: on a fresh machine (GitHub) the first suites did it at the same time and broke each other's copy
+await chromium.executablePath();
 
 // longest first; every suite has its own port, its own browser and its own data
 const queue = ['e2e-kana.mjs', 'e2e-photo.mjs', 'e2e.mjs', 'offline.mjs', 'e2e-review.mjs', 'e2e-writing.mjs', 'e2e-lookup.mjs', 'e2e-backup.mjs', 'e2e-fail.mjs'];

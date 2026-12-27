@@ -147,6 +147,32 @@ await step('the dictionary works offline', async () => {
   await page.setOfflineMode(false);
 });
 
+await step('own words first, and "Learn these now"', async () => {
+  await click('Done'); await sleep(300); await tab('Today');
+  ok('the next word lesson on Today is made of the words added, not the starter list', await page.evaluate(() => { const r = document.querySelector('[data-plan=wl]').textContent; return /My words/.test(r) && /猫/.test(r) && /食べる/.test(r); }), await page.evaluate(() => document.querySelector('[data-plan=wl]').textContent));
+  ok('My words is the first topic to practise', await page.evaluate(() => /^My words5$/.test(document.querySelector('.chips .chip').textContent)), await page.evaluate(() => document.querySelector('.chips').textContent));
+  await shot('l06-today-own-first');
+  await tab('Words'); await sleep(200);
+  ok('My words is the first unit', await page.evaluate(() => /My words/.test(document.querySelector('.wpath .unit').textContent)));
+  await shot('l07-path-own-first');
+  await click('Practise', '.seg-toggle button'); await sleep(200); await click('My words', '.chip'); await sleep(200);
+  ok('Practise can be limited to my own words', /5 words in your selection/.test(await txt()));
+  await tab('Notebook'); await click('Add'); await sleep(300); await click('Look up a word'); await page.waitForSelector('input[name=english]'); await sleep(300);
+  ok('nothing to learn before something is added', !(await page.$('[name=learn-now]')));
+  await page.click('button[name=list-mode]'); await sleep(200);
+  await page.type('textarea[name=word-list]', 'dog\nmoon'); await page.click('button[name=look-up-list]'); await sleep(500); await page.click('button[name=add-list]'); await sleep(700);
+  ok('after adding two words: "Learn these 2 now"', /Learn these 2 now/.test(await txt()));
+  await shot('l08-learn-now');
+  await page.click('[name=learn-now]'); await sleep(600);
+  const t = await txt();
+  ok('it opens a lesson with exactly those words', /Just added/.test(t) && /Got it/.test(t) && /犬/.test(t) && /1 of 4/.test(t), t.slice(0, 200));
+  await shot('l09-new-words-lesson');
+  await click('Got it'); await sleep(500);
+  ok('the card is followed by a quick check', /Quick check/.test(await txt()));
+  await page.evaluate(() => document.querySelector('.overlay button[aria-label="End session"]').click()); await sleep(400);
+  ok('leaving goes back to the app, without the add sheet', !(await page.$('.sheet')) && !(await page.$('.overlay')));
+});
+
 ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 console.log(log.join('\n')); if (log.some((l) => l.startsWith('FAIL'))) process.exitCode = 1;
 await b.close(); srv.close();

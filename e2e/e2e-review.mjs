@@ -6,58 +6,75 @@ const plan = () => page.evaluate(() => document.querySelector('[data-plan=wr]')?
 const dueNow = async () => Number(/(\d+) due/.exec(await plan())?.[1] ?? 0);
 await open();
 
-await step('leaving a review early', async () => {
-  // 12 words learned a few days ago, their first question due today
-  await db(page, async ({ all, put }) => {
-    const day = 86400000, now = Date.now(), words = (await all('words')).slice(0, 12);
-    // the other skills are started but not due, so a right answer unlocks nothing new and the count is easy to follow
-    const st = (w, skill, box, dueAt) => ({ wordId: w.id, skill, box, dueAt, correct: 1, lapses: 0, introducedAt: now - 3 * day, lastAt: now - day, lastCorrect: true });
-    await put('skillStates', words.flatMap((w) => [st(w, 'recognition', 1, now - 1000), ...['recall', 'listening', 'reading'].map((k) => st(w, k, 1, now + 5 * day))]));
+/** Starts over with these words taught 3 days ago: states per word, and right answers so many days ago. */
+const seed = (count, boxes, daysAgo, kanaOnly = false) => db(page, async ({ all, put, clear }, { count, boxes, daysAgo, kanaOnly }) => {
+  const day = 86400000, now = Date.now(), words = (await all('words')).filter((w) => !kanaOnly || /^[ぁ-ん]+$/.test(w.text)).slice(0, count);
+  await clear('skillStates'); await clear('attempts');
+  await put('skillStates', words.flatMap((w) => Object.entries(boxes).map(([skill, box]) => ({ wordId: w.id, skill, box, dueAt: now - day, correct: box, lapses: 0, introducedAt: now - 3 * day, lastAt: now - day, lastCorrect: true }))));
+  await put('attempts', words.flatMap((w) => daysAgo.map((d) => ({ id: `seed-${w.id}-${d}`, wordId: w.id, sessionId: 's', ts: now - d * day, exercise: 'meaning-mc', skill: 'recognition', shown: w.text, expected: w.meaning, submitted: w.meaning, correct: true, firstTry: true, boxBefore: 0, responseMs: 900, mistakes: [], options: null, appVersion: 't', deviceId: 'd' }))));
+}, { count, boxes, daysAgo, kanaOnly });
+const startReview = async () => { await page.evaluate(() => document.querySelector('[data-plan=wr]').click()); await sleep(500); };
+const leave = async () => { await page.evaluate(() => document.querySelector('button[aria-label="End session"]').click()); await sleep(600); };
+const answers = async () => (await db(page, ({ all }) => all('attempts'))).filter((a) => !a.id.startsWith('seed-'));
+const answerRight = async () => {
+  const n0 = (await answers()).length;
+  await page.waitForSelector('.opt:not([disabled])');
+  // the right answer: the option that is the meaning of the word on screen
+  await page.evaluate(async () => {
+    const d = await new Promise((res) => { const r = indexedDB.open('jb:/Japanese-Book-next/:local'); r.onsuccess = () => res(r.result); });
+    const words = await new Promise((res) => { const q = d.transaction('words').objectStore('words').getAll(); q.onsuccess = () => res(q.result); }); d.close();
+    const card = document.querySelector('.qcard').innerText;
+    const opts = [...document.querySelectorAll('.opt')];
+    const w = words.filter((w) => card.includes(w.text)).sort((a, b) => b.text.length - a.text.length)[0];
+    (opts.find((o) => o.textContent.trim() === w?.meaning) ?? opts[0]).click();
   });
-  await open();
+  await sleep(200);
+  const wrong = await page.evaluate(() => !!document.querySelector('.opt.bad'));
+  if (wrong) { await sleep(200); await click(page, 'Continue'); await sleep(200); } else await sleep(900);
+  return (await answers()).length === n0 + 1;
+};
+
+await step('one question per word, in rounds, and leaving early', async () => {
+  // 30 words, each with four skills that were all due under the old rule
+  await seed(30, { recognition: 1, recall: 1, listening: 1, reading: 1 }, [3]); await open();
   const before = await dueNow();
-  ok('due reviews show on Today', before === 12, String(before));
-  await page.evaluate(() => document.querySelector('[data-plan=wr]').click()); await sleep(500);
-  const answerRight = async () => {
-    const n0 = (await db(page, ({ all }) => all('attempts'))).length;
-    await page.waitForSelector('.opt:not([disabled])');
-    // the right answer: the option that is the meaning of the word on screen
-    await page.evaluate(async () => {
-      const d = await new Promise((res) => { const r = indexedDB.open('jb:/Japanese-Book-next/:local'); r.onsuccess = () => res(r.result); });
-      const words = await new Promise((res) => { const q = d.transaction('words').objectStore('words').getAll(); q.onsuccess = () => res(q.result); }); d.close();
-      const card = document.querySelector('.qcard').innerText;
-      const opts = [...document.querySelectorAll('.opt')];
-      const w = words.filter((w) => card.includes(w.text)).sort((a, b) => b.text.length - a.text.length)[0];
-      (opts.find((o) => o.textContent.trim() === w?.meaning) ?? opts[0]).click();
-    });
-    await sleep(1300);
-    const all = await db(page, ({ all }) => all('attempts'));
-    return all.length === n0 + 1;
-  };
+  ok('30 due words are 30 questions, not 120', before === 30, await plan());
+  ok('Today says how many at a time and how long', /20 at a time, about \d+ min/.test(await plan()), await plan());
+  await shot(page, 'r00-today-due');
+  await startReview();
+  ok('a round is 20 questions', /1 of 20/.test(await text(page)));
   for (let i = 0; i < 3; i++) if (!(await answerRight())) ok(`answer ${i + 1} is saved`, false);
-  await page.evaluate(() => document.querySelector('button[aria-label="End session"]').click()); await sleep(600);
-  const attempts = await db(page, ({ all }) => all('attempts'));
-  const right = attempts.filter((a) => a.correct).length;
-  ok('Today knows what was answered before leaving', right >= 1 && (await dueNow()) === before - right, `${right} right of ${attempts.length}, now "${await plan()}"`);
+  await leave();
+  const right = (await answers()).filter((a) => a.correct).length, wrong = 3 - right;
+  ok('Today knows what was answered before leaving', right >= 1 && (await dueNow()) === before - 3, `${right} right of 3, now "${await plan()}"`);
   await shot(page, 'r01-today-after-leaving');
-  // open it again: a word already right today must not come back, and must not move up twice
-  await page.evaluate(() => document.querySelector('[data-plan=wr]').click()); await sleep(500);
-  for (let i = 0; i < 3; i++) await answerRight();
-  await page.evaluate(() => document.querySelector('button[aria-label="End session"]').click()); await sleep(500);
-  const after = await db(page, ({ all }) => all('attempts')), states = await db(page, ({ all }) => all('skillStates'));
-  const twice = Object.entries(Object.groupBy(after.filter((a) => a.correct), (a) => a.wordId + a.skill)).filter(([, l]) => l.length > 1).length;
-  ok('no word is asked and moved up twice on one day', twice === 0 && states.every((s) => s.box <= 2) && after.length === 6, `${twice} twice, boxes ${states.map((s) => s.box).join('')}`);
+  // the whole next round: nothing answered today comes back, and the end offers the rest
+  await startReview();
+  for (let i = 0; i < 30 && !(await page.$('[name=next-round]')); i++) await answerRight();
+  ok('the end of a round offers the words that are left', /Round complete/.test(await text(page)) && /Keep going \(7 left\)/.test(await text(page)));
+  await shot(page, 'r04-round-complete');
+  await page.click('[name=next-round]'); await sleep(500);
+  ok('"Keep going" asks the last 7', /1 of 7/.test(await text(page)));
+  await answerRight(); await leave();
+  const first = (await answers()).filter((a) => a.firstTry), words = new Set(first.map((a) => a.wordId));
+  ok('no word is asked twice on one day', first.length === 24 && words.size === 24, `${first.length} answers, ${words.size} words, ${wrong} wrong early`);
+  ok('6 words are left', (await dueNow()) === 6, await plan());
 });
 
 await step('a listening question', async () => {
-  await db(page, async ({ all, put }) => {
-    const s = await all('skillStates'), later = Date.now() + 9 * 86400000;
-    await put('skillStates', s.map((x, i) => ({ ...x, dueAt: x === s.find((y) => y.skill === 'listening') ? Date.now() - 1000 : later })));
-  });
-  await open(); await page.evaluate(() => document.querySelector('[data-plan=wr]').click()); await page.waitForSelector('.sound-btn');
+  await seed(1, { recognition: 2, recall: 1 }, [3, 2], true);
+  await open(); await startReview(); await page.waitForSelector('.sound-btn');
   const r = await page.evaluate(() => { const b = document.querySelector('.sound-btn').getBoundingClientRect(); return [b.width, b.height, Math.round(b.left + b.width / 2)]; });
   ok('the play button is round and in the middle', Math.abs(r[0] - r[1]) < 1 && r[2] === 195, r.join(' x '));
-  await shot(page, 'r03-listening'); await page.evaluate(() => document.querySelector('button[aria-label="End session"]').click()); await sleep(400);
+  await shot(page, 'r03-listening'); await leave();
+});
+
+await step('a word shows its one review date', async () => {
+  await click(page, 'Notebook', '.tabbar button'); await sleep(300);
+  await click(page, 'Learned', '.chip'); await sleep(200);
+  await page.click('.list .row.tap'); await sleep(400);
+  ok('next review on the word page', /Next review\s*(due today|overdue by)/.test(await text(page)) && /Listening\s*not asked yet/.test(await text(page)), (await text(page)).slice(0, 400));
+  await page.evaluate(() => document.querySelector('[data-next-review]').scrollIntoView()); await shot(page, 'r05-word-page'); await click(page, 'Back');
 });
 
 await step('editing a word keeps every example', async () => {

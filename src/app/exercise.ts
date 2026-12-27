@@ -2,7 +2,7 @@ import { gapped, sentencesFor, slotOf } from '../domain/sentences';
 import { pickDistractors, shuffle, type Rng } from '../domain/distractors';
 import { hasKanji, isKatakana } from '../domain/kana';
 import { toRomaji } from 'wanakana';
-import type { ExerciseType, Skill, Word } from '../domain/types';
+import type { ExerciseType, Skill, SkillState, Word } from '../domain/types';
 import type { Settings } from './settings';
 
 export interface Exercise {
@@ -30,10 +30,12 @@ export interface Exercise {
 export interface Known {
   /** Words that have been taught (they have a recognition state). */
   met: Set<string>;
-  /** Words whose reading is known well (reading skill at box 2 or higher). */
+  /** Words whose reading was right the last time it was asked (see readingsKnown). */
   readingKnown: Set<string>;
   katakanaDone: boolean;
 }
+/** Kanji words that no longer need their kana shown. A word is asked once per visit, so one right reading is days of evidence. */
+export const readingsKnown = (states: SkillState[]) => new Set(states.filter((s) => s.skill === 'reading' && s.box >= 1).map((s) => s.wordId));
 export const KNOW_NOTHING: Known = { met: new Set(), readingKnown: new Set(), katakanaDone: false };
 
 /** Hepburn romaji. The greetings こんにちは / こんばんは end in the particle は, which is read "wa". */

@@ -27,6 +27,9 @@ export interface Word {
   deletedAt: number | null;
 }
 
+/** Words the learner added (typed, looked up, from a photo), as opposed to the starter library. */
+export const isOwn = (w: Pick<Word, 'source'>): boolean => w.source !== 'library';
+
 export interface SkillState {
   wordId: string;
   skill: Skill;

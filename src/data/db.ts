@@ -3,6 +3,7 @@ import type { Attempt, SkillState, Word } from '../domain/types';
 import type { ReviewItem } from '../import/review';
 
 export interface SessionRecord { id: string; startedAt: number; endedAt: number | null; mode: string }
+/** Not used since v0.28 (there is no sync). The store stays in the schema so databases made by older versions open as they are. */
 export interface OutboxEntry {
   id?: number;
   table: 'words' | 'skillStates' | 'attempts' | 'sessions';

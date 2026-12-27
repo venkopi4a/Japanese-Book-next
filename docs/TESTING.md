@@ -48,3 +48,8 @@ the unit tests still cover the rules behind them. Re-adding browser checks for t
 - `npm run e2e` runs up to 3 suites side by side (`E2E_JOBS=1` for one by one) and also runs on every pull request.
 - Checked once by hand: upgrading from the real v0.26 build, and a phone already stuck on the blank screen (it repairs itself after closing and opening the app).
 - Not tested: whether iPhones really refused the recordings before; the share sheet from the one-tap backup.
+
+## One schedule per word, own words first (v0.28.0)
+- Unit (`tests/scheduler-session.test.ts`): gaps after right answers, misses, extra practice, late answers, several answers on one day, a clock change, answers in any order; which skill is asked next; rounds; own words first (`tests/word-path.test.ts`).
+- Browser: `e2e-review.mjs` seeds 30 words with four skills each and gets 30 questions, leaves early, plays a full round of 20, continues with the last 7 and checks no word was asked twice. `e2e-lookup.mjs`: own words lead on Today, the path and the topic chips; "Learn these now" opens a lesson with exactly the added words.
+- `e2e/run-all.mjs` unpacks the test browser once before the suites start. Without that, suites running side by side on a fresh machine broke each other's copy (`spawn ETXTBSY`, the red check on PR #30).

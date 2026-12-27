@@ -6,8 +6,8 @@ Everything is free: no server, no paid service. One pull request per milestone; 
 | Milestone | Version | Items | State |
 |---|---|---|---|
 | 1 Stop the damage | 0.27 | 3, 4, 13 | done |
-| 2 A schedule you can keep up with | 0.28 | 1, 2 | next |
-| 3 Fair and fast input | 0.29 | 5, 8, 12 | |
+| 2 A schedule you can keep up with | 0.28 | 1, 2 | done |
+| 3 Fair and fast input | 0.29 | 5, 8, 12 | next |
 | 4 Clean example sentences | 0.30 | 6 | |
 | 5 Verb and adjective forms | 0.31 | 7 | |
 | 6 Sentence listening, grammar on a schedule | 0.32 | 9, 10 | |
@@ -15,11 +15,11 @@ Everything is free: no server, no paid service. One pull request per milestone; 
 | 8 Repeating mistakes, kanji practice | 0.34 | 14, 15 | |
 
 ## The items, with the evidence
-1. **One review schedule per word instead of eight.** Eight skills, each with its own boxes, cost about 34 questions per word. Simulated at 5 new words a day and
+1. **One review schedule per word instead of eight.** *Done in 0.28* (final rule on the real code: 24 due on day 30, 48 on day 120, 531 of 600 words typed right; 66 due and 534 typed at 80% right). Eight skills, each with its own boxes, cost about 34 questions per word. Simulated at 5 new words a day and
    90% right: 303 reviews due on day 30, 1,390 on day 120, and only 147 of 600 words ever typed right (hard skills starve). One schedule per word, asking its weakest
    unlocked skill: 26 due on day 30, 53 on day 120 (~10 min), 387 words typed right; still better at 80% right (450). Also: shuffle, chunks of 20, honest due count
    (Today showed "100 due, 116 overdue"), stop writing the outbox nothing reads. Venko approved changing hard rule 4 for this.
-2. **Own words first.** "My words" ranks after all 17 starter units (`wordPath.ts`): the first own word was taught on day 29. Add "Learn these now" after adding, and a "My words" filter in Practise.
+2. **Own words first.** *Done in 0.28.* "My words" ranks after all 17 starter units (`wordPath.ts`): the first own word was taught on day 29. Add "Learn these now" after adding, and a "My words" filter in Practise.
 3. **Updates and recordings.** *Done in 0.27.* Two releases within GitHub Pages' 10-minute cache left a blank app; recordings answered iPhone Range requests with the whole file.
 4. **Closing a review early** asked the same words again the same evening and moved them up twice. *Done in 0.27.*
 5. **Lookup that understands ます forms.** tabemasu, ikimasu, 食べます find nothing; apple → アップル before りんご; "to speak" → 話せる before 話す; "to like" has no 好き.
@@ -42,4 +42,3 @@ Everything is free: no server, no paid service. One pull request per milestone; 
 - Kana pictures with the wrong vowel sound: さ sail, わ whale, ナ nail, ル run, ウ owl.
 - Add menu: "Look up a word" belongs first; photo import still returns sample words.
 - Three copies of the session logic (Session, WordSession, KanaSession).
-- Today says "127 kana due" while a review is 10.

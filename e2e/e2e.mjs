@@ -32,7 +32,7 @@ t=await txt();ok('notebook lists words grouped by topic',/104 words|Search 104/.
 await page.type('input[type=search]','gakusei');await sleep(200);t=await txt();ok('romaji search finds がくせい',/学生/.test(t)&&!/弁護士/.test(t));
 await page.evaluate(()=>{const i=document.querySelector('input[type=search]');i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))});
 // word detail
-await clickText('学生','.row');await sleep(250);await shot('05-word');t=await txt();ok('word detail opens',/Lesson \/ unit/.test(t)&&/not started/.test(t));
+await clickText('学生','.row');await sleep(250);await shot('05-word');t=await txt();ok('word detail opens',/Lesson \/ unit/.test(t)&&/not asked yet/.test(t));
 await clickText('Back');await sleep(150);
 // add word validation
 await clickText('Add');await sleep(250);await clickText('Look up a word');await sleep(250);await clickText('Can');await sleep(250);await clickText('Add word');await sleep(100);t=await txt();ok('add form validates empty input',/Enter the Japanese word/.test(t));
@@ -65,7 +65,8 @@ while(steps<200){t=await txt();if(/Session complete/.test(t))break;
 t=await txt();ok('session reaches summary',/Session complete/.test(t),`steps=${steps}, first-try misses=${misses}`);await shot('10-summary');
 const dbName='jb:'+BASE+':local';
 const dump=await page.evaluate(async(n)=>{const db=await new Promise((res,rej)=>{const r=indexedDB.open(n);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});const all=(s)=>new Promise(res=>{const q=db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>res(q.result)});return {attempts:await all('attempts'),states:await all('skillStates'),outbox:(await all('outbox')).length,words:(await all('words')).length}},dbName);
-ok('lessons save a skill state per new word, due tomorrow, and write no answers',dump.states.length>=10&&dump.attempts.length===0&&dump.states.every(s=>s.box===0&&s.dueAt>Date.now()),`${dump.attempts.length} attempts, ${dump.states.length} states, outbox ${dump.outbox}, words ${dump.words}`);
+ok('lessons save a skill state per new word, due tomorrow, and write no answers',dump.states.length>=10&&dump.attempts.length===0&&dump.states.every(s=>s.box===0&&s.dueAt>Date.now()),`${dump.attempts.length} attempts, ${dump.states.length} states, words ${dump.words}`);
+ok('nothing is queued for a sync that does not exist',dump.outbox===0,String(dump.outbox));
 await clickText('Done');await sleep(300);await clickText('Today','.tabbar button');await sleep(250);t=await txt();ok('Today updates after session',/\d+ of \d+ done|All done/.test(t)&&/\d+ \/ \d+/.test(t),t.split('\n').slice(0,6).join(' | '));await shot('11-today-after');
 // unlock skills by seeding states so typed exercises can be tested
 await page.evaluate(async(n)=>{const db=await new Promise(res=>{const r=indexedDB.open(n);r.onsuccess=()=>res(r.result)});const words=await new Promise(res=>{const q=db.transaction('words').objectStore('words').getAll();q.onsuccess=()=>res(q.result)});const tx=db.transaction('skillStates','readwrite');const st=tx.objectStore('skillStates');const now=Date.now();for(const w of words.filter(w=>['学生','弁護士','ニュース','雑誌'].includes(w.text))){for(const s of ['recognition','recall'])st.put({wordId:w.id,skill:s,box:3,dueAt:now-86400000,correct:3,lapses:0,introducedAt:now-5*86400000,lastAt:now-4*86400000,lastCorrect:true})}await new Promise(r=>tx.oncomplete=r)},dbName);

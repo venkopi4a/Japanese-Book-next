@@ -43,10 +43,11 @@ export async function phone(browser, { settings = { kanaSkip: true, autoplay: fa
 export const click = async (page, text, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled), text, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
 export const text = (page) => page.evaluate(() => document.body.innerText);
 export const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
-/** Runs f({ all, put, del }, arg) against the person's database. */
+/** Runs f({ all, put, clear }, arg) against the person's database. */
 export const db = (page, f, arg) => page.evaluate(async (src, arg) => {
   const d = await new Promise((res) => { const r = indexedDB.open('jb:/Japanese-Book-next/:local'); r.onsuccess = () => res(r.result); });
   const all = (s) => new Promise((res) => { const q = d.transaction(s).objectStore(s).getAll(); q.onsuccess = () => res(q.result); });
   const put = (s, rows) => new Promise((res) => { const t = d.transaction(s, 'readwrite'); rows.forEach((x) => t.objectStore(s).put(x)); t.oncomplete = res; });
-  const out = await (0, eval)('(' + src + ')')({ all, put }, arg); d.close(); return out;
+  const clear = (s) => new Promise((res) => { const t = d.transaction(s, 'readwrite'); t.objectStore(s).clear(); t.oncomplete = res; });
+  const out = await (0, eval)('(' + src + ')')({ all, put, clear }, arg); d.close(); return out;
 }, f.toString(), arg);

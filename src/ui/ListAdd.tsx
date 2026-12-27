@@ -2,6 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { romajiOf } from '../app/exercise';
 import { lookupList, type DictIndex, type ListRow } from '../domain/lookup';
+import type { Word } from '../domain/types';
 
 const keyOf = (text: string, reading: string) => `${text.normalize('NFKC')}|${reading.normalize('NFKC')}`;
 
@@ -10,7 +11,7 @@ const keyOf = (text: string, reading: string) => `${text.normalize('NFKC')}|${re
  * Each is looked up in the built-in dictionary and the best match is pre-picked; the learner can pick another match
  * or untick a row, then adds them all at once. Words already in the notebook are shown but not ticked.
  */
-export function ListAdd({ ix, onAdded }: { ix: DictIndex | null; onAdded: (n: number) => void }) {
+export function ListAdd({ ix, onAdded }: { ix: DictIndex | null; onAdded: (words: Word[]) => void }) {
   const { repo, words, reload, toast } = useApp();
   const [text, setText] = useState('');
   const [rows, setRows] = useState<ListRow[] | null>(null);
@@ -31,9 +32,9 @@ export function ListAdd({ ix, onAdded }: { ix: DictIndex | null; onAdded: (n: nu
     try {
       const seen = new Set<string>();
       const fresh = chosen.filter((m) => { const k = keyOf(m.text, m.reading); if (have.has(k) || seen.has(k)) return false; seen.add(k); return true; });
-      await repo.addWords(fresh.map((m) => ({ text: m.text, reading: m.reading, meaning: m.meaning, kind: m.kind, source: 'user' as const })));
+      const added = await repo.addWords(fresh.map((m) => ({ text: m.text, reading: m.reading, meaning: m.meaning, kind: m.kind, source: 'user' as const })));
       await reload();
-      onAdded(fresh.length);
+      onAdded(added);
       setRows(null); setText('');
     } catch { toast('Could not add the words. Nothing was changed.'); }
     finally { setBusy(false); }
