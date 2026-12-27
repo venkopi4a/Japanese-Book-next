@@ -7,6 +7,7 @@ import { Icon } from '../app/icons';
 import { toHiragana } from '../domain/kana';
 import { romajiOf } from '../app/exercise';
 import { MY_WORDS, wordSummary } from '../domain/wordPath';
+import { skillsOf } from '../domain/session';
 import { SKILLS, type Skill, type SkillState, type Word } from '../domain/types';
 
 type Filter = 'all' | 'new' | 'learned' | 'mastered' | 'red' | 'fav';
@@ -14,8 +15,8 @@ type Sort = 'topic' | 'newest' | 'reading';
 const FILTERS: [Filter, string][] = [['all', 'All'], ['new', 'To learn'], ['learned', 'Learned'], ['mastered', 'Mastered'], ['red', 'Needs work'], ['fav', 'Favourites']];
 
 /** One square per skill: empty = not asked yet, half = missed or only just taught, full = right the last time. */
-export function Squares({ states }: { states: Map<Skill, SkillState> }) {
-  return <span aria-label="Skill progress">{SKILLS.map((s) => { const b = states.get(s)?.box; return <i key={s} class={`sq${b === undefined ? '' : b >= 1 ? ' k' : ' s'}`} />; })}</span>;
+export function Squares({ states, word }: { states: Map<Skill, SkillState>; word?: Word }) {
+  return <span aria-label="Skill progress">{(word ? skillsOf(word) : SKILLS).map((s) => { const b = states.get(s)?.box; return <i key={s} class={`sq${b === undefined ? '' : b >= 1 ? ' k' : ' s'}`} />; })}</span>;
 }
 
 export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) => void; onAdd: () => void; onSettings: () => void }) {
@@ -64,7 +65,7 @@ export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) =
     <button key={w.id} class="row tap" onClick={() => onOpen(w.id)}>
       <span style="min-width:0"><FormDot tone={forms.get(w.id)?.tone} /> <span class="j" lang="ja" style="font-size:21px">{w.text}</span>{w.reading !== w.text && <> <span class="m" lang="ja">{w.reading}</span></>}
         <span class="roma" style="display:block">{romajiOf(w.reading || w.text)}</span></span>
-      <span style="text-align:right;flex:none"><span style="font-size:14px;display:block">{w.meaning}</span><Squares states={byWord.get(w.id) ?? new Map()} /></span>
+      <span style="text-align:right;flex:none"><span style="font-size:14px;display:block">{w.meaning}</span><Squares word={w} states={byWord.get(w.id) ?? new Map()} /></span>
     </button>
   );
   return (

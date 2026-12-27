@@ -532,3 +532,16 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .kb .opts { margin-top: 10px; gap: 8px; }
 .input.done { background: var(--sf2); }
 .nudge { padding: 10px 14px; border-radius: 14px; background: var(--sf2); border-left: 4px solid var(--ac); font-size: 15px; }
+
+/* verb and adjective forms: which form is asked, on the question card; the rule after answering; the table on a word's page */
+.qcard .form-ask { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ru); }
+.qcard .form-ask .tag { position: static; display: inline-block; font-size: 13px; font-weight: 700; color: var(--ind); }
+.qcard .en.cue { font-size: 25px; margin: 2px 0 4px; }
+.qcard .form-ask .m b { color: var(--ink); }
+.feedback .rule { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.form-row > span:first-child { min-width: 0; }
+.form-ja { display: flex; align-items: center; gap: 10px; text-align: right; flex: none; }
+.form-ja .j { font-size: 19px; }
+.kb .qcard .form-ask { margin-top: 4px; padding-top: 6px; }
+.kb .qcard:has(.form-ask) .ja { font-size: 36px; margin-top: 0; }
+.kb .qcard .en.cue { font-size: 21px; margin: 0; }

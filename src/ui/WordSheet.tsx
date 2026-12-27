@@ -1,17 +1,19 @@
 import { KanjiBreakdown } from './KanjiBreakdown';
+import { WordForms } from './WordForms';
+import { skillsOf } from '../domain/session';
 import { sentencesFor } from '../domain/sentences';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
 import { speak, speechSupported } from '../app/speech';
-import { hasKanji, isKanaOnly } from '../domain/kana';
+import { isKanaOnly } from '../domain/kana';
 import { romajiOf } from '../app/exercise';
 import { DAY, startOfDay } from '../domain/scheduler';
 import { SKILLS, type Example, type Skill, type SkillState, type Word, type WordKind } from '../domain/types';
 import { PhotoViewer, useBlobUrl } from './PhotoViewer';
 
 const KINDS: WordKind[] = ['word', 'noun', 'verb', 'adjective', 'expression', 'particle', 'grammar', 'kanji'];
-const SKILL_NAMES: Record<Skill, string> = { recognition: 'Recognition', recall: 'Recall', reading: 'Reading', listening: 'Listening', sound: 'Sound to word', gap: 'Fill the gap', spelling: 'Spelling', dictation: 'Dictation' };
+const SKILL_NAMES: Record<Skill, string> = { recognition: 'Recognition', recall: 'Recall', reading: 'Reading', listening: 'Listening', sound: 'Sound to word', gap: 'Fill the gap', spelling: 'Spelling', dictation: 'Dictation', forms: 'Changing endings' };
 
 /** One line per skill, in words: a word has one review date, its skills take turns. */
 const skillNote = (s: SkillState | undefined) => (!s ? 'not asked yet' : s.lastCorrect === false ? 'missed last time' : s.correct > 0 ? `right ${s.correct === 1 ? 'once' : `${s.correct} times`}` : 'just taught');
@@ -57,10 +59,11 @@ export function WordSheet({ wordId, onClose }: { wordId: string | null; onClose:
         <div class="j" style="font-size:28px;margin:0 0 14px">{word.meaning}</div>
         <Meta k="Type" v={word.kind} /><Meta k="Topic" v={word.topic} /><Meta k="Lesson / unit" v={word.unit} />{word.note && <Meta k="Note" v={word.note} />}
         {photoUrl && <div class="row"><span class="m" style="font-size:15px">From a photo</span><button class="link" onClick={() => setShowPhoto(true)}>View photo</button></div>}
+        <WordForms word={word} />
         <KanjiBreakdown text={word.text} />
         <h2 style="margin-top:22px">Progress</h2>
         <div class="row" data-next-review=""><b>Next review</b><b>{due ? when(due.dueDay, now) : 'after its first lesson'}</b></div>
-        {SKILLS.filter((s) => s !== 'reading' || hasKanji(word.text) || mine.some((x) => x.skill === s)).map((s) => <Meta key={s} k={SKILL_NAMES[s]} v={skillNote(mine.find((x) => x.skill === s))} />)}
+        {SKILLS.filter((s) => skillsOf(word).includes(s) || mine.some((x) => x.skill === s)).map((s) => <Meta key={s} k={SKILL_NAMES[s]} v={skillNote(mine.find((x) => x.skill === s))} />)}
         <h2 style="margin-top:22px">Mistakes on this word</h2>
         {misses.length === 0 ? <div class="m">None recorded.</div> : misses.map((a) => <div class="row" key={a.id}><span lang="ja">{a.submitted || '(blank)'} <span class="m">instead of</span> {a.expected}</span><span class="m">{SKILL_NAMES[a.skill]}</span></div>)}
         <h2 style="margin-top:22px">Examples</h2>

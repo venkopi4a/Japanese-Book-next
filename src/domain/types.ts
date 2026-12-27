@@ -1,5 +1,12 @@
-export type Skill = 'recognition' | 'recall' | 'reading' | 'listening' | 'sound' | 'gap' | 'spelling' | 'dictation';
-export const SKILLS: Skill[] = ['recognition', 'recall', 'reading', 'listening', 'sound', 'gap', 'spelling', 'dictation'];
+export type Skill = 'recognition' | 'recall' | 'reading' | 'listening' | 'sound' | 'gap' | 'spelling' | 'dictation' | 'forms';
+export const SKILLS: Skill[] = ['recognition', 'recall', 'reading', 'listening', 'sound', 'gap', 'spelling', 'dictation', 'forms'];
+/** Skills answered by typing Japanese. */
+export const isTypedSkill = (s: Skill) => s === 'spelling' || s === 'dictation' || s === 'forms';
+/**
+ * Skills about a pattern (how verbs change), not about remembering this one word. They never change a word's level or colour,
+ * and a miss brings the word back tomorrow without halving its step: not knowing 飲まなかった does not mean 飲む is forgotten.
+ */
+export const isPatternSkill = (s: Skill) => s === 'forms';
 /** Skills where the learner hears the word and does not see it. */
 export const isAudioSkill = (s: Skill) => s === 'listening' || s === 'sound' || s === 'dictation';
 
@@ -43,7 +50,7 @@ export interface SkillState {
 }
 
 export type ExerciseType =
-  | 'flashcard' | 'meaning-mc' | 'recall-mc' | 'reading-mc' | 'reading-type' | 'listening-mc' | 'sound-mc' | 'gap-mc' | 'spelling-type' | 'dictation-type' | 'romaji-type'
+  | 'flashcard' | 'meaning-mc' | 'recall-mc' | 'reading-mc' | 'reading-type' | 'listening-mc' | 'sound-mc' | 'gap-mc' | 'spelling-type' | 'dictation-type' | 'form-type' | 'romaji-type'
   | 'kana-sound-mc' | 'kana-listen-mc';
 
 export type MistakeKind =

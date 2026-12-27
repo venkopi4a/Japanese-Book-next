@@ -1,0 +1,251 @@
+"""
+Makes the voice pack: public/voice/*.m4a, a natural voice for the learner's OWN words (docs/AUDIO.md).
+Run by Claude, never by the app. The app downloads a clip only when a word in the notebook needs it.
+
+Voice: Style-Bert-VITS2 JP-Extra model "Lux" by Lami (CC BY 4.0). It follows Open JTalk's readings and pitch accent, so
+雨 and 飴 differ, and it never adds stray sounds. Every clip is transcribed by Whisper (medium); a clip that is not heard as
+the right word is made again, and one that is far off is left out (the phone voice is used instead).
+
+  python make-voice.py pick  <items.json> <work dir>          one or two checked example sentences per word (Tatoeba)
+  python make-voice.py say   <work dir> <workers>             records what is missing (the workers share one loaded voice)
+  python make-voice.py check <work dir> <part> <parts>        listens to every clip, records failures again
+  python make-voice.py pack  <work dir>                       writes public/voice, src/data/voice.json, src/data/word-sentences.json
+VOICE_KIT = folder with sbv.py, m/lux, bert, w-medium. Each step can be stopped and started again.
+"""
+import hashlib, json, os, re, subprocess, sys, unicodedata
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+KIT = os.environ.get('VOICE_KIT', '.')
+SR = 44100
+LENGTH = {'word': 1.35, 'form': 1.3, 'sentence': 1.2}   # slower than normal speech
+
+def key_of(text):   # same as src/app/audioKey.ts
+    t = unicodedata.normalize('NFKC', text)
+    t = ''.join(chr(ord(c) - 0x60) if 'ァ' <= c <= 'ヶ' else c for c in t)
+    return re.sub(r'[\s。、！？!?.,]+', '', t)
+
+def name_of(key):   # same as src/app/voicePack.ts: 40 bits from two FNV-1a hashes
+    a, b = 2166136261, 3141592653
+    for c in key.encode():
+        a = ((a ^ c) * 16777619) & 0xffffffff
+        b = ((b ^ c) * 16777619) & 0xffffffff
+    return f'{a:08x}{b & 255:02x}'
+
+_kks = None
+def romaji(text):
+    """Comparable romaji: no punctuation, long vowels collapsed."""
+    global _kks
+    if _kks is None:
+        import pykakasi; _kks = pykakasi.kakasi()
+    r = re.sub(r'[^a-z]', '', ''.join(x['hepburn'] for x in _kks.convert(unicodedata.normalize('NFKC', text))).lower())
+    return re.sub(r'([aeiou])\1+', r'\1', r.replace('ou', 'o').replace('ei', 'e').replace('wo', 'o').replace('dzu', 'zu').replace('dji', 'ji'))
+
+def hira(s): return ''.join(chr(ord(c) - 0x60) if 'ァ' <= c <= 'ヶ' else c for c in s)
+
+def dist(a, b):
+    d = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        p, d[0] = d[0], i
+        for j, y in enumerate(b, 1): p, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, p + (x != y))
+    return d[-1]
+
+# ---- sentences -------------------------------------------------------------------------------------------------------
+BAD_JA = re.compile('殺|死|血|銃|犯|裸|性|妊娠|避妊|麻薬|薬物|暴|殴|戦|爆|撃|胸|乳|尻|キス|馬鹿|バカ|ばか|黙|地獄|刺|盗|脅|憎|嫌い|酔|酒|葬|墓|病死|泣|怒|くそ|糞|ブス|デブ|奴|やつ|愛人|恋人|離婚|浮気|結婚|抱|寝た|処女|童貞|神|宗教|テロ|核|首|骨|癌|ガン|障害|ヤる|変態|エッチ|売春|逮捕|刑|捕虜')
+BAD_EN = re.compile(r'\b(kill|die[ds]?|dead|death|dying|murder|sex\w*|rape|naked|nude|blood\w*|gun|shot|shoot|drug|drunk|suicid\w*|shit|damn|hell|ass|breast|penis|vagin\w*|bomb|war|stab\w*|slap\w*|beat|idiot|stupid|fool\w*|shut up|prostitut\w*|virgin|condom|pregnan\w*|abort\w*|hate\w*|thief|steal|stole|crim\w*|prison|jail|corpse|kiss\w*|affair|cancer|bastard|bitch|crap|ugly|fat|god|jesus|bible|israel|hitler|nazi|muslim|jew\w*|trump|tom)\b', re.I)
+
+def pick(items_file, work):
+    import fugashi, pyopenjtalk
+    items = json.load(open(items_file)); os.makedirs(work, exist_ok=True)
+    pack = json.load(open(os.path.join(ROOT, 'src/data/tatoeba.json')))
+    tag = fugashi.Tagger(); rank = {}
+    for it in items:
+        if it['kind'] == 'word': rank.setdefault(it['text'], it['rank'])
+    dic = json.load(open(os.path.join(ROOT, 'src/data/dictionary.json')))
+    for e in dic: rank.setdefault(e[0], e[3]); rank.setdefault(e[1], e[3])
+    ok = []; dropped = {'words': 0, 'reading': 0, 'shape': 0}
+    for i, (ja, en) in enumerate(pack):
+        if BAD_JA.search(ja) or BAD_EN.search(en): dropped['words'] += 1; continue
+        n = len(re.sub(r'[。、？！]', '', ja))
+        if n < 5 or n > 20 or not re.search('[ぁ-ん]', ja): dropped['shape'] += 1; continue
+        toks = tag(ja)
+        # two independent readers must agree on how the sentence is read, or a wrong reading could be recorded
+        uni = ''.join((t.feature.pron or t.feature.kana or t.surface) for t in toks if t.feature.pos1 not in ('補助記号', '空白'))
+        ojt = re.sub('[、。？！?!’\' ]', '', pyopenjtalk.g2p(ja, kana=True))
+        if romaji(hira(uni)) != romaji(hira(ojt)): dropped['reading'] += 1; continue
+        words = [(t.surface, t.feature.orthBase or t.surface, hira(t.feature.kanaBase or t.feature.kana or ''), t.feature.pos1) for t in toks]
+        hard = sum(max(0.0, np.log(rank.get(b, rank.get(s, 20000)) / 1500)) for s, b, _, p in words if p not in ('助詞', '助動詞', '補助記号'))
+        polite = bool(re.search('(です|ます|ません|ました|でした|ください|ましょう)(か|ね|よ)?[。？]?$', ja))
+        ok.append((hard + abs(n - 10) * .12 + (0 if polite else 1.5), i, ja, en, words))
+    ok.sort(key=lambda x: x[0]); print('usable sentences', len(ok), 'of', len(pack), dropped)
+    by = {}
+    for s in ok:
+        for surf, base, kana, pos in s[4]:
+            for k in {(base, kana), (surf, kana)}: by.setdefault(k, []).append(s)
+    chosen, links = {}, []
+    words = sorted([x for x in items if x['kind'] == 'word'], key=lambda x: x['rank'])
+    for it in words:
+        t, r = it['text'], hira(it['reading'])
+        c = by.get((t, r)) or by.get((t[:-2], r[:-2])) if t.endswith('する') and len(t) > 2 else by.get((t, r))
+        if not c: continue
+        used = [s for s in c if s[1] in chosen][:1]
+        take = (used + [s for s in c if s not in used])[:2 if it['rank'] < 1200 else 1]
+        for s in take: chosen[s[1]] = s
+        links.append([t, it['reading'], [s[1] for s in take]])
+    todo = [{**x, 'say': x['text'], 'want': x['reading']} for x in items] + [{'kind': 'sentence', 'text': s[2], 'reading': s[2], 'say': s[2], 'want': s[2], 'rank': 0, 'i': i} for i, s in sorted(chosen.items())]
+    for f in ('sentences.ts', 'grammar.ts'):   # the app's own sentences, so they get the same natural voice
+        for ja in dict.fromkeys(re.findall(r"ja: '([^']+)'", open(os.path.join(ROOT, 'src/domain', f), encoding='utf-8').read())):
+            todo.append({'kind': 'sentence', 'text': ja, 'reading': ja, 'say': ja, 'want': ja, 'rank': 0, 'app': True})
+    json.dump(plan(todo), open(os.path.join(work, 'todo.json'), 'w'), ensure_ascii=False)
+    json.dump(links, open(os.path.join(work, 'links.json'), 'w'), ensure_ascii=False)
+    print('words with a sentence', len(links), 'of', len(words), '| sentences', len(chosen))
+    for l in links[60:400:17]: print(' ', l[0], '→', *[chosen[i][2] + ' ' + chosen[i][3] for i in l[2]])
+
+def tones(text):
+    from style_bert_vits2.nlp.japanese.g2p import g2p
+    from style_bert_vits2.nlp.japanese.normalizer import normalize_text
+    ph, tn, _ = g2p(normalize_text(text), use_jp_extra=True, raise_yomi_error=False)
+    return tuple(ph), tuple(tn)
+
+def plan(todo):
+    """Decides the key of every clip and drops duplicates: one clip per sound, a second one when the pitch accent differs."""
+    sys.path.insert(0, KIT); import sbv, pyopenjtalk
+    from style_bert_vits2.constants import Languages
+    sbv.bert_models.load_tokenizer(Languages.JP, os.path.join(KIT, 'bert'))
+    have = json.load(open(os.path.join(ROOT, 'src/data/audio.json')))
+    lib = {key_of(w['reading']): w['text'] for w in json.load(open(os.path.join(ROOT, 'src/data/library.json')))}
+    said, out, skipped = {}, [], []
+    for x in sorted(todo, key=lambda x: (x['kind'] != 'word', x['rank'])):
+        if x['kind'] != 'sentence':
+            want = romaji(x['reading'])
+            for cand in (x['text'], x['reading'], ''.join(chr(ord(c) + 0x60) if 'ぁ' <= c <= 'ゖ' else c for c in x['reading'])):
+                if romaji(hira(pyopenjtalk.g2p(cand, kana=True))) == want: x['say'] = cand; break
+            else: skipped.append(x['text']); continue
+            k, t = key_of(x['reading']), tones(x['say'])
+            first = said.get(k) or (tones(lib[k]) if k in lib else None)
+            if first is None and k not in have: said[k] = t; x['key'] = k
+            elif first is not None and first == t: continue
+            else: x['key'] = f"{unicodedata.normalize('NFKC', x['text'])}|{k}"; said.setdefault(k, t)
+        else: x['key'] = key_of(x['text'])
+        x['name'] = name_of(x['key']); out.append(x)
+    assert len({x['name'] for x in out}) == len({x['key'] for x in out}), 'two sounds got the same file name'
+    seen = set(); out = [x for x in out if not (x['name'] in seen or seen.add(x['name']))]
+    print('clips', len(out), 'reading not certain, left out:', len(skipped), skipped[:40])
+    return out
+
+# ---- recording -------------------------------------------------------------------------------------------------------
+def load_wav(p):
+    import soundfile as sf
+    return sf.read(p, dtype='float32')[0]
+
+def shape(a):
+    """Trims, evens the loudness, adds a short lead-in (phones clip the first milliseconds) and a soft end."""
+    e = np.abs(a); i = np.where(e > .02 * e.max())[0]
+    a = a[max(0, i[0] - int(.03 * SR)): i[-1] + int(.12 * SR)].copy()
+    a[-int(.05 * SR):] *= np.linspace(1, 0, int(.05 * SR))
+    loud = np.sqrt((a[np.abs(a) > .05 * np.abs(a).max()] ** 2).mean())
+    a = a * min(.12 / loud, .92 / np.abs(a).max())
+    return np.concatenate([np.zeros(int(.12 * SR), np.float32), a, np.zeros(int(.15 * SR), np.float32)]).astype(np.float32)
+
+def take(voice, x, seed=0):
+    a, sr = voice.say(x['say'].rstrip('。') + ('' if re.search('[？?！!]$', x['say']) else '。'), 'lux', length=LENGTH[x['kind']] + .05 * seed, noise=.3 + .1 * (seed % 3), noise_w=.4, seed=seed)
+    assert sr == SR
+    return shape(a)
+
+def say(work, workers, turn=40):
+    """Loads the voice once and forks the workers, so they share it. PyTorch never gives memory back, so a worker is replaced after a while."""
+    sys.path.insert(0, KIT); from sbv import Sbv; import gc, soundfile as sf
+    todo = json.load(open(os.path.join(work, 'todo.json'))); os.makedirs(os.path.join(work, 'wav'), exist_ok=True)
+    path = lambda x: os.path.join(work, 'wav', x['name'] + '.flac')
+    todo = [x for x in todo if not os.path.exists(path(x))]; jobs = [todo[i:i + turn] for i in range(0, len(todo), turn)]
+    voice = Sbv(1, ('lux',)); gc.collect(); gc.freeze(); running = failed = 0
+    while jobs or running:
+        while jobs and running < workers:
+            job = jobs.pop(0); running += 1
+            if os.fork() == 0:
+                for x in job: sf.write(path(x) + '.tmp', take(voice, x), SR, format='FLAC'); os.replace(path(x) + '.tmp', path(x))
+                os._exit(0)
+        _, status = os.wait(); running -= 1; failed += status != 0
+        print(f'{len(jobs)} batches left, {failed} failed', flush=True)
+
+# ---- listening -------------------------------------------------------------------------------------------------------
+def heard_ok(h, x): return bool(h) and (key_of(h) == key_of(x['text']) or romaji(h) == romaji(x['want']) or romaji(h) == romaji(x['text']))
+
+def check(work, part, parts):
+    import scipy.signal as ss; from math import gcd; from faster_whisper import WhisperModel; import soundfile as sf
+    todo = json.load(open(os.path.join(work, 'todo.json')))[part::parts]
+    log = os.path.join(work, f'heard-{part}-{parts}.jsonl'); done = {}
+    if os.path.exists(log): done = {json.loads(l)['name']: 1 for l in open(log)}
+    W = WhisperModel(os.path.join(KIT, 'w-medium'), device='cpu', compute_type='int8', cpu_threads=int(os.environ.get('THREADS', 2)))
+    g = gcd(SR, 16000); to16 = lambda a: ss.resample_poly(a, 16000 // g, SR // g).astype(np.float32)
+    def listen(clips, gap=.9):
+        q = np.zeros(int(gap * 16000), np.float32); a = [q[:6400]]
+        for c in clips: a += [to16(c), q]
+        segs, _ = W.transcribe(np.concatenate(a), language='ja', beam_size=5, without_timestamps=True, max_new_tokens=220, condition_on_previous_text=False, temperature=0)
+        return ''.join(s.text for s in segs).strip()
+    out = open(log, 'a'); voice = None
+    def write(x, ok, h, tries): out.write(json.dumps({'name': x['name'], 'key': x['key'], 'ok': ok, 'heard': h, 'tries': tries}, ensure_ascii=False) + '\n'); out.flush()
+    batch, secs, stats = [], 0.0, {'group': 0, 'alone': 0, 'again': 0, 'left out': 0}
+    def settle(batch):
+        nonlocal voice
+        if len(batch) > 1:
+            h = listen([a for _, a in batch]); parts_ = [p for p in re.split(r'[\s。、,.！？!?]+', h) if p]
+            # each expected clip must be heard, in order, as its own piece
+            if len(parts_) == len(batch) and all(heard_ok(p, x) for p, (x, _) in zip(parts_, batch)):
+                for p, (x, _) in zip(parts_, batch): write(x, True, p, 1)
+                stats['group'] += len(batch); return
+            rest = batch if len(parts_) != len(batch) else []
+            if not rest:
+                for p, b in zip(parts_, batch):
+                    if heard_ok(p, b[0]): write(b[0], True, p, 1); stats['group'] += 1
+                    else: rest.append(b)
+        else: rest = batch
+        for x, a in rest:
+            h = listen([a]); tries = 1; best = (dist(romaji(h), romaji(x['want'])), h, a)
+            while not heard_ok(best[1], x) and tries < 3:
+                if voice is None: sys.path.insert(0, KIT); from sbv import Sbv; voice = Sbv(int(os.environ.get('THREADS', 2)), ('lux',))
+                b = take(voice, x, tries); h = listen([b]); d = dist(romaji(h), romaji(x['want'])); tries += 1; stats['again'] += 1
+                if d < best[0] or heard_ok(h, x): best = (d, h, b)
+            good = heard_ok(best[1], x); near = best[0] <= max(1, len(romaji(x['want'])) * .34)
+            if best[2] is not a: sf.write(os.path.join(work, 'wav', x['name'] + '.flac'), best[2], SR, format='FLAC')
+            write(x, True if good else 'near' if near else False, best[1], tries); stats['alone' if good or near else 'left out'] += 1
+    n = 0
+    for x in todo:
+        if x['name'] in done: continue
+        p = os.path.join(work, 'wav', x['name'] + '.flac')
+        if not os.path.exists(p): continue
+        a = load_wav(p); d = len(a) / SR + .9
+        if batch and (secs + d > 26 or len(batch) >= 10): settle(batch); batch, secs = [], 0.0
+        batch.append((x, a)); secs += d; n += 1
+        if n % 200 == 0: print(f'part {part}: {n} heard', stats, flush=True)
+    if batch: settle(batch)
+    print(f'part {part}: done', stats, flush=True)
+
+# ---- packing ---------------------------------------------------------------------------------------------------------
+def pack(work):
+    import glob; from concurrent.futures import ThreadPoolExecutor
+    todo = json.load(open(os.path.join(work, 'todo.json'))); heard = {}
+    for f in glob.glob(os.path.join(work, 'heard-*.jsonl')):
+        for l in open(f): d = json.loads(l); heard[d['name']] = d
+    dest = os.path.join(ROOT, 'public', 'voice'); os.makedirs(dest, exist_ok=True)
+    good = [x for x in todo if heard.get(x['name'], {}).get('ok') and not x.get('app')]
+    def enc(x):
+        out = os.path.join(dest, x['name'] + '.m4a')
+        if not os.path.exists(out): subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', os.path.join(work, 'wav', x['name'] + '.flac'), '-ac', '1', '-ar', '24000', '-c:a', 'aac', '-b:a', '36k', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-movflags', '+faststart', out], check=True)
+        return os.path.getsize(out)
+    with ThreadPoolExecutor(4) as ex: size = sum(ex.map(enc, good))
+    keep = {x['name'] + '.m4a' for x in good}
+    for f in os.listdir(dest):
+        if f not in keep: os.remove(os.path.join(dest, f))
+    json.dump(sorted(x['name'] for x in good), open(os.path.join(ROOT, 'src/data/voice.json'), 'w'), separators=(',', ':'))
+    ok = {x['i'] for x in good if x['kind'] == 'sentence' and 'i' in x}
+    links = [[t, r, [i for i in ii if i in ok]] for t, r, ii in json.load(open(os.path.join(work, 'links.json')))]
+    json.dump([l for l in links if l[2]], open(os.path.join(ROOT, 'src/data/word-sentences.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    print('clips', len(good), f'{size / 1e6:.1f} MB', {k: sum(x['kind'] == k for x in good) for k in ('word', 'form', 'sentence')}, 'left out', [x['text'] for x in todo if x['name'] in heard and not heard[x['name']]['ok']][:60])
+
+if __name__ == '__main__':
+    cmd, a = sys.argv[1], sys.argv[2:]
+    if cmd == 'pick': pick(a[0], a[1])
+    elif cmd == 'say': say(a[0], int(a[1]))
+    elif cmd == 'check': check(a[0], int(a[1]), int(a[2]))
+    elif cmd == 'pack': pack(a[0])

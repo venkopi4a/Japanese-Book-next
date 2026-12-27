@@ -1,6 +1,6 @@
 import { isKanaId } from './kanaCourse';
 import { DAY, INTERVAL_DAYS, startOfDay } from './scheduler';
-import type { Attempt, Skill, SkillState } from './types';
+import { isPatternSkill, type Attempt, type Skill, type SkillState } from './types';
 
 /**
  * One review schedule per WORD (since v0.28). Before, each of a word's eight skills had its own dates: about 34 questions
@@ -12,6 +12,7 @@ import type { Attempt, Skill, SkillState } from './types';
  *   if it was remembered after a longer break than planned, the gap is never shorter than that break;
  * - right on a day it was not due (extra practice): nothing changes;
  * - wrong, whenever it happens: back tomorrow, at about half the strength.
+ * - wrong about a pattern (how 飲む changes) rather than the word: back tomorrow with its strength kept, and only on a day it was due.
  * A second try in the same session never counts.
  */
 export interface WordDue {
@@ -40,7 +41,9 @@ export function wordSchedules(states: SkillState[], attempts: Attempt[]): Map<st
     let step = 0, due = taught, last = taught, missed: Skill | null = null;
     for (const a of list) {
       const day = startOfDay(a.ts);
-      if (!a.correct) {
+      if (!a.correct && isPatternSkill(a.skill)) {
+        if (day >= due) { due = addDays(day, 1); missed = a.skill; }
+      } else if (!a.correct) {
         if (!(missed && last === day)) step = Math.floor(step / 2); // several misses on one day count once
         due = addDays(day, 1); missed = a.skill;
       } else if (day >= due) {

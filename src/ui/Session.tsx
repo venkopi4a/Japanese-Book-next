@@ -3,7 +3,8 @@ import { useApp } from '../app/state';
 import { buildExercise, explainMistakes, readingsKnown, romajiOf, type Exercise, type Known } from '../app/exercise';
 import { speak, speechSupported } from '../app/speech';
 import { Blossom, Icon } from '../app/icons';
-import { nearDiff } from '../domain/answer';
+import { checkTyped, nearDiff } from '../domain/answer';
+import { formNote, formSeen, formStats, inflect } from '../domain/formDrill';
 import { mulberry32 } from '../domain/distractors';
 import { twinNote } from '../domain/fair';
 import { gradeTyped } from '../domain/grade';
@@ -51,10 +52,12 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
 
   const q = queue[0];
   const word = q ? words.find((w) => w.id === q.wordId) : undefined;
+  const forms = useMemo(() => formStats(words, attempts), [words, attempts]);
   const known = useMemo<Known>(() => ({
     met: new Set(states.filter((s) => s.skill === 'recognition').map((s) => s.wordId)),
     readingKnown: readingsKnown(states),
     katakanaDone,
+    forms,
   }), [q?.uid]);
   const ex: Exercise | null = useMemo(() => (q && word && !q.flash ? buildExercise(word, q.skill, words, settings, rng.current, known) : null), [q?.uid]);
 
@@ -96,7 +99,13 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
     let correct = false, mistakes: MistakeDetail[] = [], variantNote: string | null = null;
     if (ex.type === 'flashcard') correct = value === 'yes';
     else if (ex.typed === 'romaji') { const r = checkRomaji(word.reading, value); correct = r.correct; mistakes = r.mistakes; }
-    else if (ex.typed) {
+    else if (ex.form) {
+      // which character differs says nothing here (せ for し is another form, not a mixed-up kana), so no diagnosis is kept
+      const r = checkTyped(ex.form.accepts, value), x = inflect(word)!; correct = r.correct;
+      if (r.correct && r.variant) variantNote = value.trim() === ex.form.say ? `Usual spelling: ${ex.answer}` : `Right. The everyday way: ${ex.answer}`;
+      const note = r.correct || nudged.current === q.uid ? null : formNote(x, ex.form.form, value);
+      if (note) { nudged.current = q.uid; setNudge(note); setBusy(false); inputRef.current?.focus(); return; }
+    } else if (ex.typed) {
       const r = gradeTyped(word, q.skill, value); correct = r.correct; mistakes = r.mistakes;
       if (r.correct && r.variant) variantNote = `Usual spelling: ${word.text}`;
       const twin = r.correct || nudged.current === q.uid ? null : twinNote(word, q.skill, value, words);
@@ -205,6 +214,8 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
                 : <div class={ex.promptKind === 'ja' ? 'ja' : 'en'} lang={ex.promptKind === 'ja' ? 'ja' : undefined}>{ex.prompt}</div>}
             </>}
           {ex.help && <div class="reading help" lang="ja">{ex.help}</div>}
+          {ex.form && <div class="form-ask"><span class="tag">{ex.form.name}</span><div class="en cue">{ex.form.cue}</div>
+            {ex.form.example && <div class="m">Like <span lang="ja">{ex.form.example.from} → <b>{ex.form.example.to}</b></span></div>}</div>}
           <div class="hint">{ex.hint}</div>
         </div>
 
@@ -232,8 +243,10 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
         {fb && (
           <div class={`feedback rich ${fb.correct ? 'good' : 'bad'}`} role="status">
             <b>{fb.correct ? (fb.mistakes.length ? 'Correct' : 'Lovely') : 'Not quite'}</b>
+            {ex.form && !fb.correct && formSeen(inflect(word)!, fb.picked ?? '') && <div class="m" style="margin-top:2px">{formSeen(inflect(word)!, fb.picked ?? '')}</div>}
             {ex.filled && <div class="filled"><span class="j" lang="ja">{ex.filled}</span><button class="say-inline" aria-label="Hear the sentence" onClick={() => speak(ex.filled!, settings.speechRate)}><Icon name="speaker" size={18} /></button></div>}
             {!fb.correct && ex.typed && <div style="margin-top:4px">Answer: <span class="j" lang="ja" style="font-size:20px">{ex.answer}</span></div>}
+            {ex.form && <div class="rule"><span lang="ja">{ex.form.rule}</span>{speechSupported() && <button type="button" class="say-inline" aria-label="Hear the answer" onMouseDown={keepFocus} onClick={() => speak(ex.form!.say, settings.speechRate)}><Icon name="speaker" size={18} /></button>}</div>}
             {fb.mistakes.length > 0 && explainMistakes(fb.mistakes).map((l) => <div class="m" key={l} style="margin-top:2px">{l}</div>)}
             {fb.variantNote && <div class="m" style="margin-top:2px">{fb.variantNote}</div>}
             <div class="m" style="margin-top:6px"><span lang="ja">{word.text}</span> · <span lang="ja">{word.reading}</span> · {romajiOf(word.reading || word.text, word.meaning)} · {word.meaning}</div>

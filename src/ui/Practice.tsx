@@ -7,6 +7,7 @@ import { inSelection, topicCounts, unitCounts } from '../app/topics';
 import { mulberry32, shuffle } from '../domain/distractors';
 import { DAY, startOfDay } from '../domain/scheduler';
 import { isWordDue } from '../domain/wordSchedule';
+import { canInflect, drillWords, formStats } from '../domain/formDrill';
 import { weakWordItems, wordForms } from '../domain/wordForm';
 import { speechSupported } from '../app/speech';
 import { planMistakes, planToday, unlockedSkills, wordsIntroducedToday } from '../domain/session';
@@ -61,7 +62,11 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
       }
       return shuffle(out, mulberry32(Math.floor(now / 60000))).slice(0, 10);
     };
-    return { size: pool.length, plan, weak: asExtra(weakWordItems(wordForms(pool, attempts), attempts, 15, true)), mistakes: asExtra(mine(planMistakes(attempts, day - DAY)).slice(0, 15)), free };
+    // verbs and adjectives that were right at least once: the patterns that need work come first
+    const right = new Set(states.filter((s) => s.skill === 'recognition' && s.box >= 1).map((s) => s.wordId));
+    const changing = pool.filter((w) => right.has(w.id) && canInflect(w));
+    const forms: SessionItem[] = drillWords(shuffle(changing, mulberry32(Math.floor(now / 60000))), formStats(words, attempts)).map((w) => ({ wordId: w.id, skill: 'forms', kind: 'review', reason: 'Verb and adjective forms', promote: false }));
+    return { size: pool.length, forms, anyForms: pool.some(canInflect), plan, weak: asExtra(weakWordItems(wordForms(pool, attempts), attempts, 15, true)), mistakes: asExtra(mine(planMistakes(attempts, day - DAY)).slice(0, 15)), free };
   }, [words, states, attempts, schedule, settings.newLimit, settings.readingMode, topics, units]);
   const today = [...d.plan.reviews, ...d.plan.news];
   const picked = topics.length + units.length > 0;
@@ -110,6 +115,10 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
         <button class="row tap" name="build-sentences" onClick={() => setBuilding(true)}><span><b style="font-weight:700">Build sentences</b><br /><span class="m">Put a sentence together from word tiles</span></span><span class="m">8</span></button>
       </div>
       {building && <BuildPractice onClose={() => setBuilding(false)} />}
+      <div class="eyebrow" style="margin-top:26px">Verbs and adjectives</div>
+      <div class="list">
+        {mode('Change the ending', d.forms.length ? 'Not, past, let’s, want to … typed by you' : d.anyForms ? 'Opens once you know a verb or an adjective' : 'Add a verb or an adjective first', d.forms)}
+      </div>
       <div class="eyebrow" style="margin-top:26px">Practise a skill</div>
       <div class="list">
         {SKILLS.map(([skill, name, sub]) => mode(name, sub, d.free(skill)))}

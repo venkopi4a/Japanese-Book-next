@@ -1,3 +1,5 @@
+import { formAnswers, formCue, formExample, formName, formRule, inflect, NO_FORMS, nextForm, patternKnown, type FormStats } from '../domain/formDrill';
+import type { Form } from '../domain/conjugate';
 import { alsoRight, sameMeaning } from '../domain/fair';
 import { gapped, sentencesFor, SLOT_FILLERS, slotOf } from '../domain/sentences';
 import { pickDistractors, shuffle, type Rng } from '../domain/distractors';
@@ -25,6 +27,8 @@ export interface Exercise {
   /** Fill the gap: the English translation shown under the sentence, and the sentence with the answer in it. */
   gloss?: string;
   filled?: string;
+  /** Verb and adjective forms: which one is asked, what to say in English, the same change on another word, the rule. */
+  form?: { form: Form; name: string; cue: string; example: { from: string; to: string } | null; rule: string; accepts: string[]; say: string };
 }
 
 /** What the learner already knows, so questions only use words they have met and help only where it is needed. */
@@ -34,6 +38,8 @@ export interface Known {
   /** Words whose reading was right the last time it was asked (see readingsKnown). */
   readingKnown: Set<string>;
   katakanaDone: boolean;
+  /** What was asked and answered so far in the verb and adjective drill. */
+  forms?: FormStats;
 }
 /** Kanji words that no longer need their kana shown. A word is asked once per visit, so one right reading is days of evidence. */
 export const readingsKnown = (states: SkillState[]) => new Set(states.filter((s) => s.skill === 'reading' && s.box >= 1).map((s) => s.wordId));
@@ -139,6 +145,15 @@ export function buildExercise(word: Word, skill: Skill, words: Word[], settings:
       const options = shuffle([word.text, ...wrong.slice(0, 3)], rng);
       if (options.length < 2) return { ...base, help: '', type: 'flashcard', prompt: '', promptKind: 'audio', hint: 'Do you know what you hear?', answer: word.meaning };
       return { ...base, help: '', type: 'sound-mc', prompt: '', promptKind: 'audio', hint: 'Listen, then choose the Japanese', options, optionsJa: true, answer: word.text };
+    }
+    case 'forms': {
+      const x = inflect(word);
+      if (!x) return buildExercise(word, 'spelling', words, settings, rng, k);
+      const stats = k.forms ?? NO_FORMS, form = nextForm(word.id, x, stats), accepts = formAnswers(x, form);
+      return {
+        ...base, type: 'form-type', prompt: word.text, promptKind: 'ja', hint: 'Type it in Japanese', typed: 'spelling', answer: accepts[0]!,
+        form: { form, name: formName(form), cue: formCue(word, x, form), example: patternKnown(x, form, stats) ? null : formExample(word, x, form), rule: formRule(word, x, form), accepts, say: x.forms[form]!.reading },
+      };
     }
     case 'dictation':
       return { ...base, help: '', type: 'dictation-type', prompt: '', promptKind: 'audio', hint: 'Listen, then type it in Japanese', typed: 'spelling', answer: word.text };
