@@ -1,6 +1,6 @@
 name: Check
 
-# Runs on every proposed change (pull request): type check, automatic tests, and a trial build.
+# Runs on every proposed change (pull request): type check, automatic tests, a trial build, and the real-browser tests.
 on:
   pull_request:
 
@@ -19,3 +19,15 @@ jobs:
       - run: npm run build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run e2e

@@ -293,7 +293,7 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .example { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--sf2); border: 0; border-radius: 14px; padding: 10px 14px; }
 .example .j { font-size: 24px; }
 .example .m { flex: 1; font-size: 14px; }
-.sound-btn { min-height: 104px; min-width: 104px; border-radius: 50%; background: var(--sk2); border-color: var(--sk); color: var(--ink); }
+.sound-btn { width: 104px; height: 104px; flex: none; margin-inline: auto; padding: 0; border-radius: 50%; background: var(--sk2); border-color: var(--sk); color: var(--ink); }
 .opt.sound-opt { font-size: 26px; font-weight: 800; min-height: 76px; letter-spacing: .03em; }
 .answer-bar { position: sticky; bottom: 0; margin: 0; padding: 14px 20px calc(env(safe-area-inset-bottom) + 16px); transform: translateY(110%); transition: transform .22s ease; font-size: 17px; min-height: 0; }
 .answer-bar.show { transform: none; }
@@ -470,7 +470,8 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .kcell.t-red { border-color: var(--bad); background: var(--bad-bg); }
 .kcell.t-yellow { border-color: var(--mid); background: var(--mid-bg); }
 .kcell.t-green { border-color: var(--ok); background: var(--ok-bg); }
-.formstrip { margin-top: 10px; display: grid; gap: 8px; }
+.formstrip { margin-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.formstrip .btn { white-space: normal; line-height: 1.25; padding: 8px 14px; }
 .formstrip .counts { display: flex; gap: 14px; flex-wrap: wrap; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--ink); text-align: left; }
 .formstrip .counts span, .lately { display: inline-flex; align-items: center; gap: 6px; }
 .formstrip i, .lately i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex: none; background: var(--ru); }

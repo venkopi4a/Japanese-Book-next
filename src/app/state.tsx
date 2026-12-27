@@ -6,6 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { dbName, openUserDb } from '../data/db';
 import { LIBRARY } from '../data/library';
 import { Repo } from '../data/repo';
+import { startOfDay } from '../domain/scheduler';
 import { kanaSummary, type KanaSummary } from '../domain/kanaPlan';
 import type { Attempt, SkillState, Word } from '../domain/types';
 import type { Profile } from './profiles';
@@ -51,6 +52,15 @@ export function AppProvider({ profile, onSwitch, children }: { profile: Profile;
       await reload();
     })();
   }, [profile.id]);
+
+  // a Home Screen app is resumed, not restarted: the next morning it must show the new day, not last night's "all done"
+  useEffect(() => {
+    if (!ctx) return;
+    const day = startOfDay(Date.now());
+    const back = () => { if (document.visibilityState === 'visible' && startOfDay(Date.now()) !== day) void ctx.reload(); };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [ctx]);
 
   const setSettings = useCallback((p: Partial<Settings>) => {
     setS((cur) => {

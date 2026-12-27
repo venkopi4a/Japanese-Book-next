@@ -1,3 +1,5 @@
+import { readPerson, writePerson } from './personStore';
+
 /**
  * Best score per grammar lesson, kept on this device for each person and included in the backup file.
  * A score is { score, total }: lessons grew from 3 questions to 5 (check + build), so older scores were out of 3.
@@ -5,7 +7,6 @@
 export interface GrammarScore { score: number; total: number }
 export type GrammarScores = Record<string, GrammarScore>;
 
-const key = (profileId: string) => `jb:grammar:${profileId}`;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** Reads saved scores; a plain number (the old format) was a score out of 3. Anything malformed is dropped. */
@@ -20,10 +21,10 @@ export function normaliseScores(raw: unknown): GrammarScores {
 }
 
 export function loadGrammar(profileId: string): GrammarScores {
-  try { return normaliseScores(JSON.parse(localStorage.getItem(key(profileId)) ?? '{}')); } catch { return {}; }
+  try { return normaliseScores(JSON.parse(readPerson('grammar', profileId) ?? '{}')); } catch { return {}; }
 }
 function store(profileId: string, all: GrammarScores) {
-  try { localStorage.setItem(key(profileId), JSON.stringify(all)); } catch { /* private mode */ }
+  writePerson('grammar', profileId, JSON.stringify(all));
 }
 /** The better of two scores: the higher share right; on a tie, the longer lesson. */
 export const better = (a: GrammarScore | undefined, b: GrammarScore): GrammarScore =>

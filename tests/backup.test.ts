@@ -110,3 +110,26 @@ describe('grammar scores in the backup', () => {
     expect(loadGrammar('pc')).toEqual({ o: { score: 3, total: 3 } });
   });
 });
+
+import { prepareBackup, restoreSmallRecords } from '../src/app/backupNow';
+import { loadTried, mergeTried } from '../src/app/examples';
+import { DEFAULTS } from '../src/app/settings';
+
+describe('the "example already tried" list in the backup', () => {
+  it('travels with the file, so an example the learner deleted does not come back on a new phone', async () => {
+    const repo = new Repo(await openUserDb('tried-' + Math.random()));
+    mergeTried('t1', ['w1', 'w2']);
+    const { file } = parseBackup((await prepareBackup(repo, { id: 't1', name: 'Venko' }, DEFAULTS)).text);
+    expect(file.examplesTried).toEqual(['w1', 'w2']);
+    restoreSmallRecords('t2', file);
+    expect([...loadTried('t2')]).toEqual(['w1', 'w2']);
+  });
+  it('a backup made before v0.27 restores as before', async () => {
+    const repo = new Repo(await openUserDb('tried-' + Math.random()));
+    const raw = JSON.parse((await prepareBackup(repo, { id: 't3', name: 'Venko' }, DEFAULTS)).text);
+    delete raw.examplesTried; delete raw.grammar;
+    const { file } = parseBackup(JSON.stringify(raw));
+    expect(() => restoreSmallRecords('t4', file)).not.toThrow();
+    expect(loadTried('t4').size).toBe(0);
+  });
+});

@@ -1,3 +1,5 @@
+import { readPerson, writePerson } from './personStore';
+
 /** Ask the browser to keep this site's data (Safari and Chrome may otherwise clear it when the phone is short on space). */
 export async function requestPersistence(): Promise<boolean | null> {
   try {
@@ -16,6 +18,5 @@ export function isHomeScreen(): boolean {
   try { return window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true; } catch { return false; }
 }
 
-const snoozeKey = (profileId: string) => `jb:backup-snooze:${profileId}`;
-export const getSnooze = (profileId: string): number => { try { return Number(localStorage.getItem(snoozeKey(profileId))) || 0; } catch { return 0; } };
-export const setSnooze = (profileId: string, until: number) => { try { localStorage.setItem(snoozeKey(profileId), String(until)); } catch { /* private mode */ } };
+export const getSnooze = (profileId: string): number => Number(readPerson('backup-snooze', profileId)) || 0;
+export const setSnooze = (profileId: string, until: number) => writePerson('backup-snooze', profileId, String(until));

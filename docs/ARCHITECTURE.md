@@ -58,7 +58,7 @@ photo import through a secure server-side function (Stage 4), progress screens (
   Spelling practice never accepts romaji. In romaji mode, kana-only words also get a reading skill.
 - Extra practice by skill records every answer but does not move a word forward on the schedule unless it was due. A wrong answer still counts.
 - A typed answer is only diagnosed character by character when it is a near miss, so wild guesses never feed the confusion statistics.
-- The offline worker (`sw.js`) is generated at build time and precaches every built file. Updates show a Reload prompt.
+- The offline worker is `src/worker/offline.js`; `vite.config.ts` fills in the file list and publishes it as `sw.js`. Updates show a Reload prompt (`src/app/updates.ts`). See v0.27 below.
 
 ## v0.13: honest kana counts, nothing locked
 - Kana levels are derived from answers (`kanaSummary` in `kanaPlan.ts`): learned = right at least once (a later miss does not undo it; before, one missed review dropped a kana back to "not learned" and re-locked vocabulary, so a finished hiragana course showed 98 of 104); mastered = last 3 first-try answers right on at least 2 days.
@@ -70,3 +70,13 @@ photo import through a secure server-side function (Stage 4), progress screens (
 - Word levels use the kana rule (learned: right once; mastered: last 3 first-try answers right on 2+ days) for unit rings, lesson blossoms and counts.
 - Today: the plan checklist (rows are `data-plan` kl / wl / kr / wr), the Journey card, this week and topics.
 - Romaji follows pronunciation (particle は = wa, を = o). The starter word お名前は was misspelled おはまえは; fixed, and repaired on phones where it was never edited.
+
+## v0.27: updates, recordings, small records
+- **App cache**: one per version, all or nothing. The version is a hash of the *contents*. `index.html` is fetched past the browser's cache and refused unless it starts
+  this version's script: GitHub Pages lets browsers keep a page for 10 minutes, so two releases close together used to store the old page next to the new scripts (blank app).
+- **Recordings cache**: one for good (`<prefix>audio`), entries keyed by content hash, filled in the background after each start (`TOP_UP_AUDIO`), so an update downloads only new or changed recordings.
+  Range requests get a real 206 piece, because iPhones ask for sound that way.
+- **Small per-person records** (grammar scores, tried examples, backup snooze) go through `src/app/personStore.ts`: names carry the base path, old names are moved on first read, deleting a person clears them all.
+  A new per-person localStorage record belongs in its `NAMES` list, and in the backup file if losing it would matter.
+- **Backup file** gained the optional `examplesTried` list (format version still 1; older files restore as before). `src/app/backupNow.ts` prepares the file before the tap, because iPhones only open the share sheet straight from a tap.
+- Leaving any session reloads the data (`close` in Session, WordSession, KanaSession), and the app reloads when it comes back to the screen on a new day.

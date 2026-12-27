@@ -1,3 +1,5 @@
+import { clearPerson } from './personStore';
+
 /**
  * People who study on this device. Each person has their own database and settings, so progress never mixes.
  * The first person ever created gets the id "local": that is the database the app used before profiles existed,
@@ -40,9 +42,10 @@ export function renameProfile(id: string, name: string) {
   write(listKey(), loadProfiles().map((p) => (p.id === id && name.trim() ? { ...p, name: name.trim().slice(0, 24) } : p)));
 }
 
-/** Removes a person from the list and their settings. The caller deletes their database. */
+/** Removes a person from the list with their settings and small records. The caller deletes their database. */
 export function removeProfile(id: string) {
   write(listKey(), loadProfiles().filter((p) => p.id !== id));
+  clearPerson(id); // or the next person would inherit the scores
   try { localStorage.removeItem(settingsKey(id)); if (lastProfileId() === id) localStorage.removeItem(lastKey()); } catch { /* nothing stored */ }
 }
 
