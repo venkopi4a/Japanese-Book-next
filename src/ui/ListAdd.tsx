@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { romajiOf } from '../app/exercise';
-import { lookupList, type DictIndex, type ListRow } from '../domain/lookup';
+import { lookupList, type DictIndex, type ListRow, type Match } from '../domain/lookup';
 import type { Word } from '../domain/types';
 
 const keyOf = (text: string, reading: string) => `${text.normalize('NFKC')}|${reading.normalize('NFKC')}`;
@@ -19,11 +19,14 @@ export function ListAdd({ ix, onAdded }: { ix: DictIndex | null; onAdded: (words
   const [busy, setBusy] = useState(false);
   const have = useMemo(() => new Set(words.filter((w) => !w.deletedAt).map((w) => keyOf(w.text, w.reading))), [words]);
 
+  /** In the notebook as it is, or (a verb) as its polite form: the starter word 読みます is 読む. */
+  const owned = (m: Match) => have.has(keyOf(m.text, m.reading)) || (!!m.polite && have.has(keyOf(m.polite.text, m.polite.reading)));
+
   const look = () => {
     if (!ix) return;
     const r = lookupList(ix, text);
     setRows(r);
-    setPick(r.map((row) => (row.options[0] && !have.has(keyOf(row.options[0].text, row.options[0].reading)) ? 0 : -1)));
+    setPick(r.map((row) => (row.options[0] && !owned(row.options[0]) ? 0 : -1)));
   };
   const chosen = rows ? rows.flatMap((r, i) => (pick[i]! >= 0 && r.options[pick[i]!] ? [r.options[pick[i]!]!] : [])) : [];
   const addAll = async () => {
@@ -43,7 +46,7 @@ export function ListAdd({ ix, onAdded }: { ix: DictIndex | null; onAdded: (words
   if (!rows) return (
     <div data-list-add="">
       <textarea class="input" name="word-list" aria-label="Words to add" rows={6} style="width:100%;resize:vertical;font-size:17px"
-        placeholder={'One word per line, or separated by commas:\nwater\nto eat, train station\nneko'} value={text}
+        placeholder={'One word per line, or separated by commas:\nwater\nto eat, train station\nneko, tabemasu'} value={text}
         onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} autocapitalize="off" autocorrect="off" spellcheck={false} />
       <button class="btn primary" name="look-up-list" style="width:100%;margin-top:10px" disabled={!ix || !text.trim()} onClick={look}>{ix ? 'Look them up' : 'Loading the dictionary…'}</button>
       <p class="m" style="margin-top:8px">Handy after a Duolingo lesson: type the new words in one go, check the matches, add them all.</p>
@@ -54,7 +57,7 @@ export function ListAdd({ ix, onAdded }: { ix: DictIndex | null; onAdded: (words
     <div data-list-add="">
       {rows.map((r, i) => {
         const m = pick[i]! >= 0 ? r.options[pick[i]!] : undefined;
-        const inBook = r.options.some((o, j) => j === (pick[i]! >= 0 ? pick[i] : 0) && have.has(keyOf(o.text, o.reading)));
+        const shown = m ?? r.options[0];
         return (
           <div key={r.query + i} class="row list-row" data-list-row="">
             <label style="display:flex;gap:10px;align-items:flex-start;flex:1;min-width:0">
@@ -63,14 +66,15 @@ export function ListAdd({ ix, onAdded }: { ix: DictIndex | null; onAdded: (words
               <span style="min-width:0;flex:1">
                 <span class="m" style="display:block;font-size:13px">{r.query}</span>
                 {!r.options.length ? <span class="m">No match. Add it by hand later.</span> : <>
-                  <span class="j" lang="ja" style="font-size:21px">{(m ?? r.options[0]!).text}</span>
-                  {(m ?? r.options[0]!).reading !== (m ?? r.options[0]!).text && <span class="m" lang="ja"> {(m ?? r.options[0]!).reading}</span>}
-                  <span class="roma" style="display:block">{romajiOf((m ?? r.options[0]!).reading)}{inBook ? ' · already in your notebook' : ''}</span>
+                  <span class="j" lang="ja" style="font-size:21px">{shown!.text}</span>
+                  {shown!.reading !== shown!.text && <span class="m" lang="ja"> {shown!.reading}</span>}
+                  <span class="roma" style="display:block">{romajiOf(shown!.reading)}{owned(shown!) ? ' · already in your notebook' : ''}</span>
+                  {shown!.form && <span class="m" style="display:block;font-size:13px"><span lang="ja">{shown!.form.text}</span> is the {shown!.form.name}</span>}
                 </>}
               </span>
             </label>
             {r.options.length > 1 && (
-              <select class="input" style="flex:none;max-width:44%;font-size:14px;padding:6px" aria-label={`Meaning for ${r.query}`} value={String(Math.max(0, pick[i]!))}
+              <select class="input" style="flex:none;width:44%;padding:6px 8px" aria-label={`Meaning for ${r.query}`} value={String(Math.max(0, pick[i]!))}
                 onChange={(e) => setPick(pick.map((p, j) => (j === i ? Number((e.target as HTMLSelectElement).value) : p)))}>
                 {r.options.map((o, j) => <option key={j} value={String(j)}>{o.text} · {o.meaning.slice(0, 40)}</option>)}
               </select>

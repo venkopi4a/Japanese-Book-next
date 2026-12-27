@@ -31,6 +31,8 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .15 0 0 0 1.4 -.15'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 #app { height: 100%; display: flex; justify-content: center; background: transparent; position: relative; z-index: 1; }
 button, input, select, textarea { font: inherit; color: inherit; }
+/* an iPhone zooms the whole page in when a field smaller than 16px is tapped */
+input, select, textarea { font-size: max(16px, 1em); }
 button { cursor: pointer; }
 input[type="checkbox"] { accent-color: var(--ac); }
 :focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
@@ -514,3 +516,19 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .tile.used { opacity: .25; box-shadow: none; }
 .tile.placed { background: var(--sf2); animation: pop .2s ease both; }
 @media (prefers-reduced-motion: reduce) { .tile.placed { animation: none; } }
+
+/* keyboard open (src/app/keyboard.ts): fit everything into the part of the screen that is still visible */
+.kb .overlay, .kb .sheet-bg { top: var(--vvt, 0); bottom: auto; height: var(--vvh, 100%); }
+/* paint past the edges, so the app behind never flashes up while the keyboard slides */
+.kb .overlay { box-shadow: 0 0 0 100vmax var(--bg); }
+.kb .sheet-bg { box-shadow: 0 0 0 100vmax var(--scrim); }
+.kb .sheet { max-height: calc(var(--vvh, 92dvh) - 10px); padding-bottom: 16px; }
+.kb .foot { padding: 8px 20px 10px; }
+.kb .q { padding-top: 4px; }
+.kb .stage { padding: 4px 0 8px; }
+.kb .qcard { min-height: 112px; padding: 16px 14px 12px; }
+.kb .qcard .en { font-size: 26px; margin-top: 2px; }
+.kb .qcard .hint { margin-top: 4px; }
+.kb .opts { margin-top: 10px; gap: 8px; }
+.input.done { background: var(--sf2); }
+.nudge { padding: 10px 14px; border-radius: 14px; background: var(--sf2); border-left: 4px solid var(--ac); font-size: 15px; }

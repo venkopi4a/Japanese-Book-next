@@ -187,18 +187,19 @@ function MatchWords({ words, rate, k, onDone }: { words: Word[]; rate: number; k
   const left = useMemo(() => shuffle(words, rng.current), []);
   const right = useMemo(() => shuffle(words, rng.current), []);
   const [sel, setSel] = useState<{ side: 'l' | 'r'; id: string } | null>(null);
-  const [matched, setMatched] = useState<Set<string>>(new Set());
+  const [matched, setMatched] = useState<Set<string>>(new Set());   // side + id: two words with the same meaning may pair up either way
   const [bad, setBad] = useState<string[]>([]);
   const tap = (side: 'l' | 'r', w: Word) => {
-    if (matched.has(w.id)) return;
+    if (matched.has(side + w.id)) return;
     if (side === 'l') speak(w.reading || w.text, rate);
     if (!sel || sel.side === side) { setSel({ side, id: w.id }); return; }
-    if (sel.id === w.id) {
-      const m = new Set(matched); m.add(w.id); setMatched(m); setSel(null);
-      if (m.size === words.length) window.setTimeout(onDone, 600);
+    const other = words.find((x) => x.id === sel.id)!;
+    if (sel.id === w.id || other.meaning.trim().toLowerCase() === w.meaning.trim().toLowerCase()) {
+      const m = new Set(matched); m.add(sel.side + sel.id); m.add(side + w.id); setMatched(m); setSel(null);
+      if (m.size === words.length * 2) window.setTimeout(onDone, 600);
     } else { setBad([sel.id + sel.side, w.id + side]); setSel(null); window.setTimeout(() => setBad([]), 450); }
   };
-  const cls = (side: 'l' | 'r', w: Word) => `mcell${matched.has(w.id) ? ' done' : ''}${sel?.side === side && sel.id === w.id ? ' sel' : ''}${bad.includes(w.id + side) ? ' bad' : ''}`;
+  const cls = (side: 'l' | 'r', w: Word) => `mcell${matched.has(side + w.id) ? ' done' : ''}${sel?.side === side && sel.id === w.id ? ' sel' : ''}${bad.includes(w.id + side) ? ' bad' : ''}`;
   return (
     <div class="q"><div class="stage">
       <div class="j" style="font-size:24px;text-align:center">Match the pairs</div>

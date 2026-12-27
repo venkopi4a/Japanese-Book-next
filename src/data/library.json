@@ -171,14 +171,14 @@
   "id": "bqkwcvn",
   "text": "私も",
   "reading": "わたしも",
-  "meaning": "I am",
+  "meaning": "me too",
   "topic": "People"
  },
  {
   "id": "3rdqelo",
   "text": "きれい",
   "reading": "きれい",
-  "meaning": "clean",
+  "meaning": "pretty, clean",
   "topic": "Adjectives"
  },
  {
@@ -192,7 +192,7 @@
   "id": "s53ei3r",
   "text": "明るい",
   "reading": "あかるい",
-  "meaning": "happy / bright",
+  "meaning": "bright, cheerful",
   "topic": "Adjectives"
  },
  {
@@ -402,7 +402,7 @@
   "id": "n0yot3d",
   "text": "カナダ人",
   "reading": "かなだじん",
-  "meaning": "I am Canadian",
+  "meaning": "Canadian",
   "topic": "People"
  },
  {
@@ -500,7 +500,7 @@
   "id": "cet605l",
   "text": "は",
   "reading": "は",
-  "meaning": "this (topic particle)",
+  "meaning": "as for … (topic particle)",
   "topic": "Grammar"
  },
  {

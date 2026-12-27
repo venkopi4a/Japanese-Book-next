@@ -15,6 +15,15 @@ export const DEFAULT_NEW_LIMIT = 10;
 /** Reviews come in rounds: short enough to finish, and stopping after one is fine. A handful left over joins the round. */
 export const ROUND = 20;
 export const roundOf = <T>(items: T[]): [T[], T[]] => (items.length <= ROUND + 5 ? [items, []] : [items.slice(0, ROUND), items.slice(ROUND)]);
+/**
+ * Typed questions go last inside a round. On an iPhone the keyboard only opens from a tap on the field, so scattered between
+ * tapped questions each one costs an extra tap; in a row it opens once and stays. Which words are in the round, and the
+ * order within both halves, do not change.
+ */
+export const typedLast = <T extends { skill: Skill }>(items: T[], readingTyped = false): T[] => {
+  const typed = (i: T) => i.skill === 'spelling' || i.skill === 'dictation' || (readingTyped && i.skill === 'reading');
+  return [...items.filter((i) => !typed(i)), ...items.filter(typed)];
+};
 /** With more reviews waiting than this, Today says to do them before new words. */
 export const BUSY = 40;
 

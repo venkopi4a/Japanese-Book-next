@@ -46,10 +46,10 @@ export const SENTENCES: Sentence[] = [
   { ja: 'わたしの友達は医者です。', en: 'My friend is a doctor.', gap: ['友達', '医者'] },
   { ja: 'あの人は弁護士です。', en: 'That person is a lawyer.', gap: ['人', '弁護士'] },
   { ja: '友達は優しい人です。', en: 'My friend is a nice person.', gap: ['友達', '優しい', '人'] },
-  { ja: 'ベトナム人の友達です。', en: 'My friend is Vietnamese.', gap: ['ベトナム人', '友達'] },
+  { ja: 'ベトナム人の友達です。', en: 'This is my Vietnamese friend.', gap: ['ベトナム人', '友達'] },
   { ja: 'カナダ人の学生です。', en: 'I am a Canadian student.', gap: ['カナダ人', '学生'] },
   { ja: 'ブラジル人の医者です。', en: 'He is a Brazilian doctor.', gap: ['ブラジル人', '医者'] },
-  { ja: 'イギリス人の友達です。', en: 'My friend is British.', gap: ['イギリス人', '友達'] },
+  { ja: 'イギリス人の友達です。', en: 'This is my British friend.', gap: ['イギリス人', '友達'] },
   { ja: 'カナダは大きいです。', en: 'Canada is big.', gap: ['カナダ', '大きい'] },
   { ja: 'ブラジルの友達です。', en: 'It is a friend from Brazil.', gap: ['ブラジル', '友達'] },
   { ja: 'イギリスの雑誌です。', en: 'It is a magazine from Britain.', gap: ['イギリス', '雑誌'] },
@@ -58,7 +58,7 @@ export const SENTENCES: Sentence[] = [
   { ja: '日本のアニメです。', en: 'It is Japanese anime.', gap: ['日本', 'アニメ'] },
   { ja: 'わたしは日本出身です。', en: 'I am from Japan.', gap: ['日本', '出身'] },
   { ja: 'きれいな町です。', en: 'It is a clean town.', gap: ['きれい', '町'] },
-  { ja: '明るい友達です。', en: 'My friend is cheerful.', gap: ['明るい', '友達'] },
+  { ja: '明るい友達です。', en: 'This is my cheerful friend.', gap: ['明るい', '友達'] },
   { ja: 'かっこいい帽子です。', en: 'It is a cool hat.', gap: ['かっこいい', '帽子'] },
   { ja: '小さいかばんです。', en: 'It is a small bag.', gap: ['小さい', 'かばん'] },
   { ja: '大きいコートです。', en: 'It is a big coat.', gap: ['大きい', 'コート'] },
@@ -79,13 +79,46 @@ export function gapped(s: Sentence, text: string): { blank: string; filled: stri
   return { blank: s.ja.slice(0, i) + GAP + s.ja.slice(i + text.length), filled: s.ja };
 }
 
-/** The kind of word that fits the same slot, so wrong options are not given away by grammar. */
-export function slotOf(w: Pick<Word, 'text' | 'topic'>): 'adj' | 'verb' | 'noun' | 'other' {
-  if (w.topic === 'Adjectives') return 'adj';
-  if (w.topic === 'Verbs' || /ます$/.test(w.text)) return 'verb';
-  if (w.topic === 'Grammar' || w.topic === 'Greetings' || w.topic === 'Frequency' || w.topic === 'Numbers' || w.topic === 'Time') return 'other';
+export type Slot = 'verb-polite' | 'verb-plain' | 'adj-i' | 'adj-na' | 'adverb' | 'clock' | 'when' | 'noun' | 'other';
+/** な-adjectives that happen to end in い. */
+const NA_IN_I = /(きれい|嫌い|きらい)$/;
+const ADVERBS = new Set(['よく', 'ときどき', '時々', 'いつも', 'とても', '多分', 'たぶん', 'もう', 'まだ', 'ちょっと', '少し', 'ゆっくり', 'すぐ', 'すぐに', '一緒に', 'たくさん', '全然', 'ぜんぜん', 'あまり', 'また', 'たまに', '本当に', 'もっと', '一番', 'やっぱり', '早く', '初めて', 'はじめて', 'ちょうど', 'きっと', '絶対に']);
+const OTHER_TOPICS = new Set(['Grammar', 'Greetings', 'Numbers']);
+const OTHER_KINDS = new Set(['expression', 'particle', 'grammar']);
+
+/**
+ * The kind of word that fits the same slot, so wrong options are not given away by grammar: 食べる next to three nouns answers
+ * itself, and so does 静か next to three い-adjectives. Uses the word's own type when it has one (looked-up words do), then its
+ * topic (starter words), then its ending.
+ */
+export function slotOf(w: Pick<Word, 'text' | 'topic'> & Partial<Pick<Word, 'kind' | 'meaning'>>): Slot {
+  const { text, topic } = w, kind = w.kind ?? 'word';
+  if (ADVERBS.has(text) || topic === 'Frequency') return 'adverb';
+  if (topic === 'Time') return /[一二三四五六七八九十]+時半?$/.test(text) ? 'clock' : text === '時' ? 'other' : 'when';
+  if ((topic && OTHER_TOPICS.has(topic)) || OTHER_KINDS.has(kind)) return 'other';
+  if (/.ます$/.test(text)) return 'verb-polite';
+  const plain = /[うくぐすつぬぶむる]$/.test(text);
+  if (kind === 'verb' || topic === 'Verbs') return plain ? 'verb-plain' : 'other';
+  const i = /.い$/.test(text) && !NA_IN_I.test(text);
+  if (kind === 'adjective' || topic === 'Adjectives') return i ? 'adj-i' : 'adj-na';
+  if (topic === 'Colors') return i ? 'adj-i' : 'noun';
+  if (kind === 'word' && !topic) { // typed by hand, type unknown
+    if (plain && /^to /i.test(w.meaning ?? '')) return 'verb-plain';
+    if (/しい$/.test(text)) return 'adj-i';
+  }
   return 'noun';
 }
+
+/** Common words to fill up a question when the notebook has fewer than three others of the same kind: [written, reading, meaning]. */
+export const SLOT_FILLERS: Partial<Record<Slot, [string, string, string][]>> = {
+  'verb-polite': [['食べます', 'たべます', 'eat'], ['飲みます', 'のみます', 'drink'], ['行きます', 'いきます', 'go'], ['買います', 'かいます', 'buy'], ['書きます', 'かきます', 'write']],
+  'verb-plain': [['行く', 'いく', 'to go'], ['見る', 'みる', 'to see, to watch'], ['買う', 'かう', 'to buy'], ['話す', 'はなす', 'to speak, to talk'], ['寝る', 'ねる', 'to sleep'], ['書く', 'かく', 'to write']],
+  'adj-i': [['高い', 'たかい', 'high, expensive, tall'], ['新しい', 'あたらしい', 'new'], ['寒い', 'さむい', 'cold'], ['楽しい', 'たのしい', 'fun, enjoyable'], ['長い', 'ながい', 'long']],
+  'adj-na': [['静か', 'しずか', 'quiet'], ['元気', 'げんき', 'healthy, well'], ['便利', 'べんり', 'convenient'], ['大切', 'たいせつ', 'important'], ['有名', 'ゆうめい', 'famous']],
+  clock: [['三時', 'さんじ', 'three o’clock'], ['六時', 'ろくじ', 'six o’clock'], ['九時', 'くじ', 'nine o’clock'], ['十時半', 'じゅうじはん', 'ten thirty']],
+  when: [['明日', 'あした', 'tomorrow'], ['昨日', 'きのう', 'yesterday'], ['今朝', 'けさ', 'this morning'], ['今晩', 'こんばん', 'tonight']],
+  adverb: [['いつも', 'いつも', 'always'], ['よく', 'よく', 'often, well'], ['ときどき', 'ときどき', 'sometimes'], ['少し', 'すこし', 'a little'], ['ゆっくり', 'ゆっくり', 'slowly']],
+};
 
 /** Words that point (this, that, here …): always one tile. */
 const DEMONSTRATIVES = ['この', 'その', 'あの', 'どの', 'これ', 'それ', 'あれ', 'どれ', 'ここ', 'そこ', 'あそこ', 'どこ'];
