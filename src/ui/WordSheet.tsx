@@ -7,7 +7,7 @@ import { speak, speechSupported } from '../app/speech';
 import { isKanaOnly } from '../domain/kana';
 import { romajiOf } from '../app/exercise';
 import { DAY, startOfDay } from '../domain/scheduler';
-import { SKILLS, type Skill, type Word, type WordKind } from '../domain/types';
+import { SKILLS, type Example, type Skill, type Word, type WordKind } from '../domain/types';
 import { PhotoViewer, useBlobUrl } from './PhotoViewer';
 
 const KINDS: WordKind[] = ['word', 'noun', 'verb', 'adjective', 'expression', 'particle', 'grammar', 'kanji'];
@@ -71,10 +71,12 @@ const Meta = ({ k, v }: { k: string; v: string | null }) => <div class="row"><sp
 
 function Form({ word, onDone }: { word: Word | null; onDone: (saved: boolean) => void }) {
   const { words, repo, reload, toast } = useApp();
-  const [f, setF] = useState({ text: word?.text ?? '', reading: word?.reading ?? '', meaning: word?.meaning ?? '', kind: word?.kind ?? 'word', topic: word?.topic ?? '', unit: word?.unit ?? '', note: word?.note ?? '', ja: word?.examples[0]?.ja ?? '', en: word?.examples[0]?.en ?? '' });
+  const [f, setF] = useState({ text: word?.text ?? '', reading: word?.reading ?? '', meaning: word?.meaning ?? '', kind: word?.kind ?? 'word', topic: word?.topic ?? '', unit: word?.unit ?? '', note: word?.note ?? '' });
+  const [ex, setEx] = useState<Example[]>(word?.examples.length ? word.examples : [{ ja: '', en: '' }]); // every example, so saving never drops one
   const [err, setErr] = useState('');
   const topics = useMemo(() => [...new Set(words.map((w) => w.topic).filter(Boolean))] as string[], [words]);
   const set = (k: keyof typeof f) => (e: Event) => setF((c) => ({ ...c, [k]: (e.target as HTMLInputElement).value }));
+  const setExample = (i: number, k: keyof Example) => (e: Event) => setEx((c) => c.map((x, j) => (j === i ? { ...x, [k]: (e.target as HTMLInputElement).value } : x)));
 
   const save = async (e: Event) => {
     e.preventDefault();
@@ -85,7 +87,7 @@ function Form({ word, onDone }: { word: Word | null; onDone: (saved: boolean) =>
     if (!isKanaOnly(reading)) return setErr('The reading must be in kana (hiragana or katakana).');
     if (!meaning) return setErr('Enter the English meaning.');
     if (!word && words.some((w) => w.text === text && w.reading === reading)) return setErr('This word is already in your notebook.');
-    const examples = f.ja.trim() ? [{ ja: f.ja.trim(), en: f.en.trim() }] : [];
+    const examples = ex.map((e) => ({ ja: e.ja.trim(), en: e.en.trim() })).filter((e) => e.ja);
     const patch = { text, reading, meaning, kind: f.kind as WordKind, topic: f.topic.trim() || null, unit: f.unit.trim() || null, note: f.note.trim() || null, examples };
     if (word) await repo.updateWord(word.id, patch); else await repo.addWords([{ ...patch, source: 'user' }]);
     await reload(); toast(word ? 'Saved' : `Added ${text}`); onDone(true);
@@ -101,8 +103,10 @@ function Form({ word, onDone }: { word: Word | null; onDone: (saved: boolean) =>
         <label class="field"><span>Topic</span><input class="input" list="topics" value={f.topic} onInput={set('topic')} /><datalist id="topics">{topics.map((t) => <option key={t} value={t} />)}</datalist></label>
         <label class="field"><span>Lesson or unit (optional)</span><input class="input" value={f.unit} onInput={set('unit')} /></label>
         <label class="field"><span>Note (optional)</span><textarea class="input" value={f.note} onInput={set('note')} /></label>
-        <label class="field"><span>Example sentence (optional)</span><input class="input" lang="ja" value={f.ja} onInput={set('ja')} /></label>
-        {f.ja && <label class="field"><span>Example translation</span><input class="input" value={f.en} onInput={set('en')} /></label>}
+        {ex.map((e, i) => <div key={i}>
+          <label class="field"><span>{i ? `Example sentence ${i + 1}` : 'Example sentence (optional)'}</span><input name={`example-${i}`} class="input" lang="ja" value={e.ja} onInput={setExample(i, 'ja')} /></label>
+          {e.ja && <label class="field"><span>Example translation</span><input class="input" value={e.en} onInput={setExample(i, 'en')} /></label>}
+        </div>)}
         {err && <p class="note" role="alert" style="margin:14px 0 0">{err}</p>}
         <button class="btn primary" type="submit" style="margin-top:20px">{word ? 'Save' : 'Add word'}</button>
       </form>

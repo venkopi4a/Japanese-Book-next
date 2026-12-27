@@ -4,8 +4,8 @@ import { useApp } from '../app/state';
 import { DEFAULTS } from '../app/settings';
 import { APP_VERSION } from '../data/repo';
 import { dbName } from '../data/db';
-import { BackupError, buildBackup, parseBackup, saveBackupFile, type BackupSummary } from '../data/backup';
-import { loadGrammar, mergeGrammar } from '../app/grammarProgress';
+import { BackupError, parseBackup } from '../data/backup';
+import { prepareBackup, restoreSmallRecords, saveBackup, type ReadyBackup } from '../app/backupNow';
 import { loadProfiles, removeProfile } from '../app/profiles';
 import { chooseVoice, hasVoice, isRobotic, japaneseVoices, loadVoices, onVoicesChanged, speak, speakWithPhone, speechSupported, voiceQuality, type VoiceLike } from '../app/speech';
 
@@ -26,7 +26,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 
   // ---- backup ----
   const [last, setLast] = useState<number | null>(null);
-  const [ready, setReady] = useState<{ text: string; name: string; summary: BackupSummary } | null>(null);
+  const [ready, setReady] = useState<ReadyBackup | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { void repo.lastBackupAt().then(setLast); }, [repo]);
   const [persisted, setPersisted] = useState<boolean | null>(null);
@@ -34,16 +34,15 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const homeScreen = isHomeScreen();
   const makeBackup = async () => {
     setBusy(true);
-    try { setReady(await buildBackup(repo, profile, settings as unknown as Record<string, unknown>, Date.now(), loadGrammar(profile.id) as unknown as Record<string, unknown>)); }
+    try { setReady(await prepareBackup(repo, profile, settings)); }
     catch { toast('Could not make the backup. Nothing was changed.'); }
     finally { setBusy(false); }
   };
   const saveFile = async () => {
     if (!ready) return;
-    const how = await saveBackupFile(ready.text, ready.name);
-    if (how === 'cancelled') return;
-    await repo.markBackedUp(); setLast(Date.now()); setReady(null);
-    toast(how === 'shared' ? 'Backup saved. Keep the file somewhere safe (iCloud Drive, email).' : 'Backup downloaded. Keep the file somewhere safe.');
+    const done = await saveBackup(repo, ready);
+    if (!done) return;
+    setLast(Date.now()); setReady(null); toast(done);
   };
   const restore = async (e: Event) => {
     const input = e.target as HTMLInputElement;
@@ -56,7 +55,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       const ok = window.confirm(`Restore the backup of ${file.profile.name} from ${when} into ${profile.name}?\n\n${summary.words} words, ${summary.attempts} answers, ${summary.photos} photos.\n\nNothing is deleted. Missing items are added, and a word or skill is replaced only by a more recent copy. The backup's settings replace the current ones.`);
       if (!ok) return;
       const r = await repo.mergeSnapshot(snapshot);
-      mergeGrammar(profile.id, file.grammar);
+      restoreSmallRecords(profile.id, file);
       const known = Object.fromEntries(Object.entries(file.settings ?? {}).filter(([k, v]) => k in DEFAULTS && typeof v === typeof (DEFAULTS as any)[k]));
       setSettings(known as any);
       await reload();

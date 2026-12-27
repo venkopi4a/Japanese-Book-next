@@ -67,6 +67,8 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
       return rest;
     });
   };
+  // leaving early counts too: Today must know what was answered, or the same words are asked and moved up again tonight
+  const close = async () => { window.clearTimeout(timer.current); await reload(); onClose(); };
   const again = (item: Q): Q | undefined => (item.second ? undefined : { ...item, uid: ++uid, firstTry: false, second: true });
 
   // ---- a new word: a lesson card with everything visible, no test. The first quiz comes tomorrow. ----
@@ -116,7 +118,7 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
     return (
       <Overlay>
         <div class="hero-end"><img src={ART} alt="" /><div class="petals" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} class="petal" style={`--x:${(i * 37) % 100}%;--s:${9 + (i % 4) * 3}px;--d:${(i % 7) * 0.45}s;--t:${5 + (i % 5)}s`} />)}</div></div>
-        <div class="topbar" style="position:absolute;right:0;left:0;top:0;justify-content:flex-end"><button class="icon-btn ring" aria-label="Close" onClick={onClose}><Icon name="close" /></button></div>
+        <div class="topbar" style="position:absolute;right:0;left:0;top:0;justify-content:flex-end"><button class="icon-btn ring" aria-label="Close" onClick={close}><Icon name="close" /></button></div>
         <div class="q" style="margin-top:-34px">
           <div style="text-align:center">
             <div class="j" style="font-size:34px;line-height:1.2">{done ? 'Session complete' : 'Nothing to practise'}</div>
@@ -138,7 +140,7 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
         </div>
         <div class="foot">
           {missed.current.size > 0 && <button class="btn primary" onClick={() => onAgain([...missed.current.values()])}>Practise these again</button>}
-          <button class={`btn ${missed.current.size > 0 ? 'accent' : 'primary'}`} style={missed.current.size > 0 ? 'width:100%;margin-top:6px' : ''} onClick={onClose}>Done</button>
+          <button class={`btn ${missed.current.size > 0 ? 'accent' : 'primary'}`} style={missed.current.size > 0 ? 'width:100%;margin-top:6px' : ''} onClick={close}>Done</button>
         </div>
       </Overlay>
     );
@@ -152,7 +154,7 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
     const roma = romajiOf(word.reading || word.text, word.meaning);
     return (
       <Overlay>
-        <Top progress={progress} count={count} onClose={onClose} label="New word" />
+        <Top progress={progress} count={count} onClose={close} label="New word" />
         <div class="q"><div class="stage">
           <div class="qcard lesson" key={q.uid}>
             <span class="tag">New word</span>
@@ -175,13 +177,13 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
   const needsNext = !!fb && (!fb.correct || fb.mistakes.length > 0);
   return (
     <Overlay>
-      <Top progress={progress} count={count} onClose={onClose} label={q.second ? 'One more try' : q.reason} />
+      <Top progress={progress} count={count} onClose={close} label={q.second ? 'One more try' : q.reason} />
       <div class="q"><div class="stage">
         {combo >= 3 && <div style="text-align:center;margin-bottom:8px"><span class="combo" key={combo}><Blossom size={16} /> {combo} in a row</span></div>}
         <div class="qcard" key={q.uid}>
           {q.second && <span class="tag">One more try</span>}
           {ex.promptKind === 'audio'
-            ? <button class="btn" style="min-height:96px;min-width:96px;border-radius:50%" aria-label="Play audio" onClick={() => speak(word.reading || word.text, settings.speechRate)}><Icon name="speaker" size={36} /></button>
+            ? <button class="btn sound-btn" aria-label="Play audio" onClick={() => speak(word.reading || word.text, settings.speechRate)}><Icon name="speaker" size={40} /></button>
             : <>
               {ex.promptKind === 'ja' && <button class="say" aria-label="Hear the word" onClick={() => speak(word.reading || word.text, settings.speechRate)}><Icon name="speaker" size={18} /></button>}
               {ex.promptKind === 'sentence'

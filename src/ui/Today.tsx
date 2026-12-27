@@ -83,7 +83,7 @@ export function Today({ onStart, onLesson, onKana, onKanaTab, onWordsTab, onAdd,
         {rows.length === 0 && <div class="m" style="margin-top:10px">Nothing is due. Add words or practise a topic below.</div>}
       </div>
 
-      <BackupNudge onSettings={onSettings} />
+      <BackupNudge />
 
       <div class="section"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Your journey</h2><button class="link" onClick={onKanaTab}>Kana chart</button></div>
         <Journey onKana={onKanaTab} onWords={onWordsTab} />

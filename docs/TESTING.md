@@ -41,3 +41,10 @@ the unit tests still cover the rules behind them. Re-adding browser checks for t
 - Not tested: typing with the iPhone keyboard, and whether the right word is first for every English word. The ranking is a heuristic (word frequency plus how well the English matches); the person always sees several choices.
 - Romaji (v0.12.0): 30 romaji spellings each find the right word in the top 3 (neko, tsukue/tukue, gakkou/gakkō, ookii/ōkii, konnichiwa/konnichiha...); the exact spelling is first for clear words; a partial word (nek) finds 猫; English still wins for cat, dog, water; spelling variants fold together; the browser suite adds a word from romaji (tsukue -> 机) and checks "In notebook" for a built-in one.
 
+## Updates, reviews, small records (v0.27.0)
+- Unit tests: `tests/worker.test.ts` runs the real offline worker against stand-ins (old page refused, missing file cancels, other apps' caches untouched, only changed recordings downloaded, Range pieces);
+  `tests/person-store.test.ts` (old names moved, deleting a person clears everything); `tests/backup.test.ts` (the tried list travels; older files still restore).
+- Browser suites: `offline.mjs` publishes three releases in a row with GitHub Pages' cache rule, a half-published one, then stops the server. `e2e-review.mjs`: leaving a review early, the play button, two examples survive an edit, one-tap backup, a deleted person. New suites use the helpers in `e2e/lib.mjs`.
+- `npm run e2e` runs up to 3 suites side by side (`E2E_JOBS=1` for one by one) and also runs on every pull request.
+- Checked once by hand: upgrading from the real v0.26 build, and a phone already stuck on the blank screen (it repairs itself after closing and opening the app).
+- Not tested: whether iPhones really refused the recordings before; the share sheet from the one-tap backup.
