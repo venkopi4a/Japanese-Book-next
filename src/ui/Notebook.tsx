@@ -104,7 +104,7 @@ export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) =
   const row = (w: Word) => (
     <button key={w.id} class="row tap word-row" onClick={() => onOpen(w.id)}>
       <span style="min-width:0"><FormDot tone={forms.get(w.id)?.tone} /> <span class="j" lang="ja" style="font-size:21px">{w.text}</span>{w.reading !== w.text && <> <span class="m" lang="ja">{w.reading}</span></>}
-        <span class="roma" style="display:block">{romajiOf(w.reading || w.text)}</span></span>
+        <span class="roma" style="display:block">{romajiOf(w.reading || w.text, w.meaning)}</span></span>
       <span style="text-align:right;flex:none"><span style="font-size:14px;display:block">{w.meaning}</span><Squares word={w} states={byWord.get(w.id) ?? new Map()} /></span>
     </button>
   );

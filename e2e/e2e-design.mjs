@@ -45,6 +45,7 @@ await step('tabs keep their place', async () => {
 
 await step('the kana strip and the filters', async () => {
   const strip = await page.$eval('.kana-strip', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, top: r.top, h: r.height, w: r.width, right: r.right, rows: [...e.children].map((c) => c.textContent) }; });
+  ok('the particle は is written the way it is said', await page.evaluate(() => [...document.querySelectorAll('.word-row')].filter((r) => /topic particle/.test(r.textContent)).every((r) => r.querySelector('.roma').textContent === 'wa') && /topic particle/.test(document.body.textContent)));
   ok('the strip lists the rows that have words', strip.rows[0] === 'あ' && strip.rows.includes('は') && strip.right <= 390, strip.rows.join(''));
   const y = (r) => strip.top + (strip.h * (strip.rows.indexOf(r) + 0.5)) / strip.rows.length;
   await finger([strip.x, y('さ')], [strip.x, y('は')], { hold: async () => { await shot(page, 'z01-strip'); ok('a bubble shows the row under the finger', (await page.$eval('.kana-bubble', (e) => e.textContent)) === 'は'); } });
