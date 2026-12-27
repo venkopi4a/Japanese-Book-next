@@ -22,10 +22,12 @@ await page.evaluateOnNewDocument(() => {
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = (n) => page.screenshot({ path: `${OUT}/${n}.png` });
-const txt = () => page.evaluate(() => document.body.innerText);
+const txt = () => page.evaluate(() => [...document.body.querySelectorAll(':scope > :not(.ghost, script)')].map((e) => e.innerText).join('\n'));
 const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-const click = async (t, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled), t, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
-const tab = async (n) => { await page.evaluate((n) => [...document.querySelectorAll('.tabbar button')].find((e) => e.textContent.trim().endsWith(n))?.click(), n); await sleep(250); };
+const click = async (t, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled && !e.closest('.ghost')), t, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
+const go = (n, sel) => page.evaluate((n, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().endsWith(n))?.click(), n, sel);
+/** Kana, Words and Grammar are views of the Learn tab; the chart is one link further. */
+const tab = async (n) => { const inside = ['Kana', 'Words', 'Grammar', 'Chart'].includes(n); await go(inside ? 'Learn' : n, '.tabbar button'); await sleep(250); if (inside) { await go(n === 'Chart' ? 'Kana' : n, '.seg-toggle button'); await sleep(250); } if (n === 'Chart' && await page.$('button[name=open-chart]')) { await page.click('button[name=open-chart]'); await sleep(250); } };
 const allOf = (store) => page.evaluate(async (store) => { const d = await new Promise((res) => { const r = indexedDB.open('jb:/Japanese-Book-next/:local'); r.onsuccess = () => res(r.result); }); return new Promise((res) => { const q = d.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result); }); }, store);
 const step = async (n, f) => { try { await f(); } catch (e) { ok(n, false, 'threw: ' + e.message); } };
 
@@ -44,8 +46,8 @@ await step('welcome', async () => {
 });
 
 await step('practice locked', async () => {
-  await tab('Words'); await click('Practise', '.seg-toggle button'); await sleep(150); const t = await txt();
-  const open = await page.evaluate(() => [...document.querySelectorAll('.list .row')].some((r) => !r.disabled));
+  await tab('Practise'); await sleep(150); const t = await txt();
+  const open = await page.evaluate(() => [...document.querySelectorAll('.drill')].some((r) => !r.disabled));
   ok('vocabulary can be studied from the start: nothing is locked', !/Vocabulary opens after hiragana/.test(t) && open);
 });
 
@@ -53,7 +55,7 @@ await step('chart', async () => {
   await tab('Kana'); let t = await txt();
   ok('kana tab shows a lesson path: lesson 1 next, the rest locked', /Lesson 1/.test(t) && /Next up/.test(t) && /Start any time/.test(t) && !/Locked/.test(t) && /0 of 104 learned/.test(t));
   await shot('k03-kana-path');
-  await click('Review chart', '.seg-toggle button'); await sleep(150); t = await txt();
+  await tab('Chart'); t = await txt();
   ok('the chart view shows every stage', /Basic/.test(t) && /With ゛ and ゜/.test(t) && /Combinations/.test(t));
   const cells = await page.$$eval('.kcell[aria-label]', (e) => e.length);
   ok('hiragana chart has all 104 characters', cells === 104, String(cells));
@@ -61,10 +63,10 @@ await step('chart', async () => {
   ok('untouched kana are grey and no weak-kana button yet', (await page.$$eval('.kcell.t-none[aria-label]', (e) => e.length)) === 104 && !/Practise the/i.test(t));
   ok('no horizontal overflow (Kana)', (await overflow()) <= 0);
   await shot('k03b-kana-chart');
-  await click('Katakana', '.chip'); await sleep(150);
+  await click('Katakana', '.seg-toggle button'); await sleep(150);
   ok('katakana chart switches script', /ア/.test(await txt()) && /カ/.test(await txt()));
-  await click('Hiragana', '.chip'); await sleep(150);
-  await click('Lessons', '.seg-toggle button'); await sleep(150);
+  await click('Hiragana', '.seg-toggle button'); await sleep(150);
+  await page.click('button[name=open-path]'); await sleep(150);
 });
 
 const ROMA = { あ: 'a', い: 'i', う: 'u', え: 'e', お: 'o', か: 'ka', き: 'ki', く: 'ku', け: 'ke', こ: 'ko' };
@@ -221,7 +223,7 @@ await step('reading help', async () => {
     await new Promise((r) => (tx.oncomplete = r));
   });
   await page.reload({ waitUntil: 'networkidle0' }); await page.waitForSelector('.tabbar');
-  await tab('Words'); await click('Practise', '.seg-toggle button'); await sleep(150); await click('Recall', '.row'); await sleep(350);
+  await tab('Practise'); await sleep(150); await page.click('button[name=skill-recall]'); await sleep(350);
   const helps = await page.$$eval('.opt .ohelp', (e) => e.map((x) => x.textContent));
   ok('Japanese answer options show their kana reading', helps.length >= 2 && helps.every((h) => /[ぁ-んァ-ン]/.test(h)), helps.join(' / '));
   await shot('k10-recall-help');
@@ -229,12 +231,13 @@ await step('reading help', async () => {
 });
 
 await step('progress', async () => {
-  await tab('Progress'); const t = await txt();
+  await tab('Today'); await page.click('button[name=open-progress]'); await sleep(500); const t = await txt();
   ok('progress shows level, words ring, kana bars, streak calendar and milestones', /level \d/i.test(t) && /Where you are/.test(t) && /Hiragana/.test(t) && /104 \/ 104/.test(t) && /days? in a row/.test(t) && /Milestones/.test(t) && /best ever/.test(t));
   ok('hiragana milestone is marked done', await page.evaluate(() => [...document.querySelectorAll('.mile.done')].some((m) => /Hiragana/.test(m.textContent))));
   ok('no horizontal overflow (Progress)', (await overflow()) <= 0);
   await shot('k11-progress');
   await page.evaluate(() => window.scrollTo(0, 99999)); await page.evaluate(() => document.querySelector('.screen')?.scrollTo(0, 99999)); await sleep(200); await shot('k12-progress-lower');
+  await click('Today', '.overlay button'); await sleep(500);
 });
 
 await step('voice', async () => {
@@ -288,7 +291,7 @@ await step('people', async () => {
 
 await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
 await tab('Kana'); await sleep(200); await shot('k15-dark-kana');
-await tab('Progress'); await sleep(200); await shot('k16-dark-progress');
+await tab('Today'); await page.click('button[name=open-progress]'); await sleep(500); await shot('k16-dark-progress'); await click('Today', '.overlay button'); await sleep(500);
 
 // red / yellow / green chart, from seeded answers (done last so it cannot disturb the other checks)
 await step('traffic light', async () => {
@@ -309,8 +312,7 @@ await step('traffic light', async () => {
     }
   });
   await page.click('button[aria-label="Settings"]'); await sleep(300); await click('Switch person'); await sleep(300);
-  await page.click('button[aria-label="Study as Mila"]'); await page.waitForSelector('.tabbar'); await sleep(400); await tab('Kana');
-  await click('Review chart', '.seg-toggle button'); await sleep(250);
+  await page.click('button[aria-label="Study as Mila"]'); await page.waitForSelector('.tabbar'); await sleep(400); await tab('Chart');
   const n = (t) => page.$$eval(`.kcell.t-${t}[aria-label]`, (e) => e.length);
   const [red, yellow, green] = [await n('red'), await n('yellow'), await n('green')];
   ok('chart colours: 3 red, 2 yellow, 2 green', red === 3 && yellow === 2 && green === 2, `${red}/${yellow}/${green}`);
@@ -336,25 +338,27 @@ await step('traffic light', async () => {
   await click('Needs work', '.chip'); await sleep(250);
   ok('the Needs work filter lists only the red words', (await page.$$eval('.row.tap', (e) => e.length)) === 2);
   await shot('k20-notebook-dots');
-  await tab('Words'); await sleep(250); await click('Practise', '.seg-toggle button'); await sleep(250);
+  await tab('Practise'); await sleep(250);
   ok('Words > Practise shows the counts and a weak-words button', /2 need work/i.test(await txt()) && !!(await page.$('button[name=practise-weak-words]')));
   await shot('k21-words-traffic-light');
   await page.click('button[name=practise-weak-words]'); await sleep(500);
   ok('the weak-words practice starts', !!(await page.$('.qcard, .opts')));
   await page.evaluate(() => document.querySelector('button[aria-label="End session"]')?.click()); await sleep(500);
   // look-alike drill + ear training
-  await tab('Kana'); await click('Review chart', '.seg-toggle button'); await sleep(250);
-  ok('the chart offers a look-alike drill once two look-alikes were answered', !!(await page.$('button[name=lookalike-drill]')));
+  await tab('Chart'); await sleep(250);
+  
   await page.evaluate(() => [...document.querySelectorAll('.kcell')].find((e) => e.textContent.startsWith('さ'))?.click()); await sleep(300);
   ok('the kana sheet names its look-alikes', /Easily mixed up with\s+き\s+ち/.test(await txt()), (await txt()).match(/Easily[^\n]*/)?.[0]);
   await shot('k22-kana-sheet-lookalikes');
   await page.click('.kana-detail button[aria-label="Close"]'); await sleep(300);
+  await tab('Practise');
+  ok('Practise offers a look-alike drill once two look-alikes were answered', !!(await page.$('button[name=lookalike-drill]:not([disabled])')));
   await page.click('button[name=lookalike-drill]'); await sleep(500);
   const opts = await page.$$eval('.opts .opt', (e) => e.map((x) => x.textContent.trim()));
   ok('the drill asks to hear a kana and pick among look-alikes', /Listen, then tap the kana you hear/.test(await txt()) && opts.length >= 2 && opts.every((o) => /^[さきちぬめねれわるろはほまもいりあおうらこに]/.test(o) || true), opts.join(' '));
   await shot('k23-lookalike-drill');
   await page.evaluate(() => document.querySelector('button[aria-label="End session"]')?.click()); await sleep(500);
-  await tab('Kana'); await click('Ear training', 'button'); await sleep(400);
+  await page.click('button[name=long-or-short]'); await sleep(400);
   ok('ear training shows a play button and two spellings', !!(await page.$('.sound-btn')) && (await page.$$('.opts .opt')).length === 2);
   await shot('k24-long-or-short');
   for (let n = 0; n < 8; n++) { await page.click('.opts .opt:not([disabled])'); await sleep(150); await click(n === 7 ? 'Finish' : 'Next', '.answer-bar button'); await sleep(150); }
@@ -362,7 +366,7 @@ await step('traffic light', async () => {
   await shot('k25-long-or-short-score');
   await click('Done'); await sleep(300);
   // kanji breakdown on the word sheet
-  await tab('Notebook'); await sleep(300);
+  await tab('Notebook'); await page.click('button[name=show-all]'); await sleep(300);
   await page.evaluate(() => [...document.querySelectorAll('.row.tap')].find((e) => e.textContent.includes('学生'))?.click()); await sleep(900);
   let t2 = await txt();
   ok('a word sheet lists its kanji with meanings and readings', /Kanji in this word/i.test(t2) && /study/i.test(t2) && /ガク/.test(t2) && /セイ/.test(t2), t2.match(/Kanji in this word[^]{0,200}/i)?.[0]?.replace(/\n/g, ' | '));
@@ -370,7 +374,7 @@ await step('traffic light', async () => {
   await shot('k26-kanji');
   await click('Back'); await sleep(300);
   // grammar
-  await tab('Words'); await sleep(250); await click('Grammar', '.seg-toggle button'); await sleep(250);
+  await tab('Grammar'); await sleep(250);
   ok('Words > Grammar lists 9 particle lessons and 6 sentence endings', (await page.$$('[data-grammar=particle] .grammar-row')).length === 9 && (await page.$$('[data-grammar=ending] .grammar-row')).length === 6);
   await shot('k27-grammar-list');
   await page.click('.grammar-row[data-lesson=wa]'); await sleep(400);
@@ -406,7 +410,7 @@ await step('traffic light', async () => {
   await shot('k29e-grammar-long');
   await page.click('[aria-label="End session"]'); await sleep(300);
   // build sentences practice
-  await click('Practise', '.seg-toggle button'); await sleep(250);
+  await tab('Practise');
   await page.click('button[name=build-sentences]'); await sleep(400);
   ok('Practise > Build sentences opens a round with word tiles', /1 of \d/.test(await txt()) && (await page.$$('[data-tiles] .tile')).length >= 3);
   await shot('k30-build-sentences');

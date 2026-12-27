@@ -51,7 +51,7 @@ await step('two releases minutes apart', async () => {
   await waitFor(async () => site.log.some((f) => f.startsWith('audio/')), 5000);
   ok('only the recording that changed is downloaded', site.log.filter((f) => f.startsWith('audio/')).length === 1, String(site.log.filter((f) => f.startsWith('audio/'))));
   const names = Object.keys(await caches_());
-  ok('old versions are cleaned up', names.length === 2 && names.some((n) => n.endsWith('v3')), names.join(', '));
+  ok('old versions are cleaned up', names.filter((n) => !/audio$|voice-\d+$/.test(n)).length === 1 && names.some((n) => n.endsWith('v3')), names.join(', '));
 });
 await step('ten minutes later', async () => {
   const c = await page.createCDPSession(); await c.send('Network.enable'); await c.send('Network.clearBrowserCache');

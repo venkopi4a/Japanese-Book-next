@@ -156,7 +156,7 @@ export function sentenceTiles(ja: string, known: string[]): string[] | null {
 
 export interface BuildSentenceItem { ja: string; en: string; build: string }
 /**
- * Sentences for Words > Practise > Build sentences: the built-in sentences and the learner's own examples whose words
+ * Sentences for Practise > Build sentences: the built-in sentences and the learner's own examples whose words
  * have all been met (when at least `min` such exist; otherwise any), each cut into tiles by the starter and notebook words.
  */
 export function buildSentences(words: Pick<Word, 'id' | 'text' | 'examples' | 'deletedAt'>[], met: Set<string>, min = 4): BuildSentenceItem[] {

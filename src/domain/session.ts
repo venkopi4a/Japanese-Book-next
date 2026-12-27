@@ -1,9 +1,11 @@
 import { sentencesFor } from './sentences';
+import { canInflect } from './formDrill';
+import { canAskKanji } from './kanjiLook';
 import { hasKanji } from './kana';
 import { isKanaId } from './kanaCourse';
 import { mulberry32, shuffle } from './distractors';
 import { startOfDay } from './scheduler';
-import { isAudioSkill, isOwn, type Attempt, type ExerciseType, type Skill, type SkillState, type Word } from './types';
+import { isAudioSkill, isOwn, isTypedSkill, SKILLS, type Attempt, type ExerciseType, type Skill, type SkillState, type Word } from './types';
 import { isWordDue, wordOverdueDays, type WordDue } from './wordSchedule';
 
 export interface PlanItem { wordId: string; skill: Skill; kind: 'new' | 'review'; reason: string }
@@ -21,18 +23,18 @@ export const roundOf = <T>(items: T[]): [T[], T[]] => (items.length <= ROUND + 5
  * order within both halves, do not change.
  */
 export const typedLast = <T extends { skill: Skill }>(items: T[], readingTyped = false): T[] => {
-  const typed = (i: T) => i.skill === 'spelling' || i.skill === 'dictation' || (readingTyped && i.skill === 'reading');
+  const typed = (i: T) => isTypedSkill(i.skill) || (readingTyped && i.skill === 'reading');
   return [...items.filter((i) => !typed(i)), ...items.filter(typed)];
 };
 /** With more reviews waiting than this, Today says to do them before new words. */
 export const BUSY = 40;
 
 export const EXERCISE_FOR: Record<Skill, ExerciseType> = {
-  recognition: 'meaning-mc', recall: 'recall-mc', reading: 'reading-mc', listening: 'listening-mc', sound: 'sound-mc', gap: 'gap-mc', spelling: 'spelling-type', dictation: 'dictation-type',
+  recognition: 'meaning-mc', recall: 'recall-mc', reading: 'reading-mc', listening: 'listening-mc', sound: 'sound-mc', gap: 'gap-mc', spelling: 'spelling-type', dictation: 'dictation-type', forms: 'form-type', kanji: 'kanji-mc',
 };
 
 /** A fair guess of the time a set of questions takes: about 8 seconds to tap, 20 to type. */
-export const minutesFor = (items: { skill: Skill }[]) => Math.max(1, Math.round(items.reduce((s, i) => s + (i.skill === 'spelling' || i.skill === 'dictation' ? 20 : 8), 0) / 60));
+export const minutesFor = (items: { skill: Skill }[]) => Math.max(1, Math.round(items.reduce((s, i) => s + (isTypedSkill(i.skill) ? 20 : 8), 0) / 60));
 
 const key = (wordId: string, skill: Skill) => `${wordId}|${skill}`;
 
@@ -53,12 +55,17 @@ export function unlockedSkills(word: Word, states: Map<Skill, SkillState>, romaj
     out.push('spelling');
   }
   if (box('sound') >= 1) out.push('dictation');
+  if (box('spelling') >= 1 && canInflect(word)) out.push('forms'); // verbs and adjectives: 飲む → 飲みません
+  if (box('reading') >= 1 && box('recall') >= 1 && canAskKanji(word)) out.push('kanji'); // 待つ among 持つ and 特つ
   return out;
 }
+/** The skills a word can ever have: no reading for a kana word, no forms for a noun. */
+export const skillsOf = (word: Word): Skill[] =>
+  SKILLS.filter((s) => (s === 'reading' ? hasKanji(word.text) : s === 'gap' ? sentencesFor(word).length > 0 : s === 'forms' ? canInflect(word) : s === 'kanji' ? canAskKanji(word) : true));
 
 /** The order in which a word meets its skills. Kanji words learn their reading before they are typed. */
-const ORDER: Skill[] = ['recognition', 'recall', 'reading', 'spelling', 'listening', 'gap', 'sound', 'dictation'];
-const KANA_ORDER: Skill[] = ['recognition', 'recall', 'listening', 'spelling', 'gap', 'sound', 'dictation'];
+const ORDER: Skill[] = ['recognition', 'recall', 'reading', 'spelling', 'forms', 'listening', 'gap', 'kanji', 'sound', 'dictation'];
+const KANA_ORDER: Skill[] = ['recognition', 'recall', 'listening', 'spelling', 'forms', 'gap', 'sound', 'dictation'];
 /** Getting the harder one right shows the easier ones are still there, so they need no question of their own. */
 const COVERS: Partial<Record<Skill, Skill[]>> = {
   recall: ['recognition'], sound: ['listening', 'recognition'], spelling: ['recall', 'recognition'], dictation: ['sound', 'listening', 'recognition'],
@@ -76,12 +83,15 @@ export function nextSkill(word: Word, states: Map<Skill, SkillState>, missed: Sk
   const list = open.filter((s) => !covered.has(s) || states.get(s)?.box === 0).sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const fresh = list.find((s) => !states.has(s));
   if (fresh) return fresh;
-  return [...list].sort((a, b) => states.get(a)!.box - states.get(b)!.box || (states.get(a)!.lastAt ?? 0) - (states.get(b)!.lastAt ?? 0))[0] ?? 'recognition';
+  // one word has up to ten forms, so this skill comes round about twice as often as the others
+  const strength = (s: Skill) => (s === 'forms' ? Math.floor(states.get(s)!.box / 2) : states.get(s)!.box);
+  return [...list].sort((a, b) => strength(a) - strength(b) || (states.get(a)!.lastAt ?? 0) - (states.get(b)!.lastAt ?? 0))[0] ?? 'recognition';
 }
 
 const FIRST: Partial<Record<Skill, string>> = {
   recall: 'New step: from the meaning', reading: 'New step: its reading', listening: 'New step: by ear', spelling: 'New step: type it',
   gap: 'New step: in a sentence', sound: 'New step: hear it, find it', dictation: 'New step: hear it, type it',
+  forms: 'New step: change its ending', kanji: 'New step: look-alike kanji',
 };
 
 function indexStates(states: SkillState[]) {

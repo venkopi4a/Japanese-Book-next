@@ -52,6 +52,22 @@ export function examplesFor(w: Pick<Word, 'text' | 'kind'>, pack: PackEntry[], n
   return out;
 }
 
+/**
+ * Sentences that were checked and recorded with the voice pack (src/data/word-sentences.json): [word, reading, numbers in the pack].
+ * They were found by reading each sentence word by word, so 橋 never gets a sentence about chopsticks.
+ */
+export type Checked = [string, string, number[]];
+const hira = (s: string) => s.normalize('NFKC').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const lists = new WeakMap<Checked[], Map<string, number[]>>();
+export function checkedExamples(w: { text: string; reading: string }, checked: Checked[], pack: PackEntry[]): Example[] {
+  let by = lists.get(checked);
+  if (!by) { by = new Map(checked.map(([t, r, i]) => [`${t}|${hira(r)}`, i])); lists.set(checked, by); }
+  return (by.get(`${w.text.trim()}|${hira(w.reading || w.text).trim()}`) ?? []).flatMap((i) => (pack[i] ? [{ ja: pack[i]![0], en: pack[i]![1] }] : []));
+}
+
+/** Only sentences this app put there: nothing the learner wrote or changed. */
+export const untouched = (w: Pick<Word, 'examples'>, pack: PackEntry[]) => { const all = new Map(pack); return (w.examples ?? []).every((e) => all.get(e.ja) === e.en); };
+
 /** The learner's words that could get an example: added by them, none yet, not tried before. */
 export const needsExample = (words: Word[], tried: Set<string>) =>
   words.filter((w) => !w.deletedAt && w.source !== 'library' && (w.examples ?? []).length === 0 && !tried.has(w.id));

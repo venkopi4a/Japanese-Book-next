@@ -27,7 +27,12 @@ export function WordFormStrip({ onStart }: { onStart: (title: string, items: Ses
       <div class="counts" role="group" aria-label={`${red} need work, ${yellow} getting there, ${green} going well`}>
         <span class="t-red"><i />{red} need work</span><span class="t-yellow"><i />{yellow} getting there</span><span class="t-green"><i />{green} good</span>
       </div>
-      {items.length > 0 && <button class="btn" name="practise-weak-words" onClick={() => onStart(red ? 'Weak words' : 'Words to steady', items)}>Practise the {red ? 'weak' : 'unsteady'} words ({items.length})</button>}
+      {items.length > 0 && (
+        <button class="drill wide" name="practise-weak-words" onClick={() => onStart(red ? 'Weak words' : 'Words to steady', items)}>
+          <span class="glyph" lang="ja" aria-hidden="true">弱</span>
+          <span><b>{red ? 'Weak words' : 'Words to steady'}</b><small>{red ? 'The ones you keep missing, first' : 'Almost there, a little more practice'}</small></span><span class="m">{items.length}</span>
+        </button>
+      )}
     </div>
   );
 }

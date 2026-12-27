@@ -26,3 +26,15 @@ export function watchKeyboard(): void {
   vv.addEventListener('resize', fit);
   vv.addEventListener('scroll', fit);
 }
+
+/**
+ * An iPhone opens the keyboard only for a field that gets the focus during the tap itself, and the "add a word" sheet does not
+ * exist yet at that moment. So an invisible field takes the focus first; the sheet's own field takes over from it.
+ */
+export function wakeKeyboard(): void {
+  const f = document.createElement('input');
+  f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+  f.style.cssText = 'position:fixed;top:40%;left:0;width:1px;height:1px;opacity:0;border:0;font-size:16px';
+  document.body.appendChild(f); f.focus({ preventScroll: true });
+  window.setTimeout(() => f.remove(), 700);
+}

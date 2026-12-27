@@ -14,10 +14,11 @@ const page=await b.newPage();
 await page.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
 const errs=[];page.on('pageerror',e=>errs.push('pageerror '+e.message));page.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text())});
 const shot=(n)=>page.screenshot({path:`${OUT}/${n}.png`});
-const txt=()=>page.evaluate(()=>document.body.innerText);
+const txt=()=>page.evaluate(()=>[...document.body.querySelectorAll(':scope > :not(.ghost, script)')].map((e) => e.innerText).join('\n'));
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 const overflow=()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
-const clickText=async(t,sel='button')=>{const h=await page.evaluateHandle((t,sel)=>[...document.querySelectorAll(sel)].find(e=>e.textContent.trim().startsWith(t)&&!e.disabled),t,sel);const el=h.asElement();if(!el)return false;await el.click();return true};
+const clickText=async(t,sel='button')=>{const h=await page.evaluateHandle((t,sel)=>[...document.querySelectorAll(sel)].find(e=>e.textContent.trim().startsWith(t)&&!e.disabled&&!e.closest('.ghost')),t,sel);const el=h.asElement();if(!el)return false;await el.click();return true};
+const tap=async(name)=>{const b=await page.$(`button[name=${name}]:not([disabled])`);if(!b)return false;await b.click();return true};
 await page.evaluateOnNewDocument(()=>{const B='jb:/Japanese-Book-next/:';if(!localStorage.getItem(B+'profiles')){localStorage.setItem(B+'profiles',JSON.stringify([{id:'local',name:'Test',colour:0}]));localStorage.setItem(B+'settings',JSON.stringify({kanaSkip:true}))}});
 await page.goto('http://localhost:4173'+BASE,{waitUntil:'networkidle0'});
 await page.waitForSelector('.tabbar');await sleep(1500);await page.waitForSelector('.tabbar');await sleep(300);
@@ -25,9 +26,10 @@ let t=await txt();
 ok('first run offers the first word lesson on Today',/Word lesson/.test(t)&&/Greetings/.test(t)&&/Today's plan/i.test(t),t.split('\n').slice(0,8).join(' | '));
 ok('no horizontal overflow (Today)',(await overflow())<=0);
 await shot('01-today-light');
-for(const [n,label] of [['02-notebook','Notebook'],['03-practice','Words'],['04-progress','Progress']]){await clickText(label,'.tabbar button');await sleep(250);await shot(n);ok(`no horizontal overflow (${label})`,(await overflow())<=0)}
+for(const [n,label] of [['02-notebook','Notebook'],['03-practise','Practise'],['04-learn','Learn']]){await clickText(label,'.tabbar button');await sleep(250);await shot(n);ok(`no horizontal overflow (${label})`,(await overflow())<=0)}
+await clickText('Today','.tabbar button');await sleep(150);await tap('open-progress');await sleep(500);await shot('04-progress');ok('Progress opens from Today',/Where you are/.test(await txt()));ok('no horizontal overflow (Progress)',(await overflow())<=0);await clickText('Today','.page-top button, .overlay button');await sleep(400);
 await clickText('Notebook','.tabbar button');await sleep(150);
-t=await txt();ok('notebook lists words grouped by topic',/104 words|Search 104/.test(await page.evaluate(()=>document.querySelector('input[type=search]').placeholder))&&/弁護士|学生/.test(t));
+t=await txt();ok('the Notebook lists the words from あ to わ',/104 words|Search 104/.test(await page.evaluate(()=>document.querySelector('input[type=search]').placeholder))&&/弁護士|学生/.test(t));
 // search by romaji
 await page.type('input[type=search]','gakusei');await sleep(200);t=await txt();ok('romaji search finds がくせい',/学生/.test(t)&&!/弁護士/.test(t));
 await page.evaluate(()=>{const i=document.querySelector('input[type=search]');i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))});
@@ -35,14 +37,14 @@ await page.evaluate(()=>{const i=document.querySelector('input[type=search]');i.
 await clickText('学生','.row');await sleep(250);await shot('05-word');t=await txt();ok('word detail opens',/Lesson \/ unit/.test(t)&&/not asked yet/.test(t));
 await clickText('Back');await sleep(150);
 // add word validation
-await clickText('Add');await sleep(250);await clickText('Look up a word');await sleep(250);await clickText('Can');await sleep(250);await clickText('Add word');await sleep(100);t=await txt();ok('add form validates empty input',/Enter the Japanese word/.test(t));
+await page.click('.tab-add');await sleep(400);await clickText('Add it by hand');await sleep(400);await clickText('Add word');await sleep(100);t=await txt();ok('add form validates empty input',/Enter the Japanese word/.test(t));
 await page.type('input[name=text]','猫');await page.type('input[name=reading]','ねこ');await page.type('input[name=meaning]','cat');
 await shot('06-add-form');await clickText('Add word');await sleep(300);t=await txt();ok('word added and toast shown',/Added 猫/.test(t));
 await page.type('input[type=search]','neko');await sleep(200);t=await txt();ok('new word searchable',/猫/.test(t));
 await page.evaluate(()=>{const i=document.querySelector('input[type=search]');i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))});
 // run a session
 await clickText('Today','.tabbar button');await sleep(200);
-await clickText('Words','.tabbar button');await sleep(200);await clickText('Practise','.seg-toggle button');await sleep(150);await clickText('Today','.row');await sleep(300);await shot('07-session-intro');t=await txt();ok('a new word starts as a lesson card with reading, romaji and meaning shown',/New word/.test(t)&&/Got it/.test(t)&&/asked about it tomorrow/.test(t)&&!/Show answer/.test(t));
+await clickText('Practise','.tabbar button');await sleep(150);await tap('practise-today');await sleep(300);await shot('07-session-intro');t=await txt();ok('a new word starts as a lesson card with reading, romaji and meaning shown',/New word/.test(t)&&/Got it/.test(t)&&/asked about it tomorrow/.test(t)&&!/Show answer/.test(t));
 let steps=0,wrongShot=false,qShot=false;const known=new Map();let misses=0;
 while(steps<200){t=await txt();if(/Session complete/.test(t))break;
  if(await clickText('Show answer')){await sleep(250);}
@@ -71,8 +73,8 @@ await clickText('Done');await sleep(300);await clickText('Today','.tabbar button
 // unlock skills by seeding states so typed exercises can be tested
 await page.evaluate(async(n)=>{const db=await new Promise(res=>{const r=indexedDB.open(n);r.onsuccess=()=>res(r.result)});const words=await new Promise(res=>{const q=db.transaction('words').objectStore('words').getAll();q.onsuccess=()=>res(q.result)});const tx=db.transaction('skillStates','readwrite');const st=tx.objectStore('skillStates');const now=Date.now();for(const w of words.filter(w=>['学生','弁護士','ニュース','雑誌'].includes(w.text))){for(const s of ['recognition','recall'])st.put({wordId:w.id,skill:s,box:3,dueAt:now-86400000,correct:3,lapses:0,introducedAt:now-5*86400000,lastAt:now-4*86400000,lastCorrect:true})}await new Promise(r=>tx.oncomplete=r)},dbName);
 await page.reload({waitUntil:'networkidle0'});await page.waitForSelector('.tabbar');
-await clickText('Words','.tabbar button');await sleep(200);await clickText('Practise','.seg-toggle button');await sleep(150);
-t=await txt();ok('Practise lists the hearing skills: sound to word and dictation',/Sound to word/.test(t)&&/Dictation/.test(t));await clickText('Recognition','.row');await sleep(400);ok('a recognition question has a Listen button next to the Japanese',!!(await page.$('.qcard .say'))&&!!(await page.$('.qcard .ja')));await shot('08b-recognition-listen');await page.click('button[aria-label="End session"]');await sleep(400);await clickText('Practise','.seg-toggle button');await sleep(150);ok('Practise lists Fill the gap',/Fill the gap/.test(await txt()));await clickText('Fill the gap','.row');await sleep(500);t=await txt();ok('a gap question shows a sentence with a blank and its English',!!(await page.$('.qcard .ja.sentence'))&&/＿＿/.test(t)&&!!(await page.$('.qcard .en.gloss')));await shot('08c-fill-the-gap');const gapOpts=await page.$$('.options button, .opt');ok('gap question has four options',gapOpts.length===4,String(gapOpts.length));await page.click('button[aria-label="End session"]');await sleep(400);await clickText('Practise','.seg-toggle button');await sleep(150);await clickText('Spelling','.row');await sleep(300);await shot('12-spelling');t=await txt();ok('spelling asks for typed Japanese, romaji not accepted',/Type it in Japanese/.test(t)&&/Romaji is not accepted/.test(t));
+await clickText('Practise','.tabbar button');await sleep(150);
+t=await txt();ok('Practise lists the hearing skills: sound to word and dictation',/Sound to word/.test(t)&&/Dictation/.test(t));await tap('skill-recognition');await sleep(400);ok('a recognition question has a Listen button next to the Japanese',!!(await page.$('.qcard .say'))&&!!(await page.$('.qcard .ja')));await shot('08b-recognition-listen');await page.click('button[aria-label="End session"]');await sleep(400);await clickText('Practise','.tabbar button');await sleep(150);ok('Practise lists Fill the gap',/Fill the gap/.test(await txt()));await tap('skill-gap');await sleep(500);t=await txt();ok('a gap question shows a sentence with a blank and its English',!!(await page.$('.qcard .ja.sentence'))&&/＿＿/.test(t)&&!!(await page.$('.qcard .en.gloss')));await shot('08c-fill-the-gap');const gapOpts=await page.$$('.options button, .opt');ok('gap question has four options',gapOpts.length===4,String(gapOpts.length));await page.click('button[aria-label="End session"]');await sleep(400);await clickText('Practise','.tabbar button');await sleep(150);await tap('skill-spelling');await sleep(300);await shot('12-spelling');t=await txt();ok('spelling asks for typed Japanese, romaji not accepted',/Type it in Japanese/.test(t)&&/Romaji is not accepted/.test(t));
 const prompt=await page.evaluate(()=>document.querySelector('.prompt .en')?.textContent);
 const target={student:'がくせい',lawyer:'べんごし',news:'ニュース',magazine:'ざっし'}[prompt];
 await page.type('input.input',target==='がくせい'?'かくせい':target==='ニュース'?'にゅーす':'x');await clickText('Check');await sleep(300);await shot('13-spelling-feedback');t=await txt();
@@ -81,8 +83,8 @@ await clickText('Next');await sleep(200);
 // reading in romaji mode
 await clickText('Done').catch(()=>{});
 await page.evaluate(()=>{localStorage.setItem('jb:/Japanese-Book-next/:settings',JSON.stringify({readingMode:'romaji',kanaSkip:true}))});
-await page.reload({waitUntil:'networkidle0'});await page.waitForSelector('.tabbar');await clickText('Words','.tabbar button');await sleep(150);await clickText('Practise','.seg-toggle button');await sleep(150);
-const rd=await clickText('Reading','.row');await sleep(300);t=await txt();ok('romaji mode offers typed romaji for reading',/romaji \(beginner mode\)/.test(t),rd+' | '+t.split('\n').slice(0,6).join(' | '));
+await page.reload({waitUntil:'networkidle0'});await page.waitForSelector('.tabbar');await clickText('Practise','.tabbar button');await sleep(150);
+const rd=await tap('skill-reading');await sleep(300);t=await txt();ok('romaji mode offers typed romaji for reading',/romaji \(beginner mode\)/.test(t),rd+' | '+t.split('\n').slice(0,6).join(' | '));
 await shot('14-romaji');const w=await page.evaluate(()=>document.querySelector('.qcard .ja')?.textContent);const rom=romajiFor(w);await page.type('input.input',rom);await sleep(100);ok('romaji mode previews the kana',/[ぁ-んー]{3,}/.test(await page.evaluate(()=>document.querySelector('form .m')?.textContent||'')),w+' '+rom);await clickText('Check');await sleep(300);ok('romaji answer is accepted for reading',/Lovely|Correct/.test(await txt()));
 {const at=await page.evaluate(async(n)=>{const db=await new Promise(res=>{const r=indexedDB.open(n);r.onsuccess=()=>res(r.result)});return new Promise(res=>{const q=db.transaction('attempts').objectStore('attempts').getAll();q.onsuccess=()=>res(q.result)})},dbName);
 ok('quiz answers are recorded with expected/submitted/options',at.length>=1&&at.every(a=>a.expected&&a.submitted&&a.firstTry!==undefined&&(a.options===null||Array.isArray(a.options))&&a.skill&&a.exercise&&a.appVersion&&a.deviceId),`${at.length} attempts`)}

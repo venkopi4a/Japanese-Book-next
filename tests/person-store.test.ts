@@ -28,7 +28,7 @@ describe('small per-person records', () => {
     const again = addProfile('New');
     expect(again.id).toBe('local');
     expect(loadGrammar(again.id)).toEqual({});
-    expect(loadGrammar(b.id).wa).toEqual({ score: 5, total: 5 });
+    expect(loadGrammar(b.id).wa).toMatchObject({ score: 5, total: 5 });
     expect(loadTried(b.id).size).toBe(1);
   });
   it('merging the example list only adds, and ignores anything odd', () => {

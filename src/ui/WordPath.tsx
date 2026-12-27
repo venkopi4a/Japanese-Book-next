@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Blossom } from '../app/icons';
-import { StageBar, StageKey } from './Stages';
+import { useKept } from '../app/kept';
+import { Fold, StageBar, StageKey } from './Stages';
 import { wordLessonInfo, wordSummary, wordUnits, type LessonInfo, type WordLesson } from '../domain/wordPath';
 
 export type StartWordLesson = (l: WordLesson) => void;
@@ -39,7 +40,8 @@ export function WordPath({ onStart }: { onStart: StartWordLesson }) {
   const { sum, units, info } = useWordPath();
   const byId = new Map(info.map((x) => [x.lesson.id, x]));
   const currentUnit = info.find((x) => x.status === 'current')?.lesson.unit ?? null;
-  const [open, setOpen] = useState<string | null>(() => info.find((x) => x.status === 'current')?.lesson.unit ?? units[0]?.name ?? null);
+  const [open, setOpen] = useKept<string | null>('words.unit', () => currentUnit ?? units[0]?.name ?? null);
+  const [unfolded, setUnfolded] = useKept<string | null>('words.unfolded', null);
   return (
     <div class="wpath">
       <div class="wp-sum">
@@ -53,6 +55,9 @@ export function WordPath({ onStart }: { onStart: StartWordLesson }) {
         const all = u.lessons.reduce((n, l) => n + l.words.length, 0);
         const masteredN = u.lessons.reduce((n, l) => n + l.words.filter((w) => sum.levels.get(w.id) === 'mastered').length, 0);
         const isOpen = open === u.name;
+        // it opens at the lesson that is next: the finished ones before it are one line
+        const finished = ls.filter((x) => x.status === 'done').length, fold = finished > 1, isUnfolded = unfolded === u.name;
+        const shown = fold && !isUnfolded ? ls.filter((x) => x.status !== 'done') : ls;
         return (
           <div class={`unit${isOpen ? ' open' : ''}`} key={u.name}>
             <button class="unit-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : u.name)}>
@@ -60,7 +65,8 @@ export function WordPath({ onStart }: { onStart: StartWordLesson }) {
               <span class="unit-text"><b>{u.name}{currentUnit === u.name && <em class="here">You are here</em>}{all > 0 && learnedN === all && <em class="fin">Done</em>}</b><small>{learnedN} of {all} learned · {u.lessons.length} {u.lessons.length === 1 ? 'lesson' : 'lessons'}</small><StageBar learned={learnedN} mastered={masteredN} total={all} /></span>
               <span class="chev" aria-hidden="true">{isOpen ? '−' : '+'}</span>
             </button>
-            {isOpen && ls.map((x) => (
+            {isOpen && fold && <Fold n={finished} open={isUnfolded} onToggle={() => setUnfolded(isUnfolded ? null : u.name)} />}
+            {isOpen && shown.map((x) => (
               <button key={x.lesson.id} class={`stop ${x.status === 'open' ? 'locked open-lesson' : x.status}`} onClick={() => onStart(x.lesson)}>
                 <span class="node" lang="ja">{x.status === 'done' ? '✓' : x.lesson.words[0]!.text.slice(0, 1)}</span>
                 <span class="stop-text">

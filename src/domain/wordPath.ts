@@ -1,6 +1,6 @@
 import { isKanaId } from './kanaCourse';
 import { startOfDay } from './scheduler';
-import { isOwn, type Attempt, type SkillState, type Word } from './types';
+import { isOwn, isPatternSkill, type Attempt, type SkillState, type Word } from './types';
 
 /**
  * The word course: every word belongs to a unit (its topic) and each unit is split into short lessons of 3-5 words.
@@ -56,7 +56,7 @@ export interface WordSummary { levels: Map<string, WordLevel>; learned: number; 
 
 export function wordSummary(words: Word[], states: SkillState[], attempts: Attempt[]): WordSummary {
   const byWord = new Map<string, Attempt[]>();
-  for (const a of attempts) if (!isKanaId(a.wordId)) (byWord.get(a.wordId) ?? byWord.set(a.wordId, []).get(a.wordId)!).push(a);
+  for (const a of attempts) if (!isKanaId(a.wordId) && !isPatternSkill(a.skill)) (byWord.get(a.wordId) ?? byWord.set(a.wordId, []).get(a.wordId)!).push(a);
   const rec = new Map(states.filter((s) => s.skill === 'recognition' && !isKanaId(s.wordId)).map((s) => [s.wordId, s]));
   const levels = new Map<string, WordLevel>();
   let learned = 0, mastered = 0, total = 0;

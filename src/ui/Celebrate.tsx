@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Blossom, Icon } from '../app/icons';
 import { levelFor } from '../domain/levels';
@@ -6,6 +6,8 @@ import { startOfDay } from '../domain/scheduler';
 import { streak } from '../domain/stats';
 import { useWordPath } from './WordPath';
 import { StageBar } from './Stages';
+import { Hanamaru } from './Hanamaru';
+import { Petals } from './Scene';
 
 /** Everything learned so far (words and kana), the number the level is based on. */
 export function useOverall(): number {
@@ -55,13 +57,12 @@ export function LessonComplete(p: CompleteProps) {
   const up = after.n > before.n;
   const frac = after.to === null ? 1 : (overall - after.from) / (after.to - after.from);
   const days = streak(attempts, Date.now(), states.map((s) => s.introducedAt));
-  const sparks = useRef(Array.from({ length: up ? 34 : 22 }, (_, i) => i));
   return (
     <>
-      <div class="petals" aria-hidden="true">{sparks.current.map((i) => <i key={i} class="petal" style={`--x:${(i * 37) % 100}%;--s:${9 + (i % 4) * 3}px;--d:${(i % 7) * 0.35}s;--t:${5 + (i % 5)}s`} />)}</div>
+      {(up || p.pct === 100) && <Petals n={up ? 30 : 18} />}
       <div class="topbar" style="justify-content:flex-end;position:relative"><button class="icon-btn ring" aria-label="Close" onClick={p.onClose}><Icon name="close" /></button></div>
       <div class="q"><div class="stage done-stage" style="text-align:center">
-        <div class="hero-bloom" aria-hidden="true"><Blossom size={96} /></div>
+        {p.pct === 100 ? <Hanamaru big /> : <div class="hero-bloom" aria-hidden="true"><Blossom size={96} /></div>}
         <div class="stars" aria-label={`${stars} of 3 blossoms`}>{[1, 2, 3].map((n) => <span key={n} class={n <= stars ? 'on' : ''} style={`--i:${n + 1}`}><Blossom size={n === 2 ? 40 : 30} /></span>)}</div>
         <div class="j done-head">{head[0]}</div>
         <div class="m">{p.title}{p.subtitle ? ` · ${p.subtitle}` : ''}</div>

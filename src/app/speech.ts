@@ -1,11 +1,19 @@
 import recordings from '../data/audio.json';
 import { audioKey } from './audioKey';
+import { clipUrl, ownClip, soundClip } from './voicePack';
 
 const RECORDINGS = recordings as Record<string, string>;
-/** The URL of the app's own recording of this text, or null when there is none (then the phone voice is used). */
-export function recordingUrl(text: string): string | null {
+/**
+ * The URL of a recording of this text, or null when there is none (then the phone voice is used).
+ * written: the word as it is written, for words that sound the same but have another melody (箸 and 橋, both はし).
+ */
+export function recordingUrl(text: string, written = ''): string | null {
+  const own = written ? ownClip(text, written) : null;
+  if (own) return clipUrl(own);
   const file = RECORDINGS[audioKey(text)];
-  return file ? `${import.meta.env.BASE_URL}audio/${file}` : null;
+  if (file) return `${import.meta.env.BASE_URL}audio/${file}`;
+  const clip = soundClip(text);
+  return clip ? clipUrl(clip) : null;
 }
 
 let player: HTMLAudioElement | null = null;
@@ -122,10 +130,11 @@ export function unlockAudio() {
 }
 
 /** Speaks Japanese: the app's natural recording when it has one (and the setting allows), otherwise the phone voice. */
-export function speak(text: string, rate = 0.9, uri = preferred.uri, name = preferred.name) {
+export function speak(text: string, rate = 0.9, written = '') {
   if (!text) return;
   cancelSequence();
-  const url = mode === 'recorded' ? recordingUrl(text) : null;
+  const { uri, name } = preferred;
+  const url = mode === 'recorded' ? recordingUrl(text, written) : null;
   const p = getPlayer();
   if (url && p) {
     if (speechSupported()) speechSynthesis.cancel();
@@ -137,6 +146,9 @@ export function speak(text: string, rate = 0.9, uri = preferred.uri, name = pref
   }
   speakWithPhone(text, rate, uri, name);
 }
+
+/** Speaks a word: by its reading, with the melody of the written word. */
+export const speakWord = (w: { text: string; reading: string }, rate = 0.9) => speak(w.reading || w.text, rate, w.text);
 
 /** Always the phone's own voice (for words the app has no recording of, or when "Phone voice" is chosen). */
 export function speakWithPhone(text: string, rate = 0.9, uri = preferred.uri, name = preferred.name) {
