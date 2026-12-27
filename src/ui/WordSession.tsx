@@ -2,7 +2,7 @@ import { sentencesFor } from '../domain/sentences';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { buildExercise, readingHelp, readingsKnown, romajiOf, type Exercise, type Known } from '../app/exercise';
-import { speak } from '../app/speech';
+import { speak, speakWord } from '../app/speech';
 import { Blossom, Icon } from '../app/icons';
 import { mulberry32, shuffle } from '../domain/distractors';
 import { isWordDue } from '../domain/wordSchedule';
@@ -46,7 +46,7 @@ export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; 
   useEffect(() => { repo.startSession('word-lesson').then((s) => { session.current = s.id; }); return () => window.clearTimeout(timer.current); }, []);
   useEffect(() => {
     shownAt.current = Date.now(); setPicked(null); setBusy(false);
-    if (step && auto && step.kind !== 'match') speak(step.word.reading || step.word.text, settings.speechRate);
+    if (step && auto && step.kind !== 'match') speakWord(step.word, settings.speechRate);
   }, [step?.uid]);
   useEffect(() => { if (!step && !finished) { setFinished(true); void reload(); } }, [step, finished]);
 
@@ -127,7 +127,7 @@ export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; 
         <div class="q"><div class="stage">
           <div class="learn" key={step.uid}>
             <span class="pill">New word{w.topic ? ` · ${w.topic}` : ''}</span>
-            <button class="word-disc" lang="ja" aria-label={`${w.text}, play the sound`} onClick={() => speak(w.reading || w.text, settings.speechRate)}>
+            <button class="word-disc" lang="ja" aria-label={`${w.text}, play the sound`} onClick={() => speakWord(w, settings.speechRate)}>
               <span class="j">{w.text}</span><Icon name="speaker" size={18} />
             </button>
             {w.reading && w.reading !== w.text && <div class="word-reading j" lang="ja">{w.reading}</div>}
@@ -156,7 +156,7 @@ export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; 
       <div class="q"><div class="stage">
         <div class={`qcard${wrong ? ' shake' : ''}`} key={step.uid}>
           {step.second && <span class="tag">One more try</span>}
-          <button class="say" aria-label="Play the word" onClick={() => speak(w.reading || w.text, settings.speechRate)}><Icon name="speaker" size={18} /></button>
+          <button class="say" aria-label="Play the word" onClick={() => speakWord(w, settings.speechRate)}><Icon name="speaker" size={18} /></button>
           <div class="ja" lang="ja">{ex.prompt}</div>
           {ex.help && <div class="reading help" lang="ja">{ex.help}</div>}
           <div class="hint">{ex.hint}</div>
@@ -191,7 +191,7 @@ function MatchWords({ words, rate, k, onDone }: { words: Word[]; rate: number; k
   const [bad, setBad] = useState<string[]>([]);
   const tap = (side: 'l' | 'r', w: Word) => {
     if (matched.has(side + w.id)) return;
-    if (side === 'l') speak(w.reading || w.text, rate);
+    if (side === 'l') speakWord(w, rate);
     if (!sel || sel.side === side) { setSel({ side, id: w.id }); return; }
     const other = words.find((x) => x.id === sel.id)!;
     if (sel.id === w.id || other.meaning.trim().toLowerCase() === w.meaning.trim().toLowerCase()) {

@@ -222,7 +222,7 @@ def check(work, part, parts):
     print(f'part {part}: done', stats, flush=True)
 
 # ---- packing ---------------------------------------------------------------------------------------------------------
-def pack(work):
+def pack(work, version=1):
     import glob; from concurrent.futures import ThreadPoolExecutor
     todo = json.load(open(os.path.join(work, 'todo.json'))); heard = {}
     for f in glob.glob(os.path.join(work, 'heard-*.jsonl')):
@@ -237,7 +237,8 @@ def pack(work):
     keep = {x['name'] + '.m4a' for x in good}
     for f in os.listdir(dest):
         if f not in keep: os.remove(os.path.join(dest, f))
-    json.dump(sorted(x['name'] for x in good), open(os.path.join(ROOT, 'src/data/voice.json'), 'w'), separators=(',', ':'))
+    # v: raise it when clips that phones already have were recorded again (their names stay the same)
+    json.dump({'v': version, 'names': ''.join(sorted(x['name'] for x in good))}, open(os.path.join(ROOT, 'src/data/voice.json'), 'w'), separators=(',', ':'))
     ok = {x['i'] for x in good if x['kind'] == 'sentence' and 'i' in x}
     links = [[t, r, [i for i in ii if i in ok]] for t, r, ii in json.load(open(os.path.join(work, 'links.json')))]
     json.dump([l for l in links if l[2]], open(os.path.join(ROOT, 'src/data/word-sentences.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
@@ -248,4 +249,4 @@ if __name__ == '__main__':
     if cmd == 'pick': pick(a[0], a[1])
     elif cmd == 'say': say(a[0], int(a[1]))
     elif cmd == 'check': check(a[0], int(a[1]), int(a[2]))
-    elif cmd == 'pack': pack(a[0])
+    elif cmd == 'pack': pack(a[0], int(a[1]) if len(a) > 1 else 1)

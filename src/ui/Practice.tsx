@@ -16,6 +16,11 @@ import type { Skill, SkillState } from '../domain/types';
 import type { SessionItem } from './Session';
 import { BuildPractice } from './BuildSentence';
 import { ListenSentences } from './ListenSentences';
+import { KanjiPractice } from './KanjiPractice';
+import { MixUpDrill, MixUpList, useMixUps } from './MixUps';
+import { MIN_KANJI } from '../domain/kanjiPractice';
+import { kanjiIn } from '../domain/kanji';
+import type { MixUp } from '../domain/mixups';
 import { WordLessonCard, WordPath, useWordPath, type StartWordLesson } from './WordPath';
 
 const SKILLS: [Skill, string, string][] = [
@@ -34,6 +39,9 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
   const [view, setView] = useState<'lessons' | 'practise' | 'grammar'>(initialTopics.length ? 'practise' : 'lessons');
   const [building, setBuilding] = useState(false);
   const [listening, setListening] = useState(false);
+  const [kanji, setKanji] = useState(false);
+  const [pair, setPair] = useState<MixUp | null>(null);
+  const pairs = useMixUps();
   const path = useWordPath();
   const { words, states, attempts, settings, schedule } = useApp();
   const [topics, setTopics] = useState<string[]>(initialTopics);
@@ -73,6 +81,7 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
   const today = [...d.plan.reviews, ...d.plan.news];
   const picked = topics.length + units.length > 0;
 
+  const kanjiCount = useMemo(() => { const met = new Set(states.filter((s) => s.skill === 'recognition').map((s) => s.wordId)); return new Set(words.filter((w) => !w.deletedAt && met.has(w.id)).flatMap((w) => kanjiIn(w.text))).size; }, [words, states]);
   const mode = (title: string, sub: string, items: SessionItem[]) => (
     <button class="row tap" disabled={items.length === 0} style={items.length === 0 ? 'opacity:.5' : ''} onClick={() => onStart(title, items)}>
       <span><b style="font-weight:700">{title}</b><br /><span class="m">{sub}</span></span><span class="m">{items.length}</span>
@@ -94,6 +103,9 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
         <div class="section" style="margin-top:18px"><h2>Your units</h2><WordPath onStart={onLesson} /></div>
       </> : view === 'grammar' ? <GrammarList /> : <>
       <WordFormStrip onStart={onStart} />
+      <MixUpList pairs={pairs} onOpen={setPair} />
+      {pair && <MixUpDrill pair={pair} onClose={() => setPair(null)} />}
+      {kanji && <KanjiPractice onClose={() => setKanji(false)} />}
       <div class="eyebrow" style="margin-top:6px">Topic</div>
       <div class="chips" role="group" aria-label="Topics">
         <button class="chip" aria-pressed={topics.length === 0} onClick={() => setTopics([])}>All topics</button>
@@ -122,6 +134,11 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
       <div class="eyebrow" style="margin-top:26px">Verbs and adjectives</div>
       <div class="list">
         {mode('Change the ending', d.forms.length ? 'Not, past, let’s, want to … typed by you' : d.anyForms ? 'Opens once you know a verb or an adjective' : 'Add a verb or an adjective first', d.forms)}
+      </div>
+      <div class="eyebrow" style="margin-top:26px">Kanji</div>
+      <div class="list">
+        <button class="row tap" name="kanji-practice" disabled={kanjiCount < MIN_KANJI} style={kanjiCount < MIN_KANJI ? 'opacity:.5' : ''} onClick={() => setKanji(true)}><span><b style="font-weight:700">Kanji in your words</b><br /><span class="m">{kanjiCount < MIN_KANJI ? 'Opens with the first few kanji words you learn' : 'What each one means, and which word uses it'}</span></span><span class="m">{Math.min(10, kanjiCount)}</span></button>
+        {mode('Look-alike kanji', 'Find the right way to write a word', d.free('kanji'))}
       </div>
       <div class="eyebrow" style="margin-top:26px">Practise a skill</div>
       <div class="list">

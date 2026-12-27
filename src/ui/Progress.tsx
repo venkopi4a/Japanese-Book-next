@@ -23,6 +23,7 @@ const SKILL_INFO: Record<Skill, [string, string]> = {
   spelling: ['Spelling', 'type it in Japanese'],
   dictation: ['Dictation', 'hear it, type the Japanese'],
   forms: ['Changing endings', 'type the form a verb or adjective needs'],
+  kanji: ['Look-alike kanji', 'find the right way to write it'],
 };
 
 export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (title: string, items: SessionItem[]) => void; onAdd: () => void; onSettings: () => void; onOpen: (id: string) => void }) {

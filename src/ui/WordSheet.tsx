@@ -5,7 +5,7 @@ import { sentencesFor } from '../domain/sentences';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
-import { speak, speechSupported } from '../app/speech';
+import { speechSupported, speakWord } from '../app/speech';
 import { isKanaOnly } from '../domain/kana';
 import { romajiOf } from '../app/exercise';
 import { DAY, startOfDay } from '../domain/scheduler';
@@ -13,7 +13,7 @@ import { SKILLS, type Example, type Skill, type SkillState, type Word, type Word
 import { PhotoViewer, useBlobUrl } from './PhotoViewer';
 
 const KINDS: WordKind[] = ['word', 'noun', 'verb', 'adjective', 'expression', 'particle', 'grammar', 'kanji'];
-const SKILL_NAMES: Record<Skill, string> = { recognition: 'Recognition', recall: 'Recall', reading: 'Reading', listening: 'Listening', sound: 'Sound to word', gap: 'Fill the gap', spelling: 'Spelling', dictation: 'Dictation', forms: 'Changing endings' };
+const SKILL_NAMES: Record<Skill, string> = { recognition: 'Recognition', recall: 'Recall', reading: 'Reading', listening: 'Listening', sound: 'Sound to word', gap: 'Fill the gap', spelling: 'Spelling', dictation: 'Dictation', forms: 'Changing endings', kanji: 'Look-alike kanji' };
 
 /** One line per skill, in words: a word has one review date, its skills take turns. */
 const skillNote = (s: SkillState | undefined) => (!s ? 'not asked yet' : s.lastCorrect === false ? 'missed last time' : s.correct > 0 ? `right ${s.correct === 1 ? 'once' : `${s.correct} times`}` : 'just taught');
@@ -53,7 +53,7 @@ export function WordSheet({ wordId, onClose }: { wordId: string | null; onClose:
       <div class="screen" style="padding-top:12px">
         <div class="j" lang="ja" style="font-size:60px;line-height:1.15;color:var(--ac)">{word.text}</div>
         <div style="font-size:22px;display:flex;align-items:center;gap:4px" lang="ja">{word.reading}
-          {speechSupported() && <button class="icon-btn" aria-label="Play audio" onClick={() => speak(word.reading || word.text, settings.speechRate)}><Icon name="speaker" /></button>}
+          {speechSupported() && <button class="icon-btn" aria-label="Play audio" onClick={() => speakWord(word, settings.speechRate)}><Icon name="speaker" /></button>}
         </div>
         <div class="roma" style="font-size:19px;margin:-2px 0 8px">{romajiOf(word.reading || word.text)}</div>
         <div class="j" style="font-size:28px;margin:0 0 14px">{word.meaning}</div>

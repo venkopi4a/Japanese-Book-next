@@ -1,5 +1,5 @@
 import { BackupNudge } from './BackupNudge';
-import { useMemo } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Blossom, Icon } from '../app/icons';
 import { topicCounts } from '../app/topics';
@@ -9,6 +9,7 @@ import { REVIEW_SESSION } from '../domain/kanaPlan';
 import { weakWordItems } from '../domain/wordForm';
 import { isWordDue } from '../domain/wordSchedule';
 import { speechSupported } from '../app/speech';
+import { MixUpDrill, useMixUps } from './MixUps';
 import { useWordForms } from './WordForm';
 import { useKanaPlan, type StartKana } from './Kana';
 import { Journey } from './Stages';
@@ -26,6 +27,8 @@ const greeting = () => { const h = new Date().getHours(); return h < 5 || h >= 1
 export function Today({ onStart, onLesson, onKana, onKanaTab, onWordsTab, onAdd, onSettings, onTopic }: { onStart: (title: string, items: SessionItem[]) => void; onLesson: StartWordLesson; onKana: StartKana; onKanaTab: () => void; onWordsTab: () => void; onAdd: () => void; onSettings: () => void; onTopic: (topic: string) => void }) {
   const { words, states, attempts, settings, profile, hiraganaDone, schedule } = useApp();
   const forms = useWordForms();
+  const pairs = useMixUps();
+  const [side, setSide] = useState(false);
   const kanaPlan = useKanaPlan();
   const kanaFirst = !hiraganaDone;
   const path = useWordPath();
@@ -42,7 +45,7 @@ export function Today({ onStart, onLesson, onKana, onKanaTab, onWordsTab, onAdd,
   }, [words, states, attempts, schedule, forms, settings.newLimit, settings.readingMode]);
   const topics = useMemo(() => topicCounts(words), [words]);
   const { plan, weak } = d;
-  const next = weak.length > 0 ? { text: `${weak.length} ${weak.length === 1 ? 'word keeps' : 'words keep'} slipping. A short weak-words session will help.`, run: () => onStart('Weak words', weak) } : null;
+  const next = pairs[0] ? { text: <>You mix up <span lang="ja">{pairs[0].a.text}</span> and <span lang="ja">{pairs[0].b.text}</span>. One minute side by side helps more than another review.</>, run: () => setSide(true) } : weak.length > 0 ? { text: `${weak.length} ${weak.length === 1 ? 'word keeps' : 'words keep'} slipping. A short weak-words session will help.`, run: () => onStart('Weak words', weak) } : null;
   // Today's plan: a short list, in the order that helps most. Words and kana are both always open.
   const wordRev = plan.reviews.length, kanaRev = kanaPlan.reviews.length;
   const kl = kanaPlan.lesson;
@@ -118,6 +121,7 @@ export function Today({ onStart, onLesson, onKana, onKanaTab, onWordsTab, onAdd,
           <div class="row" style="gap:12px"><div>{next.text}</div><button class="btn" onClick={next.run}>Start</button></div>
         </div>
       )}
+      {side && pairs[0] && <MixUpDrill pair={pairs[0]} onClose={() => setSide(false)} />}
     </div>
   );
 }

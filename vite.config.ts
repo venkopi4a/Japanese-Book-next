@@ -28,7 +28,7 @@ function offlineWorker(): Plugin {
       const build = {
         // Caches are shared by every site on the same address, so the worker only ever touches caches that start with its own prefix.
         prefix: 'jb-' + base.replace(/[^a-z0-9]+/gi, '-'), version, entry,
-        shell: [...built.map((f) => f.fileName).filter((f) => f !== 'index.html'), ...extras], audio,
+        shell: [...built.map((f) => f.fileName).filter((f) => f !== 'index.html'), ...extras], audio, voice: (JSON.parse(readFileSync('src/data/voice.json', 'utf8')) as { v: number }).v,
         // At the final switch-over, VITE_LEGACY_CACHES (comma-separated prefixes) lets the live build retire the old app's cache on purpose.
         legacy: (process.env.VITE_LEGACY_CACHES ?? '').split(',').filter(Boolean),
       };

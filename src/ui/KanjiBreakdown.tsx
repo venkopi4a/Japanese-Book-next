@@ -1,16 +1,11 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { gradeLabel, kanjiCards, kanjiIn, type KanjiTable } from '../domain/kanji';
-
-/** The kanji table is a separate file (about 100 KB compressed), loaded the first time a word with kanji is opened and then kept for offline use. */
-let cached: Promise<KanjiTable> | null = null;
-const loadKanji = () => (cached ??= import('../data/kanji.json').then((m) => m.default as unknown as KanjiTable));
+import { useMemo } from 'preact/hooks';
+import { useKanjiTable } from '../app/kanjiTable';
+import { gradeLabel, kanjiCards, kanjiIn } from '../domain/kanji';
 
 /** "Kanji in this word": each kanji with its meaning and readings. Renders nothing for words without kanji. */
 export function KanjiBreakdown({ text }: { text: string }) {
-  const [table, setTable] = useState<KanjiTable | null>(null);
-  const [failed, setFailed] = useState(false);
   const has = kanjiIn(text).length > 0;
-  useEffect(() => { if (has) loadKanji().then(setTable, () => setFailed(true)); }, [has]);
+  const { table, failed } = useKanjiTable(has);
   const cards = useMemo(() => (table ? kanjiCards(text, table) : []), [table, text]);
   if (!has) return null;
   return (

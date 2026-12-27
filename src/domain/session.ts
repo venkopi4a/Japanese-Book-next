@@ -1,5 +1,6 @@
 import { sentencesFor } from './sentences';
 import { canInflect } from './formDrill';
+import { canAskKanji } from './kanjiLook';
 import { hasKanji } from './kana';
 import { isKanaId } from './kanaCourse';
 import { mulberry32, shuffle } from './distractors';
@@ -29,7 +30,7 @@ export const typedLast = <T extends { skill: Skill }>(items: T[], readingTyped =
 export const BUSY = 40;
 
 export const EXERCISE_FOR: Record<Skill, ExerciseType> = {
-  recognition: 'meaning-mc', recall: 'recall-mc', reading: 'reading-mc', listening: 'listening-mc', sound: 'sound-mc', gap: 'gap-mc', spelling: 'spelling-type', dictation: 'dictation-type', forms: 'form-type',
+  recognition: 'meaning-mc', recall: 'recall-mc', reading: 'reading-mc', listening: 'listening-mc', sound: 'sound-mc', gap: 'gap-mc', spelling: 'spelling-type', dictation: 'dictation-type', forms: 'form-type', kanji: 'kanji-mc',
 };
 
 /** A fair guess of the time a set of questions takes: about 8 seconds to tap, 20 to type. */
@@ -55,14 +56,15 @@ export function unlockedSkills(word: Word, states: Map<Skill, SkillState>, romaj
   }
   if (box('sound') >= 1) out.push('dictation');
   if (box('spelling') >= 1 && canInflect(word)) out.push('forms'); // verbs and adjectives: 飲む → 飲みません
+  if (box('reading') >= 1 && box('recall') >= 1 && canAskKanji(word)) out.push('kanji'); // 待つ among 持つ and 特つ
   return out;
 }
 /** The skills a word can ever have: no reading for a kana word, no forms for a noun. */
 export const skillsOf = (word: Word): Skill[] =>
-  SKILLS.filter((s) => (s === 'reading' ? hasKanji(word.text) : s === 'gap' ? sentencesFor(word).length > 0 : s === 'forms' ? canInflect(word) : true));
+  SKILLS.filter((s) => (s === 'reading' ? hasKanji(word.text) : s === 'gap' ? sentencesFor(word).length > 0 : s === 'forms' ? canInflect(word) : s === 'kanji' ? canAskKanji(word) : true));
 
 /** The order in which a word meets its skills. Kanji words learn their reading before they are typed. */
-const ORDER: Skill[] = ['recognition', 'recall', 'reading', 'spelling', 'forms', 'listening', 'gap', 'sound', 'dictation'];
+const ORDER: Skill[] = ['recognition', 'recall', 'reading', 'spelling', 'forms', 'listening', 'gap', 'kanji', 'sound', 'dictation'];
 const KANA_ORDER: Skill[] = ['recognition', 'recall', 'listening', 'spelling', 'forms', 'gap', 'sound', 'dictation'];
 /** Getting the harder one right shows the easier ones are still there, so they need no question of their own. */
 const COVERS: Partial<Record<Skill, Skill[]>> = {
@@ -89,7 +91,7 @@ export function nextSkill(word: Word, states: Map<Skill, SkillState>, missed: Sk
 const FIRST: Partial<Record<Skill, string>> = {
   recall: 'New step: from the meaning', reading: 'New step: its reading', listening: 'New step: by ear', spelling: 'New step: type it',
   gap: 'New step: in a sentence', sound: 'New step: hear it, find it', dictation: 'New step: hear it, type it',
-  forms: 'New step: change its ending',
+  forms: 'New step: change its ending', kanji: 'New step: look-alike kanji',
 };
 
 function indexStates(states: SkillState[]) {

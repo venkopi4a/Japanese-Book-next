@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
 import { romajiOf } from '../app/exercise';
-import { speak, speechSupported } from '../app/speech';
+import { speechSupported, speakWord } from '../app/speech';
 import { formCue, formName, inflect } from '../domain/formDrill';
 import type { Word } from '../domain/types';
 
@@ -23,7 +23,7 @@ export function WordForms({ word }: { word: Word }) {
           <div class="row form-row" key={f}>
             <span><span class="m">{formName(f)}</span><br />{formCue(word, x, f)}</span>
             <span class="form-ja"><span><span class="j" lang="ja">{r.text}</span><br /><span class="m roma">{romajiOf(r.reading)}</span></span>
-              {speechSupported() && <button class="say-inline" aria-label={`Hear ${r.text}`} onClick={() => speak(r.reading, settings.speechRate)}><Icon name="speaker" size={18} /></button>}</span>
+              {speechSupported() && <button class="say-inline" aria-label={`Hear ${r.text}`} onClick={() => speakWord(r, settings.speechRate)}><Icon name="speaker" size={18} /></button>}</span>
           </div>
         );
       })}

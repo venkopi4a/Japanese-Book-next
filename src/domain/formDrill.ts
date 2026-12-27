@@ -23,6 +23,7 @@ export interface Inflection {
   also: Partial<Record<Form, string[]>>;
   /** The dictionary form when the word is saved in its polite form: 飲む for 飲みます. */
   base: string;
+  baseReading?: string;
 }
 type W = Pick<Word, 'text' | 'reading' | 'meaning' | 'topic'> & Partial<Pick<Word, 'kind'>>;
 
@@ -104,7 +105,7 @@ function work(w: W): Inflection | null {
     if (NOT_A_VERB.test(text) || !reading.endsWith('ます')) return null;
     const b = fromPolite(text, reading, w.meaning);
     const forms = b ? verbForms(b.text, b.cls) : null, sounds = b ? verbForms(b.reading, b.cls) : null;
-    if (b && forms && sounds && forms.masu === text && sounds.masu === reading) return verb(b.text, b.cls, forms, sounds, true);
+    if (b && forms && sounds && forms.masu === text && sounds.masu === reading) return { ...verb(b.text, b.cls, forms, sounds, true), baseReading: b.reading };
     // the verb could be two different ones: its polite forms are the same either way
     const polite = (s: string): Partial<Record<Form, string>> => ({ masen: s + 'ません', mashita: s + 'ました', masendeshita: s + 'ませんでした' });
     return { group: 'polite', ask: ['masen', 'mashita', 'masendeshita'], forms: rows(polite(text.slice(0, -2)), polite(reading.slice(0, -2)), ['masen', 'mashita', 'masendeshita']), also: {}, base: '' };

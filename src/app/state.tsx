@@ -2,6 +2,7 @@ import { requestPersistence } from './safety';
 import { createContext } from 'preact';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fillExamples } from './examples';
+import { keepClips, loadVoicePack } from './voicePack';
 import type { ComponentChildren } from 'preact';
 import { dbName, openUserDb } from '../data/db';
 import { LIBRARY } from '../data/library';
@@ -41,6 +42,7 @@ export function AppProvider({ profile, onSwitch, children }: { profile: Profile;
   useEffect(() => {
     const s = loadSettings(profile.id);
     setS(s); applyTheme(s.theme); setPreferredVoice(s.voiceURI, s.voiceName); setVoiceMode(s.voiceMode);
+    void loadVoicePack(); // which common words have a recording
     void loadVoices(); // warm up the voice list so the first word already uses the chosen voice
     (async () => {
       const repo = new Repo(await openUserDb(dbName(import.meta.env.BASE_URL, profile.id)));
@@ -65,6 +67,9 @@ export function AppProvider({ profile, onSwitch, children }: { profile: Profile;
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
   }, [ctx]);
+
+  // fetch the recordings of this notebook's words in the background, so they play at once and offline
+  useEffect(() => { if (ctx && settings.voiceMode === 'recorded') void keepClips(ctx.words).catch(() => {}); }, [ctx?.words, settings.voiceMode]);
 
   const setSettings = useCallback((p: Partial<Settings>) => {
     setS((cur) => {

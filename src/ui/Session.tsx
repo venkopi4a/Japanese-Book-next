@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { buildExercise, explainMistakes, readingsKnown, romajiOf, type Exercise, type Known } from '../app/exercise';
-import { speak, speechSupported } from '../app/speech';
+import { speak, speechSupported, speakWord } from '../app/speech';
 import { Blossom, Icon } from '../app/icons';
 import { checkTyped, nearDiff } from '../domain/answer';
 import { formNote, formSeen, formStats, inflect } from '../domain/formDrill';
@@ -11,18 +11,22 @@ import { gradeTyped } from '../domain/grade';
 import { checkRomaji, previewKana } from '../domain/romaji';
 import { typedLast, type PlanItem } from '../domain/session';
 import { streak } from '../domain/stats';
-import { isAudioSkill, type MistakeDetail, type Skill } from '../domain/types';
+import { isAudioSkill, isPatternSkill, type Attempt, type MistakeDetail, type Skill, type Word } from '../domain/types';
 import { GRAMMAR } from '../domain/grammar';
 import { grammarQuiz } from '../domain/grammarReview';
 import { loadGrammar, saveGrammarReview } from '../app/grammarProgress';
 import { GrammarAsk } from './Grammar';
+import { mixUps, mixedWith, stubbornWords } from '../domain/mixups';
+import { swapped } from '../domain/kanjiLook';
+import { useKanjiTable } from '../app/kanjiTable';
 import { ART } from './Today';
 
 /** grammar: a grammar question instead of a word (the id of its lesson; wordId is empty then). */
 export interface SessionItem extends PlanItem { promote: boolean; grammar?: string }
 export const grammarItem = (id: string, promote = true): SessionItem => ({ wordId: '', skill: 'recognition', kind: 'review', reason: 'Grammar', promote, grammar: id });
 /** flash: a new word, taught with a lesson card (no test). second: the one extra try a missed item gets at the end of the session. */
-interface Q extends SessionItem { uid: number; firstTry: boolean; flash: boolean; second: boolean }
+/** relearn: the lesson card of a word that keeps being missed, shown right after the miss (not a question, not counted). */
+interface Q extends SessionItem { uid: number; firstTry: boolean; flash: boolean; second: boolean; relearn?: boolean }
 interface Feedback { correct: boolean; mistakes: MistakeDetail[]; variantNote: string | null; picked: string | null }
 
 let uid = 0;
@@ -59,11 +63,12 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
   const q = queue[0];
   const word = q ? words.find((w) => w.id === q.wordId) : undefined;
   const forms = useMemo(() => formStats(words, attempts), [words, attempts]);
+  const mixed = useMemo(() => mixedWith(mixUps(words, attempts, Date.now())), [words, attempts]);
   const known = useMemo<Known>(() => ({
     met: new Set(states.filter((s) => s.skill === 'recognition').map((s) => s.wordId)),
     readingKnown: readingsKnown(states),
     katakanaDone,
-    forms,
+    forms, mixed,
   }), [q?.uid]);
   const ex: Exercise | null = useMemo(() => (q && word && !q.flash ? buildExercise(word, q.skill, words, settings, rng.current, known) : null), [q?.uid]);
 
@@ -71,16 +76,17 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
   useEffect(() => {
     shownAt.current = Date.now();
     setTyped(''); setFb(null); setNudge(null); setBusy(false);
-    if (q && word && settings.autoPlay && (q.flash || (ex && ex.promptKind !== 'en' && ex.promptKind !== 'sentence'))) speak(word.reading || word.text, settings.speechRate);
+    if (q && word && settings.autoPlay && (q.flash || (ex && ex.promptKind !== 'en' && ex.promptKind !== 'sentence'))) speakWord(word, settings.speechRate);
     if (ex?.typed) setTimeout(() => inputRef.current?.focus(), 60);
   }, [q?.uid]);
   // the answer appears under the field: with the keyboard open there is no room for both, so bring it into view
   useEffect(() => { if (fb && ex?.typed && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }, [fb]);
 
-  const advance = (requeue?: Q) => {
+  const advance = (requeue?: Q, first?: Q) => {
     window.clearTimeout(timer.current);
     setQueue((cur) => {
       const rest = cur.slice(1);
+      if (first) rest.unshift(first);
       if (requeue) rest.push(requeue); // a missed item gets one more try at the end, not an immediate loop
       if (!rest.length) void reload();
       return rest;
@@ -93,6 +99,7 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
   // ---- a new word: a lesson card with everything visible, no test. The first quiz comes tomorrow. ----
   const learn = async () => {
     if (!q || !word || busy) return;
+    if (q.relearn) return advance();
     setBusy(true);
     await repo.introduce(word.id, 'recognition');
     stats.current.learned++; resolved.current++; advance();
@@ -150,7 +157,13 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
     if (!more) resolved.current++;
     advance(more);
   };
-  const next = () => advance(fb && !fb.correct && q ? again(q) : undefined);
+  const next = () => {
+    if (!q || !fb || fb.correct) return advance();
+    // a word that keeps being missed needs another look more than another question
+    const now = Date.now(), missedNow = { wordId: q.wordId, skill: q.skill, ts: now, firstTry: true, correct: false } as Attempt;
+    const look = q.firstTry && !isPatternSkill(q.skill) && stubbornWords([...attempts, missedNow], now).has(q.wordId);
+    advance(again(q), look ? { ...q, uid: ++uid, flash: true, relearn: true } : undefined);
+  };
 
   // ---- the end ----
   if (!q) {
@@ -199,18 +212,22 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
     const roma = romajiOf(word.reading || word.text, word.meaning);
     return (
       <Overlay>
-        <Top progress={progress} count={count} onClose={close} label="New word" />
+        <Top progress={progress} count={count} onClose={close} label={q.relearn ? 'Look again' : 'New word'} />
         <div class="q"><div class="stage">
           <div class="qcard lesson" key={q.uid}>
-            <span class="tag">New word</span>
+            <span class="tag">{q.relearn ? 'This one keeps slipping' : 'New word'}</span>
             <div class="ja" lang="ja" style="margin-top:14px">{word.text}</div>
             {word.reading && word.reading !== word.text && <div class="reading" lang="ja">{word.reading}</div>}
             <div class="roma">{roma}</div>
             <div class="en" style="font-size:28px;margin-top:6px">{word.meaning}</div>
             {word.note && <div class="hint">{word.note}</div>}
-            {speechSupported() && <button class="btn" style="margin-top:14px" onClick={() => speak(word.reading || word.text, settings.speechRate)}><Icon name="speaker" /> Listen</button>}
-            <div class="hint" style="margin-top:12px">Take a good look. You will be asked about it tomorrow.</div>
+            {speechSupported() && <button class="btn" style="margin-top:14px" onClick={() => speakWord(word, settings.speechRate)}><Icon name="speaker" /> Listen</button>}
+            {!q.relearn && <div class="hint" style="margin-top:12px">Take a good look. You will be asked about it tomorrow.</div>}
           </div>
+          {q.relearn && <>
+            {word.examples?.[0] && <button class="example relearn-example" onClick={() => speak(word.examples[0]!.ja, settings.speechRate)}><span class="j" lang="ja">{word.examples[0].ja}</span><span class="m">{word.examples[0].en}</span><Icon name="speaker" size={18} /></button>}
+            <Trick key={q.uid} word={word} />
+          </>}
         </div></div>
         <div class="foot"><button class="btn primary" disabled={busy} onClick={learn}>Got it</button></div>
       </Overlay>
@@ -228,12 +245,12 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
         <div class="qcard" key={q.uid}>
           {q.second && <span class="tag">One more try</span>}
           {ex.promptKind === 'audio'
-            ? <button class="btn sound-btn" aria-label="Play audio" onClick={() => speak(word.reading || word.text, settings.speechRate)}><Icon name="speaker" size={40} /></button>
+            ? <button class="btn sound-btn" aria-label="Play audio" onClick={() => speakWord(word, settings.speechRate)}><Icon name="speaker" size={40} /></button>
             : <>
-              {ex.promptKind === 'ja' && <button class="say" aria-label="Hear the word" onClick={() => speak(word.reading || word.text, settings.speechRate)}><Icon name="speaker" size={18} /></button>}
+              {ex.promptKind === 'ja' && <button class="say" aria-label="Hear the word" onClick={() => speakWord(word, settings.speechRate)}><Icon name="speaker" size={18} /></button>}
               {ex.promptKind === 'sentence'
                 ? <><div class="ja sentence" lang="ja">{ex.prompt}</div><div class="en gloss">{ex.gloss}</div></>
-                : <div class={ex.promptKind === 'ja' ? 'ja' : 'en'} lang={ex.promptKind === 'ja' ? 'ja' : undefined}>{ex.prompt}</div>}
+                : <><div class={ex.promptKind === 'ja' ? 'ja' : 'en'} lang={ex.promptKind === 'ja' ? 'ja' : undefined}>{ex.prompt}</div>{ex.gloss && <div class="en gloss">{ex.gloss}</div>}</>}
             </>}
           {ex.help && <div class="reading help" lang="ja">{ex.help}</div>}
           {ex.form && <div class="form-ask"><span class="tag">{ex.form.name}</span><div class="en cue">{ex.form.cue}</div>
@@ -266,6 +283,7 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
           <div class={`feedback rich ${fb.correct ? 'good' : 'bad'}`} role="status">
             <b>{fb.correct ? (fb.mistakes.length ? 'Correct' : 'Lovely') : 'Not quite'}</b>
             {ex.form && !fb.correct && formSeen(inflect(word)!, fb.picked ?? '') && <div class="m" style="margin-top:2px">{formSeen(inflect(word)!, fb.picked ?? '')}</div>}
+            {!fb.correct && <Picked ex={ex} picked={fb.picked ?? ''} words={words} />}
             {ex.filled && <div class="filled"><span class="j" lang="ja">{ex.filled}</span><button class="say-inline" aria-label="Hear the sentence" onClick={() => speak(ex.filled!, settings.speechRate)}><Icon name="speaker" size={18} /></button></div>}
             {!fb.correct && ex.typed && <div style="margin-top:4px">Answer: <span class="j" lang="ja" style="font-size:20px">{ex.answer}</span></div>}
             {ex.form && <div class="rule"><span lang="ja">{ex.form.rule}</span>{speechSupported() && <button type="button" class="say-inline" aria-label="Hear the answer" onMouseDown={keepFocus} onClick={() => speak(ex.form!.say, settings.speechRate)}><Icon name="speaker" size={18} /></button>}</div>}
@@ -278,6 +296,30 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
       </div></div>
       <div class="foot">{needsNext && <button class="btn primary" onMouseDown={ex.typed ? keepFocus : undefined} onClick={next}>Next</button>}</div>
     </Overlay>
+  );
+}
+
+/** After a wrong pick: what the picked one is. Seeing both at once is what keeps them apart next time. */
+function Picked({ ex, picked, words }: { ex: Exercise; picked: string; words: Word[] }) {
+  const pair = ex.skill === 'kanji' ? swapped(picked, ex.answer) : null;
+  const { table } = useKanjiTable(!!pair);
+  const mean = (c: string) => (table?.[c]?.[3] ?? []).slice(0, 2).join(', ');
+  if (pair) return mean(pair[0]) ? <div class="m picked"><span lang="ja">{pair[0]}</span> is “{mean(pair[0])}”, <span lang="ja">{pair[1]}</span> is “{mean(pair[1])}”.</div> : null;
+  if (!ex.options.length || ex.skill === 'reading') return null;
+  const w = words.find((x) => !x.deletedAt && x.id !== ex.word.id && (ex.optionsJa ? x.text === picked : x.meaning === picked));
+  return w ? <div class="m picked">You picked <span lang="ja">{w.text}</span>{w.reading !== w.text && <> (<span lang="ja">{w.reading}</span>)</>}: {w.meaning}.</div> : null;
+}
+
+/** A reminder in the learner's own words, kept as the note of the word. */
+function Trick({ word }: { word: Word }) {
+  const { repo, reload } = useApp();
+  const [v, setV] = useState(word.note ?? '');
+  const [saved, setSaved] = useState(false);
+  const save = async () => { const note = v.trim() || null; if (note === (word.note ?? null)) return; await repo.updateWord(word.id, { note }); setSaved(true); await reload(); };
+  return (
+    <label class="field trick"><span>What could remind you of it? {saved && <b>Saved</b>}</span>
+      <input class="input" value={v} maxLength={120} placeholder="A picture, a sound, a silly story" onInput={(e) => { setSaved(false); setV((e.target as HTMLInputElement).value); }} onBlur={() => void save()} />
+    </label>
   );
 }
 
