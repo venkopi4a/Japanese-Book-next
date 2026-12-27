@@ -94,6 +94,90 @@ export const GRAMMAR: GrammarLesson[] = [
     { ja: 'このラーメンは高くないです。', en: 'This ramen is not expensive.', at: 8, len: 3, wrong: ['いじゃない', 'ない'], build: 'この|ラーメン|は|高くないです' } ] },
 ];
 
+/**
+ * Three more sentences per lesson, used when a finished lesson comes back in the daily reviews, so it is the rule that is
+ * remembered and not the three examples. Same shape as the examples above; the lesson screen does not show them.
+ */
+const MORE: Record<string, GrammarExample[]> = {
+  wa: [
+    { ja: '空港はあそこです。', en: 'The airport is over there.', at: 2, wrong: ['を', 'に'], build: '空港|は|あそこ|です' },
+    { ja: '傘は白いです。', en: 'The umbrella is white.', at: 1, wrong: ['を', 'に'], build: '傘|は|白い|です' },
+    { ja: '町は賑やかです。', en: 'The town is lively.', at: 1, wrong: ['を', 'に'], build: '町|は|賑やか|です' },
+  ],
+  o: [
+    { ja: 'よく本を読みます。', en: 'I often read books.', at: 3, wrong: ['に', 'の'], build: 'よく|本|を|読みます' },
+    { ja: 'ときどき映画を見ます。', en: 'I sometimes watch movies.', at: 6, wrong: ['に', 'の'], build: 'ときどき|映画|を|見ます' },
+    { ja: '水を飲みます。', en: 'I drink water.', at: 1, wrong: ['に', 'の'], build: '水|を|飲みます' },
+  ],
+  no: [
+    { ja: '日本のアニメです。', en: 'It is Japanese anime.', at: 2, wrong: ['を', 'に'], build: '日本|の|アニメ|です' },
+    { ja: 'ブラジルの友達です。', en: 'It is a friend from Brazil.', at: 4, wrong: ['を', 'に'], build: 'ブラジル|の|友達|です' },
+    { ja: 'イギリスの雑誌です。', en: 'It is a magazine from Britain.', at: 4, wrong: ['を', 'に'], build: 'イギリス|の|雑誌|です' },
+  ],
+  ga: [
+    { ja: 'わたしは猫が好きです。', en: 'I like cats.', at: 5, wrong: ['に', 'の'], build: 'わたし|は|猫|が|好き|です' },
+    { ja: 'アニメが好きです。', en: 'I like anime.', at: 3, wrong: ['に', 'の'], build: 'アニメ|が|好き|です' },
+    { ja: '日本語が好きです。', en: 'I like Japanese.', at: 3, wrong: ['に', 'の'], build: '日本語|が|好き|です' },
+  ],
+  mo: [
+    { ja: 'わたしも行きます。', en: 'I will go too.', at: 3, wrong: ['に', 'の'], build: 'わたし|も|行きます' },
+    { ja: 'これも本です。', en: 'This is a book too.', at: 2, wrong: ['を', 'に'], build: 'これ|も|本|です' },
+    { ja: '水も飲みます。', en: 'I drink water too.', at: 1, wrong: ['に', 'の'], build: '水|も|飲みます' },
+  ],
+  to: [
+    { ja: 'ピザとケーキです。', en: 'It is pizza and cake.', at: 2, wrong: ['を', 'に'], build: 'ピザ|と|ケーキ|です' },
+    { ja: 'デパートとコンビニはここです。', en: 'The department store and the convenience store are here.', at: 4, wrong: ['を', 'に'], build: 'デパート|と|コンビニ|は|ここ|です' },
+    { ja: 'パンと卵を食べます。', en: 'I eat bread and eggs.', at: 2, wrong: ['を', 'に'], build: 'パン|と|卵|を|食べます' },
+  ],
+  ka: [
+    { ja: 'これは何ですか？', en: 'What is this?', at: 6, wrong: ['を', 'に'], build: 'これ|は|何|です|か' },
+    { ja: 'お茶を飲みますか？', en: 'Do you drink tea?', at: 7, wrong: ['を', 'に'], build: 'お茶|を|飲みます|か' },
+    { ja: '今、何時ですか？', en: 'What time is it now?', at: 6, wrong: ['を', 'に'], build: '今|何時|です|か' },
+  ],
+  ni: [
+    { ja: '学校に行きます。', en: 'I go to school.', at: 2, wrong: ['を', 'の'], build: '学校|に|行きます' },
+    { ja: '明日、東京に行きます。', en: 'I will go to Tokyo tomorrow.', at: 5, wrong: ['を', 'の'], build: '明日|東京|に|行きます' },
+    { ja: 'デパートに行きます。', en: 'I go to the department store.', at: 4, wrong: ['を', 'の'], build: 'デパート|に|行きます' },
+  ],
+  de: [
+    { ja: 'バスで行きます。', en: 'I go by bus.', at: 2, wrong: ['を', 'の'], build: 'バス|で|行きます' },
+    { ja: 'レストランで食べます。', en: 'I eat at a restaurant.', at: 5, wrong: ['を', 'に'], build: 'レストラン|で|食べます' },
+    { ja: 'ここで待ちます。', en: 'I wait here.', at: 2, wrong: ['を', 'に'], build: 'ここ|で|待ちます' },
+  ],
+  desu: [
+    { ja: '一時半です。', en: 'It is half past one.', at: 3, len: 2, wrong: ['ます', 'を'], build: '一時半|です' },
+    { ja: 'あの人は弁護士です。', en: 'That person is a lawyer.', at: 7, len: 2, wrong: ['ます', 'を'], build: 'あの|人|は|弁護士|です' },
+    { ja: 'これは雑誌です。', en: 'This is a magazine.', at: 5, len: 2, wrong: ['ます', 'を'], build: 'これ|は|雑誌|です' },
+  ],
+  masen: [
+    { ja: 'コーヒーを飲みません。', en: 'I don’t drink coffee.', at: 7, len: 3, wrong: ['ます', 'ました'], build: 'コーヒー|を|飲みません' },
+    { ja: '今日は行きません。', en: 'I am not going today.', at: 5, len: 3, wrong: ['ます', 'ました'], build: '今日|は|行きません' },
+    { ja: '漫画を読みません。', en: 'I don’t read comic books.', at: 5, len: 3, wrong: ['ます', 'ました'], build: '漫画|を|読みません' },
+  ],
+  mashita: [
+    { ja: '水を飲みました。', en: 'I drank water.', at: 4, len: 3, wrong: ['ます', 'ません'], build: '水|を|飲みました' },
+    { ja: '昨日、東京に行きました。', en: 'I went to Tokyo yesterday.', at: 8, len: 3, wrong: ['ます', 'ません'], build: '昨日|東京|に|行きました' },
+    { ja: '音楽を聞きました。', en: 'I listened to music.', at: 5, len: 3, wrong: ['ます', 'ません'], build: '音楽|を|聞きました' },
+  ],
+  janai: [
+    { ja: 'わたしは先生じゃないです。', en: 'I am not a teacher.', at: 6, len: 6, wrong: ['です', 'ません'], build: 'わたし|は|先生|じゃないです' },
+    { ja: 'ここは駅じゃないです。', en: 'This is not the station.', at: 4, len: 6, wrong: ['です', 'ません'], build: 'ここ|は|駅|じゃないです' },
+    { ja: 'それは本じゃないです。', en: 'That is not a book.', at: 4, len: 6, wrong: ['です', 'ません'], build: 'それ|は|本|じゃないです' },
+  ],
+  deshita: [
+    { ja: '昨日は休みでした。', en: 'Yesterday was a day off.', at: 5, len: 3, wrong: ['です', 'ました'], build: '昨日|は|休み|でした' },
+    { ja: '町は静かでした。', en: 'The town was quiet.', at: 4, len: 3, wrong: ['です', 'ました'], build: '町|は|静か|でした' },
+    { ja: 'とてもきれいでした。', en: 'It was very pretty.', at: 6, len: 3, wrong: ['です', 'ました'], build: 'とても|きれい|でした' },
+  ],
+  kunai: [
+    { ja: 'この本は面白くないです。', en: 'This book is not interesting.', at: 6, len: 3, wrong: ['いじゃない', 'ない'], build: 'この|本|は|面白くないです' },
+    { ja: '部屋は明るくないです。', en: 'The room is not bright.', at: 5, len: 3, wrong: ['いじゃない', 'ない'], build: '部屋|は|明るくないです' },
+    { ja: 'このかばんは小さくないです。', en: 'This bag is not small.', at: 8, len: 3, wrong: ['いじゃない', 'ない'], build: 'この|かばん|は|小さくないです' },
+  ],
+};
+/** Every sentence a review can use: the lesson's own three and three it has not shown. */
+export const reviewExamples = (lesson: GrammarLesson): GrammarExample[] => [...lesson.examples, ...(MORE[lesson.id] ?? [])];
+
 export const GRAMMAR_GROUPS: { kind: GrammarLesson['kind']; title: string; intro: string }[] = [
   { kind: 'particle', title: 'Particles', intro: 'The small words that show what each word does in a sentence.' },
   { kind: 'ending', title: 'Sentence endings', intro: 'How a polite sentence ends: is, is not, was, do, don’t, did.' },

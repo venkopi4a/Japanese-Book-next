@@ -545,3 +545,4 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .kb .qcard .form-ask { margin-top: 4px; padding-top: 6px; }
 .kb .qcard:has(.form-ask) .ja { font-size: 36px; margin-top: 0; }
 .kb .qcard .en.cue { font-size: 21px; margin: 0; }
+.tile small { display: block; font-family: var(--sans); font-weight: 500; font-size: 11px; line-height: 1.1; color: var(--mu); }

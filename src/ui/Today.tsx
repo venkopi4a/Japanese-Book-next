@@ -14,7 +14,9 @@ import { useKanaPlan, type StartKana } from './Kana';
 import { Journey } from './Stages';
 import { useWordPath, type StartWordLesson } from './WordPath';
 import { streak } from '../domain/stats';
-import type { SessionItem } from './Session';
+import { grammarItem, type SessionItem } from './Session';
+import { loadGrammar } from '../app/grammarProgress';
+import { dueGrammar, mixGrammar } from '../domain/grammarReview';
 
 export const ART = `${import.meta.env.BASE_URL}art-banner.jpg`;
 interface PlanRow { key: string; icon: string; title: string; sub: string; jp?: boolean; note?: string; done: boolean; run: () => void; first?: boolean }
@@ -46,12 +48,14 @@ export function Today({ onStart, onLesson, onKana, onKanaTab, onWordsTab, onAdd,
   const kl = kanaPlan.lesson;
   const wordsToday = wordsIntroducedToday(states, startOfDay(now));
   const rowsAll: PlanRow[] = [];
-  const [round, later] = roundOf(plan.reviews);
+  const grammar = dueGrammar(loadGrammar(profile.id), now).map((l) => grammarItem(l.id));
+  const [round, later] = roundOf(mixGrammar(asSession(plan.reviews), grammar));
   const pace = `${later.length ? `${ROUND} at a time, about` : 'about'} ${minutesFor(round)} min`;
   if (kanaRev > 0) rowsAll.push({ key: 'kr', icon: '↻', title: 'Review kana', sub: `${kanaRev} due`, note: kanaPlan.held ? `Several were missed recently. Do these first${kanaRev > REVIEW_SESSION ? `, ${REVIEW_SESSION} at a time` : ''}.` : kanaRev > REVIEW_SESSION ? `${REVIEW_SESSION} at a time, about 1 min` : undefined, done: false, run: () => onKana({ kind: 'review', items: kanaPlan.reviews, title: 'Kana review' }), first: kanaPlan.held });
   if (kl) rowsAll.push({ key: 'kl', icon: 'あ', title: kanaPlan.lessonsToday > 0 && !kl.started ? 'Kana lesson done' : kl.started && kl.done < kl.row.chars.length ? 'Continue kana lesson' : `Kana lesson ${kl.index + 1}`, sub: kl.row.label, jp: true, note: kanaPlan.lessonsToday > 0 && !kl.started ? `Want more? Lesson ${kl.index + 1} is next` : kl.started && kl.done > 0 && kl.done < kl.row.chars.length ? `${kl.done} of ${kl.row.chars.length} done · about 2 min` : `${kl.row.chars.length} ${kl.row.script} · about 2 min`, done: kanaPlan.lessonsToday > 0, run: () => onKana({ kind: 'lesson', row: kl.row, index: kl.index }) });
   if (nextLesson) rowsAll.push({ key: 'wl', icon: '単', title: wordsToday >= 3 && nextLesson.done === 0 ? 'Word lesson done' : nextLesson.done > 0 ? 'Continue word lesson' : 'Word lesson', sub: nextLesson.lesson.words.map((w) => w.text).join('  '), jp: true, note: wordsToday >= 3 && nextLesson.done === 0 ? `Want more? ${nextLesson.lesson.unit} is next` : nextLesson.done > 0 ? `${nextLesson.done} of ${nextLesson.lesson.words.length} done · ${nextLesson.lesson.unit}` : `${nextLesson.lesson.unit} · about 2 min`, done: wordsToday >= 3, run: () => onLesson(nextLesson.lesson) });
-  if (wordRev > 0) rowsAll.push({ key: 'wr', icon: '↻', title: 'Review words', sub: `${wordRev} due${plan.overdue > 0 ? `, ${plan.overdue === wordRev ? 'all' : plan.overdue} overdue` : ''}`, note: wordRev > BUSY ? `Do these first: ${pace}` : pace, done: false, run: () => onStart('Review', asSession(plan.reviews)), first: plan.overdue > 0 || wordRev > BUSY });
+  if (wordRev > 0) rowsAll.push({ key: 'wr', icon: '↻', title: 'Review words', sub: `${wordRev} due${plan.overdue > 0 ? `, ${plan.overdue === wordRev ? 'all' : plan.overdue} overdue` : ''}${grammar.length ? ` + ${grammar.length} grammar` : ''}`, note: wordRev > BUSY ? `Do these first: ${pace}` : pace, done: false, run: () => onStart('Review', mixGrammar(asSession(plan.reviews), grammar)), first: plan.overdue > 0 || wordRev > BUSY });
+  else if (grammar.length) rowsAll.push({ key: 'gr', icon: 'は', title: 'Review grammar', sub: grammar.length === 1 ? '1 question' : `${grammar.length} questions`, note: 'about 1 min', done: false, run: () => onStart('Review', grammar) });
   // order: urgent reviews first, then the track you are on (kana until hiragana is learned, then words), then the rest
   const rank = (r: PlanRow) => (r.first ? 0 : r.key === 'kl' ? (kanaFirst ? 1 : 3) : r.key === 'wl' ? (kanaFirst ? 3 : 1) : 2);
   const rows = rowsAll.sort((x, y) => rank(x) - rank(y));

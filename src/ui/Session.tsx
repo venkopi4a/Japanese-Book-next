@@ -12,9 +12,15 @@ import { checkRomaji, previewKana } from '../domain/romaji';
 import { typedLast, type PlanItem } from '../domain/session';
 import { streak } from '../domain/stats';
 import { isAudioSkill, type MistakeDetail, type Skill } from '../domain/types';
+import { GRAMMAR } from '../domain/grammar';
+import { grammarQuiz } from '../domain/grammarReview';
+import { loadGrammar, saveGrammarReview } from '../app/grammarProgress';
+import { GrammarAsk } from './Grammar';
 import { ART } from './Today';
 
-export interface SessionItem extends PlanItem { promote: boolean }
+/** grammar: a grammar question instead of a word (the id of its lesson; wordId is empty then). */
+export interface SessionItem extends PlanItem { promote: boolean; grammar?: string }
+export const grammarItem = (id: string, promote = true): SessionItem => ({ wordId: '', skill: 'recognition', kind: 'review', reason: 'Grammar', promote, grammar: id });
 /** flash: a new word, taught with a lesson card (no test). second: the one extra try a missed item gets at the end of the session. */
 interface Q extends SessionItem { uid: number; firstTry: boolean; flash: boolean; second: boolean }
 interface Feedback { correct: boolean; mistakes: MistakeDetail[]; variantNote: string | null; picked: string | null }
@@ -29,7 +35,7 @@ function initialQueue(items: SessionItem[], readingTyped: boolean): Q[] {
 
 /** left: how many more questions wait after this round. */
 export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { title: string; items: SessionItem[]; left?: number; onMore: () => void; onClose: () => void; onAgain: (items: SessionItem[]) => void }) {
-  const { repo, words, states, attempts, settings, reload, katakanaDone } = useApp();
+  const { repo, words, states, attempts, settings, reload, katakanaDone, profile } = useApp();
   const usable = useMemo(() => items.filter((i) => !isAudioSkill(i.skill) || speechSupported()), [items]);
   const [queue, setQueue] = useState<Q[]>(() => initialQueue(usable, settings.readingMode !== 'choice'));
   const [fb, setFb] = useState<Feedback | null>(null);
@@ -129,6 +135,21 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
       if (!mistakes.length) timer.current = window.setTimeout(() => advance(), variantNote ? 1500 : 800);
     } else if (!again(q)) resolved.current++;
   };
+  // ---- a grammar question in between ----
+  const lesson = q?.grammar ? GRAMMAR.find((l) => l.id === q.grammar) : undefined;
+  const steps = useRef(loadGrammar(profile.id)); // as they were at the start, so a second try is asked the same way
+  const quiz = useMemo(() => (lesson ? grammarQuiz(lesson, steps.current[lesson.id]?.step ?? 0, rng.current, speechSupported()) : null), [q?.uid]);
+  const answered = (right: boolean) => {
+    if (!q || !lesson) return;
+    if (q.firstTry) {
+      stats.current.answered++; if (right) stats.current.firstOk++; else missed.current.set(`g|${lesson.id}`, grammarItem(lesson.id, false));
+      if (q.promote) saveGrammarReview(profile.id, lesson.id, right);
+    }
+    setCombo((c) => (right ? c + Number(q.firstTry) : 0));
+    const more = right ? undefined : again(q);
+    if (!more) resolved.current++;
+    advance(more);
+  };
   const next = () => advance(fb && !fb.correct && q ? again(q) : undefined);
 
   // ---- the end ----
@@ -156,7 +177,7 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
           )}
           {missed.current.size > 0 && (
             <div class="section"><h2>Worth another look</h2>
-              {[...missed.current.values()].map((m) => { const w = words.find((x) => x.id === m.wordId)!; return <div class="row" key={m.wordId + m.skill}><span><span class="j" lang="ja" style="font-size:20px">{w.text}</span> <span class="m" lang="ja">{w.reading}</span></span><span class="m">{w.meaning}</span></div>; })}
+              {[...missed.current.values()].map((m) => { const g = m.grammar && GRAMMAR.find((l) => l.id === m.grammar); if (g) return <div class="row" key={`g${g.id}`}><span class="j" lang="ja" style="font-size:20px">{g.particle}</span><span class="m">Grammar: {g.title}</span></div>; const w = words.find((x) => x.id === m.wordId)!; return <div class="row" key={m.wordId + m.skill}><span><span class="j" lang="ja" style="font-size:20px">{w.text}</span> <span class="m" lang="ja">{w.reading}</span></span><span class="m">{w.meaning}</span></div>; })}
             </div>
           )}
         </div>
@@ -168,9 +189,10 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
       </Overlay>
     );
   }
-  if (!word) return null;
   const progress = Math.min(100, Math.round((resolved.current / Math.max(1, total.current)) * 100));
   const count = `${Math.min(resolved.current + 1, total.current)} of ${total.current}`;
+  if (quiz) return <Overlay><Top progress={progress} count={count} onClose={close} label={q.second ? 'One more try' : `Grammar · ${quiz.lesson.title}`} /><GrammarAsk key={q.uid} quiz={quiz} onDone={answered} /></Overlay>;
+  if (!word) return null;
 
   // new word: lesson card
   if (q.flash) {
