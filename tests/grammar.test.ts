@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRAMMAR, blankOf, grammarCheck, particleOf } from '../src/domain/grammar';
+import { reviewExamples, GRAMMAR, blankOf, grammarCheck, particleOf } from '../src/domain/grammar';
 import { mulberry32 } from '../src/domain/distractors';
 import { audioKey } from '../src/app/audioKey';
 import recordings from '../src/data/audio.json';
@@ -29,7 +29,7 @@ describe('grammar lessons', () => {
   });
   it('lessons are unique and every example sentence has a recording', () => {
     expect(new Set(GRAMMAR.map((l) => l.id)).size).toBe(GRAMMAR.length);
-    const missing = GRAMMAR.flatMap((l) => l.examples.map((e) => e.ja)).filter((t) => !files[audioKey(t)]);
+    const missing = GRAMMAR.flatMap((l) => reviewExamples(l).map((e) => e.ja)).filter((t) => !files[audioKey(t)]);
     expect(missing).toEqual([]);
   });
   it('a check asks every example once with the answer among three options', () => {

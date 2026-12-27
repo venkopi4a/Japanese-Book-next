@@ -62,6 +62,13 @@ the unit tests still cover the rules behind them. Re-adding browser checks for t
 - `E2E_DARK=1 node e2e/e2e-typing.mjs` runs a suite in dark mode (suites that use `e2e/lib.mjs`).
 - Not tested: a real iPhone keyboard.
 
+## Forms, sentences, voice pack, repeating mistakes, kanji (v0.30.0)
+- Unit: `tests/form-drill.test.ts`, `tests/grammar-review.test.ts`, `tests/voice-pack.test.ts` (list and files agree, names match the Python script, 橋 and 箸 have their own clips, what the learner wrote is never touched), `tests/mixups.test.ts`.
+- Browser: `e2e-forms.mjs`, `e2e-sentences.mjs`, `e2e-mixups.mjs`, `e2e-voice.mjs` (only the notebook's clips are downloaded, never twice, and they play with the server stopped).
+- Simulated 120 days with the finished code (5 new words a day, 90% right): 24 reviews due on day 30, 44 on day 120, 528 of 600 words typed right. Same size as v0.28 (24, 48, 531).
+- Every recording was transcribed by Whisper; nobody has listened to all of them.
+- Not tested: a real iPhone, and whether the new questions feel like too much.
+
 ### The 2-minute check on a real iPhone (from the Home Screen icon)
 1. Notebook > Add > Look up a word, type `tabemasu`. 食べる comes first and its Add button is not hidden by the keyboard.
 2. Same screen, A list: type three words, tap Look them up, tap one of the menus on the right. The page must not zoom in.

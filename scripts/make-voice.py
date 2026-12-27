@@ -3,14 +3,14 @@ Makes the voice pack: public/voice/*.m4a, a natural voice for the learner's OWN 
 Run by Claude, never by the app. The app downloads a clip only when a word in the notebook needs it.
 
 Voice: Style-Bert-VITS2 JP-Extra model "Lux" by Lami (CC BY 4.0). It follows Open JTalk's readings and pitch accent, so
-雨 and 飴 differ, and it never adds stray sounds. Every clip is transcribed by Whisper (medium); a clip that is not heard as
-the right word is made again, and one that is far off is left out (the phone voice is used instead).
+雨 and 飴 differ, and it never adds stray sounds. Every clip is transcribed by Whisper (small, then medium when in doubt); a clip
+that is not heard as the right word is made again, and one that is far off is left out (the phone voice is used instead).
 
   python make-voice.py pick  <items.json> <work dir>          one or two checked example sentences per word (Tatoeba)
   python make-voice.py say   <work dir> <workers>             records what is missing (the workers share one loaded voice)
   python make-voice.py check <work dir> <part> <parts>        listens to every clip, records failures again
   python make-voice.py pack  <work dir>                       writes public/voice, src/data/voice.json, src/data/word-sentences.json
-VOICE_KIT = folder with sbv.py, m/lux, bert, w-medium. Each step can be stopped and started again.
+VOICE_KIT = folder with sbv.py, m/lux, bert, w-small, w-medium. Each step can be stopped and started again.
 """
 import hashlib, json, os, re, subprocess, sys, unicodedata
 import numpy as np
@@ -172,54 +172,61 @@ def say(work, workers, turn=40):
 def heard_ok(h, x): return bool(h) and (key_of(h) == key_of(x['text']) or romaji(h) == romaji(x['want']) or romaji(h) == romaji(x['text']))
 
 def check(work, part, parts):
+    """Three rounds, so the slow listener only gets what is in doubt: the small model hears clips in groups; what it does not hear
+    right goes to the medium model, again in groups; what is still off is heard alone and recorded again, up to three times."""
     import scipy.signal as ss; from math import gcd; from faster_whisper import WhisperModel; import soundfile as sf
-    todo = json.load(open(os.path.join(work, 'todo.json')))[part::parts]
-    log = os.path.join(work, f'heard-{part}-{parts}.jsonl'); done = {}
-    if os.path.exists(log): done = {json.loads(l)['name']: 1 for l in open(log)}
-    W = WhisperModel(os.path.join(KIT, 'w-medium'), device='cpu', compute_type='int8', cpu_threads=int(os.environ.get('THREADS', 2)))
+    todo = json.load(open(os.path.join(work, 'todo.json')))[part::parts]; threads = int(os.environ.get('THREADS', 2))
+    log = os.path.join(work, f'heard-{part}-{parts}.jsonl'); done = set()
+    if os.path.exists(log): done = {json.loads(l)['name'] for l in open(log)}
     g = gcd(SR, 16000); to16 = lambda a: ss.resample_poly(a, 16000 // g, SR // g).astype(np.float32)
-    def listen(clips, gap=.9):
-        q = np.zeros(int(gap * 16000), np.float32); a = [q[:6400]]
-        for c in clips: a += [to16(c), q]
-        segs, _ = W.transcribe(np.concatenate(a), language='ja', beam_size=5, without_timestamps=True, max_new_tokens=220, condition_on_previous_text=False, temperature=0)
-        return ''.join(s.text for s in segs).strip()
-    out = open(log, 'a'); voice = None
+    path = lambda x: os.path.join(work, 'wav', x['name'] + '.flac')
+    def listener(size):
+        W = WhisperModel(os.path.join(KIT, 'w-' + size), device='cpu', compute_type='int8', cpu_threads=threads)
+        def listen(clips, gap=.9):
+            q = np.zeros(int(gap * 16000), np.float32); a = [q[:6400]]
+            for c in clips: a += [to16(c), q]
+            segs, _ = W.transcribe(np.concatenate(a), language='ja', beam_size=5 if size == 'medium' else 2, without_timestamps=True, max_new_tokens=220, condition_on_previous_text=False, temperature=0)
+            return ''.join(s.text for s in segs).strip()
+        return listen
+    out = open(log, 'a')
     def write(x, ok, h, tries): out.write(json.dumps({'name': x['name'], 'key': x['key'], 'ok': ok, 'heard': h, 'tries': tries}, ensure_ascii=False) + '\n'); out.flush()
-    batch, secs, stats = [], 0.0, {'group': 0, 'alone': 0, 'again': 0, 'left out': 0}
-    def settle(batch):
-        nonlocal voice
-        if len(batch) > 1:
-            h = listen([a for _, a in batch]); parts_ = [p for p in re.split(r'[\s。、,.！？!?]+', h) if p]
-            # each expected clip must be heard, in order, as its own piece
-            if len(parts_) == len(batch) and all(heard_ok(p, x) for p, (x, _) in zip(parts_, batch)):
-                for p, (x, _) in zip(parts_, batch): write(x, True, p, 1)
-                stats['group'] += len(batch); return
-            rest = batch if len(parts_) != len(batch) else []
-            if not rest:
-                for p, b in zip(parts_, batch):
-                    if heard_ok(p, b[0]): write(b[0], True, p, 1); stats['group'] += 1
-                    else: rest.append(b)
-        else: rest = batch
-        for x, a in rest:
-            h = listen([a]); tries = 1; best = (dist(romaji(h), romaji(x['want'])), h, a)
-            while not heard_ok(best[1], x) and tries < 3:
-                if voice is None: sys.path.insert(0, KIT); from sbv import Sbv; voice = Sbv(int(os.environ.get('THREADS', 2)), ('lux',))
-                b = take(voice, x, tries); h = listen([b]); d = dist(romaji(h), romaji(x['want'])); tries += 1; stats['again'] += 1
-                if d < best[0] or heard_ok(h, x): best = (d, h, b)
-            good = heard_ok(best[1], x); near = best[0] <= max(1, len(romaji(x['want'])) * .34)
-            if best[2] is not a: sf.write(os.path.join(work, 'wav', x['name'] + '.flac'), best[2], SR, format='FLAC')
-            write(x, True if good else 'near' if near else False, best[1], tries); stats['alone' if good or near else 'left out'] += 1
-    n = 0
-    for x in todo:
-        if x['name'] in done: continue
-        p = os.path.join(work, 'wav', x['name'] + '.flac')
-        if not os.path.exists(p): continue
-        a = load_wav(p); d = len(a) / SR + .9
-        if batch and (secs + d > 26 or len(batch) >= 10): settle(batch); batch, secs = [], 0.0
-        batch.append((x, a)); secs += d; n += 1
-        if n % 200 == 0: print(f'part {part}: {n} heard', stats, flush=True)
-    if batch: settle(batch)
-    print(f'part {part}: done', stats, flush=True)
+    off = lambda h, x: dist(romaji(h), romaji(x['want'] if x['kind'] != 'sentence' else x['text'])) if h else 99
+    close = lambda h, x: off(h, x) <= max(1, len(romaji(x['want'])) * .34)
+    def groups(items):
+        batch, secs = [], 0.0
+        for x in items:
+            a = load_wav(path(x)); d = len(a) / SR + .9
+            if batch and (secs + d > 26 or len(batch) >= 10): yield batch; batch, secs = [], 0.0
+            batch.append((x, a)); secs += d
+        if batch: yield batch
+    left = [x for x in todo if x['name'] not in done and os.path.exists(path(x))]
+    for size in ('small', 'medium'):
+        listen, rest, n = listener(size), [], 0
+        for batch in groups(left):
+            pieces = [p for p in re.split(r'[\s。、,.！？!?]+', listen([a for _, a in batch])) if p]
+            same = len(pieces) == len(batch)
+            for i, (x, _) in enumerate(batch):
+                # with a different number of pieces it is not clear which is which: then a clip counts only if it is heard exactly
+                p = pieces[i] if same else next((p for p in pieces if heard_ok(p, x)), None)
+                if p and heard_ok(p, x): write(x, True, p, 1)
+                elif p and size == 'medium' and close(p, x): write(x, 'near', p, 1)
+                else: rest.append(x)
+            n += len(batch)
+            if n % 300 < len(batch): print(f'part {part}: {size} heard {n} of {len(left)}, {len(rest)} in doubt', flush=True)
+        left = rest
+    voice, lost = None, []
+    for i, x in enumerate(left):
+        a = load_wav(path(x)); h = listen([a]); tries, best = 1, (off(h, x), h, a)
+        while not heard_ok(best[1], x) and not (tries > 1 and close(best[1], x)) and tries < 4:
+            if voice is None: sys.path.insert(0, KIT); from sbv import Sbv; voice = Sbv(threads, ('lux',))
+            b = take(voice, x, tries); h = listen([b]); tries += 1
+            if off(h, x) < best[0] or heard_ok(h, x): best = (off(h, x), h, b)
+        good = heard_ok(best[1], x); near = close(best[1], x)
+        if best[2] is not a: sf.write(path(x), best[2], SR, format='FLAC')
+        write(x, True if good else 'near' if near else False, best[1], tries)
+        if not good and not near: lost.append(x['text'] + ' heard as ' + best[1])
+        if i % 25 == 24: print(f'part {part}: alone {i + 1} of {len(left)}, left out {len(lost)}', flush=True)
+    print(f'part {part}: done, left out {len(lost)}', lost[:40], flush=True)
 
 # ---- packing ---------------------------------------------------------------------------------------------------------
 def pack(work, version=1):
@@ -229,9 +236,10 @@ def pack(work, version=1):
         for l in open(f): d = json.loads(l); heard[d['name']] = d
     dest = os.path.join(ROOT, 'public', 'voice'); os.makedirs(dest, exist_ok=True)
     good = [x for x in todo if heard.get(x['name'], {}).get('ok') and not x.get('app')]
+    def encode(x, out): subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', os.path.join(work, 'wav', x['name'] + '.flac'), '-ac', '1', '-ar', '24000', '-c:a', 'aac', '-b:a', '36k', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-movflags', '+faststart', out], check=True)
     def enc(x):
         out = os.path.join(dest, x['name'] + '.m4a')
-        if not os.path.exists(out): subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-i', os.path.join(work, 'wav', x['name'] + '.flac'), '-ac', '1', '-ar', '24000', '-c:a', 'aac', '-b:a', '36k', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-movflags', '+faststart', out], check=True)
+        if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(os.path.join(work, 'wav', x['name'] + '.flac')): encode(x, out)
         return os.path.getsize(out)
     with ThreadPoolExecutor(4) as ex: size = sum(ex.map(enc, good))
     keep = {x['name'] + '.m4a' for x in good}
@@ -242,7 +250,13 @@ def pack(work, version=1):
     ok = {x['i'] for x in good if x['kind'] == 'sentence' and 'i' in x}
     links = [[t, r, [i for i in ii if i in ok]] for t, r, ii in json.load(open(os.path.join(work, 'links.json')))]
     json.dump([l for l in links if l[2]], open(os.path.join(ROOT, 'src/data/word-sentences.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-    print('clips', len(good), f'{size / 1e6:.1f} MB', {k: sum(x['kind'] == k for x in good) for k in ('word', 'form', 'sentence')}, 'left out', [x['text'] for x in todo if x['name'] in heard and not heard[x['name']]['ok']][:60])
+    # the app's own sentences are part of the app (public/audio, on every phone): this voice replaces the synthetic one
+    own = [x for x in todo if x.get('app') and heard.get(x['name'], {}).get('ok')]; listed = os.path.join(ROOT, 'src/data/audio.json'); audio = json.load(open(listed))
+    for x in own:
+        f = hashlib.sha1(x['key'].encode()).hexdigest()[:10] + '.m4a'; audio[x['key']] = f
+        encode(x, os.path.join(ROOT, 'public', 'audio', f))
+    json.dump(dict(sorted(audio.items())), open(listed, 'w'), ensure_ascii=False, indent=0)
+    print('clips', len(good), f'{size / 1e6:.1f} MB', 'own sentences', len(own), {k: sum(x['kind'] == k for x in good) for k in ('word', 'form', 'sentence')}, 'left out', [x['text'] for x in todo if x['name'] in heard and not heard[x['name']]['ok']][:60])
 
 if __name__ == '__main__':
     cmd, a = sys.argv[1], sys.argv[2:]

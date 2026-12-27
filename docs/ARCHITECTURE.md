@@ -58,6 +58,15 @@ Add > Look up a word searches `src/data/dictionary.json` (31,000 everyday words 
 - `src/domain/fair.ts`: which other words would also be right (never offered as wrong options), and the hint for a typed answer that is right but not the word asked. Such an answer is not recorded.
 - `src/app/keyboard.ts` puts the visible height into CSS while the keyboard is open; `.kb` rules at the end of `styles.css` fit overlays and sheets into it. The answer field in `Session.tsx` must never be disabled or remounted between typed questions: that closes the iPhone keyboard.
 
+## v0.30: forms, grammar reviews, voice pack, repeating mistakes, kanji
+- **Forms** (`src/domain/formDrill.ts`): works out the word's class from the dictionary, `src/data/verb-classes.json` or the ending; when the class is not certain the word gets no forms question. Which form is asked rotates; polite forms first, then て.
+- **Pattern skills** (`forms`, `kanji`): they test a rule, not the word. A miss on a due day brings the word back tomorrow but keeps its step, and they never count for colours or levels.
+- **Grammar reviews** (`src/domain/grammarReview.ts`): a finished lesson comes back after 1, 2, 4 … days. Its saved score carries optional `step`, `due` and `last`; a score without them (old phones, old backups) starts its reviews the next day.
+  Question kinds rotate: fill in, build, listen. At most 3 a day, placed after the 3rd, 9th and 15th word question.
+- **Voice pack** (`src/app/voicePack.ts`, `public/voice`): the page works out which clips the notebook needs (`clipsFor`) and sends the list to the worker (`KEEP_VOICE`), which fetches the missing ones into its own cache (`<prefix>voice-<number>`). A file name is a hash of the sound's key, so no list of 6,600 names with their text is needed.
+- **Examples**: `src/data/word-sentences.json` says which sentence of `tatoeba.json` was checked and recorded for a word. `fillExamples` puts it first; words saved earlier get it once, and only while their examples are still the ones the app gave them.
+- **Mix-ups** (`src/domain/mixups.ts`): read from the stored wrong picks, nothing new is saved. **Look-alike kanji** (`src/domain/kanjiLook.ts`): `scripts/make-lookalikes.py` compares parts (KRADFILE) and drawn shapes; pairs that are two spellings of one word are left out.
+
 ## Planned for later stages
 Interface and design system (Stage 2), Supabase accounts, Row Level Security and sync (Stage 3),
 photo import through a secure server-side function (Stage 4), progress screens (Stage 5).
