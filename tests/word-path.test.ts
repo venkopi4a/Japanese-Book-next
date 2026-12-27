@@ -79,7 +79,7 @@ describe('word course', () => {
 import 'fake-indexeddb/auto';
 import { romajiOf } from '../src/app/exercise';
 import { dbName, openUserDb } from '../src/data/db';
-import { Repo } from '../src/data/repo';
+import { LIBRARY_MEANING_FIXES, Repo } from '../src/data/repo';
 import { LIBRARY } from '../src/data/library';
 
 describe('content fixes', () => {
@@ -87,7 +87,7 @@ describe('content fixes', () => {
     expect(romajiOf('おなまえは')).toBe('onamaewa');
     expect(romajiOf('これは')).toBe('korewa');
     expect(romajiOf('こんにちは')).toBe('konnichiwa');
-    expect(romajiOf('は', 'this (topic particle)')).toBe('wa');
+    expect(romajiOf('は', LIBRARY.find((l) => l.text === 'は')!.meaning)).toBe('wa');
     expect(romajiOf('は')).toBe('ha'); // a lone は that is not the particle (e.g. tooth)
     expect(romajiOf('ほんをよむ')).toBe("hon'oyomu"); // the apostrophe keeps ん and お apart (Hepburn)
     expect(romajiOf('はし')).toBe('hashi');
@@ -103,5 +103,19 @@ describe('content fixes', () => {
     await repo.updateWord(w.id, { text: 'お名前は' }); // learner's own edit stays
     await repo.seedLibrary(LIBRARY);
     expect((await repo.listWords()).find((x) => x.libraryId === 't6mo0by')?.text).toBe('お名前は');
+  });
+  it('wrong starter meanings are repaired in saved copies, but a meaning the learner wrote stays', async () => {
+    const repo = new Repo(await openUserDb(dbName('fix-meaning', 'u')));
+    await repo.seedLibrary(LIBRARY);
+    const get = async (id: string) => (await repo.listWords()).find((x) => x.libraryId === id)!;
+    for (const [id, [wrong, right]] of Object.entries(LIBRARY_MEANING_FIXES)) {
+      expect(LIBRARY.find((l) => l.id === id)?.meaning, id).toBe(right);
+      await repo.updateWord((await get(id)).id, { meaning: wrong }); // as saved by the old version
+    }
+    await repo.updateWord((await get('3rdqelo')).id, { meaning: 'beautiful' });
+    await repo.seedLibrary(LIBRARY);
+    expect((await get('bqkwcvn')).meaning).toBe('me too');
+    expect((await get('n0yot3d')).meaning).toBe('Canadian');
+    expect((await get('3rdqelo')).meaning).toBe('beautiful');
   });
 });

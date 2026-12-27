@@ -12,6 +12,12 @@ const loadIndex = () => (cached ??= import('../data/dictionary.json').then((m) =
 
 const keyOf = (text: string, reading: string) => `${text.normalize('NFKC')}|${reading.normalize('NFKC')}`;
 
+/** Ties the form Duolingo teaches to the dictionary form that is saved: "食べます is the polite form". */
+export function FormNote({ m, owned }: { m: Match; owned: boolean }) {
+  const f = (!owned && m.form) || (m.polite && { text: m.polite.text, name: 'polite form' });
+  return f ? <span class="m" data-form="" style="display:block;font-size:13px"><span lang="ja">{f.text}</span> is the {f.name}{owned && '. You already have it.'}</span> : null;
+}
+
 /** "Add a word": type the English, pick the Japanese. One tap adds it to the notebook. */
 export function LookupSheet({ onClose, onManual, onLearn }: { onClose: () => void; onManual: () => void; onLearn: (added: Word[]) => void }) {
   const { repo, words, reload, toast } = useApp();
@@ -41,7 +47,7 @@ export function LookupSheet({ onClose, onManual, onLearn }: { onClose: () => voi
     finally { setBusy(null); }
   };
 
-  const typed = debounced.trim().length >= 2 || /[぀-ヿ㐀-鿿]/.test(debounced);
+  const typed = debounced.trim().length >= 2 || results.length > 0 || /[぀-ヿ㐀-鿿]/.test(debounced);
   return (
     <div class="sheet-bg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div class="sheet" role="dialog" aria-modal="true" aria-label="Add a word">
@@ -60,17 +66,19 @@ export function LookupSheet({ onClose, onManual, onLearn }: { onClose: () => voi
         <div style="margin-top:6px" aria-live="polite">
           {failed && <p class="m">The dictionary could not load. Check your connection once, then try again.</p>}
           {!failed && !ix && typed && <p class="m">Loading the dictionary…</p>}
-          {ix && !typed && <p class="m">Type it in English (<b>cat</b>, <b>to eat</b>) or the Japanese word in English letters (<b>neko</b>, <b>arigatou</b>), then pick the right one.</p>}
+          {ix && !typed && <p class="m">Type it in English (<b>cat</b>, <b>to eat</b>) or the Japanese word in English letters (<b>neko</b>, <b>tabemasu</b>), then pick the right one.</p>}
           {ix && typed && !results.length && <p class="m">No match for “{debounced.trim()}”. Check the spelling, try a simpler word (cat instead of kitten), or add it by hand below.</p>}
           {results.map((m) => {
             const k = keyOf(m.text, m.reading);
             const done = added.has(k), inBook = have.has(k) && !done;
+            const asPolite = !inBook && !done && !!m.polite && have.has(keyOf(m.polite.text, m.polite.reading));
             return (
               <div key={k + m.meaning} class="row" data-result>
                 <span style="min-width:0">
                   <span class="j" lang="ja" style="font-size:22px">{m.text}</span>{m.reading !== m.text && <> <span class="m" lang="ja">{m.reading}</span></>}
                   <span class="roma" style="display:block">{romajiOf(m.reading)}</span>
                   <span style="display:block;font-size:14px">{m.meaning}{m.pos && <span class="m"> · {m.pos}</span>}</span>
+                  <FormNote m={m} owned={asPolite} />
                 </span>
                 <button class="btn add" style="flex:none;min-width:84px" name="add-result" disabled={done || inBook || busy === k} onClick={() => add(m)}>
                   {done ? '✓ Added' : inBook ? 'In notebook' : 'Add'}

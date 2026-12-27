@@ -10,7 +10,10 @@ Usage (nothing to install except wordfreq):
   xz -dk -c /tmp/jd/jamdict_data-*/jamdict_data/jamdict.db.xz > /tmp/jamdict.db
   pip install wordfreq && python3 scripts/make-dictionary.py /tmp/jamdict.db
 
-Output: a JSON array of [word, reading, pos, rank, senses] where senses is a list of lists of English glosses.
+Output: a JSON array of [word, reading, pos, rank, senses, marks?] where senses is a list of lists of English glosses.
+`marks` is a short string, left out when empty:
+  g / i / s / k = how the word conjugates: godan (飲む), ichidan (食べる), する (also nouns that take する: 勉強), 来る
+  c             = JMdict's "ichi1" mark: in a list of about 10,000 basic words, so it ranks before rarer synonyms
 An entry is kept only if one of its written forms is among the top MAX_RANK words of everyday Japanese.
 """
 import json, re, sqlite3, sys
@@ -27,6 +30,15 @@ def group(sql):
     for k, v in db.execute(sql): out.setdefault(k, []).append(v)
     return out
 
+BASIC = 'ichi1'
+def verb_class(tags):
+    for t in tags:
+        if 'Ichidan verb' in t: return 'i'
+        if 'Godan verb' in t: return 'g'
+        if 'Kuru verb' in t: return 'k'
+        if 'suru' in t.lower(): return 's'
+    return ''
+
 kanji_rows = list(db.execute('select idseq, ID, text from Kanji order by ID'))
 kana_rows = list(db.execute('select idseq, ID, text from Kana order by ID'))
 kanji = {}
@@ -38,14 +50,16 @@ kj_pri = group('select kid, text from KJP')      # JMdict priority marks (ichi1,
 kn_pri = group('select kid, text from KNP')
 BAD_FORM = re.compile(r'out-dated|rarely used|irregular|search-only|outdated|ateji')
 STRONG = {'ichi1', 'news1', 'spec1', 'gai1'}
-bad_form, pri_form, strong_entry = set(), set(), set()
+bad_form, pri_form, strong_entry, basic_entry = set(), set(), set(), set()
 for i, kid, t in kanji_rows:
     if any(BAD_FORM.search(x) for x in kj_info.get(kid, [])): bad_form.add((i, t))
     if kj_pri.get(kid): pri_form.add((i, t))
     if STRONG & set(kj_pri.get(kid, [])): strong_entry.add(i)
+    if BASIC in kj_pri.get(kid, []): basic_entry.add(i)
 for i, kid, t in kana_rows:
     if kn_pri.get(kid): pri_form.add((i, t))
     if STRONG & set(kn_pri.get(kid, [])): strong_entry.add(i)
+    if BASIC in kn_pri.get(kid, []): basic_entry.add(i)
 senses = group('select idseq, ID from Sense order by ID')
 glosses = group("select sid, text from SenseGloss where lang='eng' order by rowid")
 pos = group('select sid, text from pos')
@@ -103,7 +117,9 @@ for idseq, sids in senses.items():
         result.append(gl[:6]); tags += pos.get(sid, [])
         if len(result) == 5: break
     if not result: continue
-    out.append([form, reading, short_pos(tags[:3]), best_rank, result])
+    label = short_pos(tags[:3])
+    marks = (verb_class(tags) if label in ('verb', 'noun') else '') + ('c' if idseq in basic_entry else '')
+    out.append([form, reading, label, best_rank, result] + ([marks] if marks else []))
 out.sort(key=lambda e: e[3])
 json.dump(out, open('src/data/dictionary.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), 'entries')

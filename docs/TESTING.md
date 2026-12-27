@@ -53,3 +53,18 @@ the unit tests still cover the rules behind them. Re-adding browser checks for t
 - Unit (`tests/scheduler-session.test.ts`): gaps after right answers, misses, extra practice, late answers, several answers on one day, a clock change, answers in any order; which skill is asked next; rounds; own words first (`tests/word-path.test.ts`).
 - Browser: `e2e-review.mjs` seeds 30 words with four skills each and gets 30 questions, leaves early, plays a full round of 20, continues with the last 7 and checks no word was asked twice. `e2e-lookup.mjs`: own words lead on Today, the path and the topic chips; "Learn these now" opens a lesson with exactly the added words.
 - `e2e/run-all.mjs` unpacks the test browser once before the suites start. Without that, suites running side by side on a fresh machine broke each other's copy (`spawn ETXTBSY`, the red check on PR #30).
+
+## Lookup, fair questions, typing (v0.29.0)
+- Unit: `tests/lookup-everyday.test.ts` (395 everyday words in `tests/fixtures/everyday-words.json`: the right word is first for at least 97 in 100 and always in the first three; polite, past, て and "not" forms lead to the word;
+  the hand-written answers agree with the dictionary), `tests/conjugate.test.ts` (every verb in the dictionary can be changed), `tests/fair.test.ts` (words with the same meaning or sound are never wrong options; typing one gets a hint;
+  fill-the-gap options are the same kind of word), `tests/typing.test.ts`.
+- Browser: `e2e-typing.mjs` with a simulated keyboard that covers everything below 460 px: question, field, Check and Next stay above it, the field keeps the focus from one question to the next, no field has text under 16 px (iPhones zoom in on those).
+- `E2E_DARK=1 node e2e/e2e-typing.mjs` runs a suite in dark mode (suites that use `e2e/lib.mjs`).
+- Not tested: a real iPhone keyboard.
+
+### The 2-minute check on a real iPhone (from the Home Screen icon)
+1. Notebook > Add > Look up a word, type `tabemasu`. 食べる comes first and its Add button is not hidden by the keyboard.
+2. Same screen, A list: type three words, tap Look them up, tap one of the menus on the right. The page must not zoom in.
+3. Words > Practise > Practise a skill > Spelling. Answer two in a row: the keyboard stays open in between, and Check and Next stay above it.
+4. Get one wrong on purpose: the right answer and Next are both visible.
+5. Kana > Review chart > あ: does it sound natural, not robotic?

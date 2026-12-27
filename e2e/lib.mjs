@@ -23,10 +23,13 @@ export const log = [];
 export const ok = (n, c, d = '') => log.push(`${c ? 'PASS' : 'FAIL'} ${n}${d ? ' — ' + d : ''}`);
 export const step = async (n, f) => { try { await f(); } catch (e) { ok(n, false, 'threw: ' + e.message); } };
 export const report = () => { console.log(log.join('\n')); if (log.some((l) => l.startsWith('FAIL'))) process.exitCode = 1; };
+/** E2E_DARK=1 runs a suite in dark mode; its screenshots are called dark-… */
+const DARK = !!process.env.E2E_DARK;
 /** A phone-sized page with one person already set up (kana skipped, no sound). */
 export async function phone(browser, { settings = { kanaSkip: true, autoplay: false }, scale = 2 } = {}) {
   const page = await browser.newPage();
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: scale, isMobile: true, hasTouch: true });
+  if (DARK) await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
   page.on('dialog', (d) => d.accept().catch(() => {}));
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push('pageerror ' + e.message));
@@ -42,7 +45,7 @@ export async function phone(browser, { settings = { kanaSkip: true, autoplay: fa
 }
 export const click = async (page, text, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled), text, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
 export const text = (page) => page.evaluate(() => document.body.innerText);
-export const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
+export const shot = (page, name) => page.screenshot({ path: `${OUT}/${DARK ? 'dark-' : ''}${name}.png` });
 /** Runs f({ all, put, clear }, arg) against the person's database. */
 export const db = (page, f, arg) => page.evaluate(async (src, arg) => {
   const d = await new Promise((res) => { const r = indexedDB.open('jb:/Japanese-Book-next/:local'); r.onsuccess = () => res(r.result); });

@@ -52,6 +52,12 @@ Accounts and sync (Stage 3) were considered and dropped on 2026-11-16: two peopl
 ## v0.11: word lookup
 Add > Look up a word searches `src/data/dictionary.json` (31,000 everyday words from JMdict, a 2021 snapshot via the `jamdict-data` PyPI package, ranked by the wordfreq list; regenerate with `scripts/make-dictionary.py`). It is a lazy-loaded chunk (about 1 MB compressed) and is precached for offline use. `src/domain/lookup.ts` builds an index of English glosses and scores matches: log of commonness, plus penalties for partial matches, later glosses and minor senses, suffixes/prefixes/counters, and non-verbs when the query starts with "to". The same letters are also tried as romaji: each entry's reading is turned into Hepburn romaji once (warmed up when the sheet opens, about 150 ms) and compared exactly, then with spelling variants folded (ou/oo/ō, shi/si, tsu/tu, fu/hu, ji/zi...), then as a prefix; a final は/へ also matches "wa"/"e". English matches win ties. JMdict's own priority marks choose the main written form (a rare alternative form can borrow a common word's rank: 机 'desk' also writes 案) and add common words the frequency list misses; words whose main sense is "usually written in kana" are shown in kana. A saved word gets the matched sense's short meaning, its kind from the part of speech, and source `user`.
 
+## v0.29: lookup, fair questions, typing
+- `src/domain/conjugate.ts` makes every form of a verb or い-adjective from its dictionary form and class. The class comes from the marks in `dictionary.json` (sixth field: g/i/s/k, plus c for JMdict's basic words). `lookup.ts` indexes all forms, so 食べました, "tabemasu" and "takakunai" find their word.
+- `src/domain/everyday.ts`: about 90 hand-written first answers for everyday English words JMdict describes oddly (好き = "liked", 百 = "100"). Add one only when the ranking cannot find it.
+- `src/domain/fair.ts`: which other words would also be right (never offered as wrong options), and the hint for a typed answer that is right but not the word asked. Such an answer is not recorded.
+- `src/app/keyboard.ts` puts the visible height into CSS while the keyboard is open; `.kb` rules at the end of `styles.css` fit overlays and sheets into it. The answer field in `Session.tsx` must never be disabled or remounted between typed questions: that closes the iPhone keyboard.
+
 ## Planned for later stages
 Interface and design system (Stage 2), Supabase accounts, Row Level Security and sync (Stage 3),
 photo import through a secure server-side function (Stage 4), progress screens (Stage 5).

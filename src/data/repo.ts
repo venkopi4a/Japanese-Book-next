@@ -9,8 +9,13 @@ import type { LibraryWord } from './library';
 
 /** Starter words whose text was wrong in an earlier version: libraryId → [wrong, right]. */
 export const LIBRARY_TEXT_FIXES: Record<string, [string, string]> = { t6mo0by: ['おはまえは', 'おなまえは'] };
+/** Starter meanings that were wrong or misleading in earlier versions (library id: the old meaning, the right one). */
+export const LIBRARY_MEANING_FIXES: Record<string, [string, string]> = {
+  bqkwcvn: ['I am', 'me too'], n0yot3d: ['I am Canadian', 'Canadian'], '3rdqelo': ['clean', 'pretty, clean'],
+  cet605l: ['this (topic particle)', 'as for … (topic particle)'], s53ei3r: ['happy / bright', 'bright, cheerful'],
+};
 
-export const APP_VERSION = '0.28.0';
+export const APP_VERSION = '0.29.0';
 const uuid = () => globalThis.crypto.randomUUID();
 
 export type NewWord = Partial<Word> & Pick<Word, 'text' | 'reading' | 'meaning'>;
@@ -58,11 +63,15 @@ export class Repo {
     return fresh.length;
   }
 
-  /** Corrects known mistakes in starter words already saved, but only where the learner never changed the text. */
+  /** Corrects known mistakes in starter words already saved, but only where the learner never changed them. */
   private async fixLibraryTypos(now: number) {
     for (const [libraryId, [wrong, right]] of Object.entries(LIBRARY_TEXT_FIXES)) {
       const hit = (await this.db.getAll('words')).find((w) => w.libraryId === libraryId && w.text === wrong);
       if (hit) await this.updateWord(hit.id, { text: right }, now);
+    }
+    for (const w of await this.db.getAll('words')) {
+      const fix = w.libraryId ? LIBRARY_MEANING_FIXES[w.libraryId] : undefined;
+      if (fix && w.meaning === fix[0]) await this.updateWord(w.id, { meaning: fix[1] }, now);
     }
   }
 

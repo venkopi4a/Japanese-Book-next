@@ -89,6 +89,18 @@ await step('a word already in the notebook cannot be added twice', async () => {
   ok('still only one 猫 in the notebook', (await allOf('words')).filter((x) => x.text === '猫').length === 1);
 });
 
+await step('the polite form Duolingo teaches finds the dictionary form', async () => {
+  await typeQ('nomimasu');
+  const r = await results();
+  ok('"nomimasu" gives 飲む and says why', /^飲む のむ nomu/.test(r[0] || '') && /飲みます is the polite form/.test(r[0] || ''), r[0]);
+  await shot('l07-polite');
+  await typeQ('yomimasu');
+  const r2 = await results();
+  ok('読む says that the starter word 読みます is already there', /^読む/.test(r2[0] || '') && /読みます is the polite form\. You already have it/.test(r2[0] || ''), r2[0]);
+  await typeQ('to like');
+  ok('"to like" gives 好き', /^好き/.test((await results())[0] || ''), (await results())[0]);
+});
+
 await step('Japanese in English letters (romaji)', async () => {
   await typeQ('inu');
   const r = await results();

@@ -1,8 +1,9 @@
-import { gapped, sentencesFor, slotOf } from '../domain/sentences';
+import { alsoRight, sameMeaning } from '../domain/fair';
+import { gapped, sentencesFor, SLOT_FILLERS, slotOf } from '../domain/sentences';
 import { pickDistractors, shuffle, type Rng } from '../domain/distractors';
 import { hasKanji, isKatakana } from '../domain/kana';
 import { toRomaji } from 'wanakana';
-import type { ExerciseType, Skill, SkillState, Word } from '../domain/types';
+import { isOwn, type ExerciseType, type Skill, type SkillState, type Word } from '../domain/types';
 import type { Settings } from './settings';
 
 export interface Exercise {
@@ -38,17 +39,16 @@ export interface Known {
 export const readingsKnown = (states: SkillState[]) => new Set(states.filter((s) => s.skill === 'reading' && s.box >= 1).map((s) => s.wordId));
 export const KNOW_NOTHING: Known = { met: new Set(), readingKnown: new Set(), katakanaDone: false };
 
-/** Hepburn romaji. The greetings こんにちは / こんばんは end in the particle は, which is read "wa". */
 /**
  * Romaji as it is said, not letter by letter: the particle は is "wa" and を is "o".
  * は at the end of a phrase is the topic particle (こんにちは konnichiwa, これは kore wa, おなまえは onamae wa);
- * a lone は is "wa" when the word is the particle (pass its meaning). を is pronounced "o" everywhere.
+ * a lone は is "wa" when the word is the particle (pass its meaning), and はは (母, mother) is plain "haha". を is pronounced "o" everywhere.
  */
 export function romajiOf(kana: string, meaning = ''): string {
   if (/particle/i.test(meaning) && kana === 'は') return 'wa';
   if (/particle/i.test(meaning) && kana === 'へ') return 'e';
   const r = toRomaji(kana.replace(/を/g, 'お'));
-  return kana.length > 1 && kana.endsWith('は') ? r.replace(/ha$/, 'wa') : r;
+  return kana.length > 1 && kana.endsWith('は') && !kana.endsWith('はは') ? r.replace(/ha$/, 'wa') : r;
 }
 
 /**
@@ -66,11 +66,12 @@ export function readingHelp(word: Pick<Word, 'id' | 'text' | 'reading'>, k: Know
 /**
  * Wrong options come from words already taught. Unseen words are only used to fill up when fewer than three
  * taught words are available, so a question never shows Japanese the learner has not met if it can be avoided.
+ * A word that would also be a right answer (same meaning, same sound; see fair.ts) is never a wrong option.
  */
-const uniqueOthers = (words: Word[], word: Word, pick: (w: Word) => string, avoid: string, met: Set<string>, rng: Rng) => {
+const uniqueOthers = (words: Word[], word: Word, skill: Skill, pick: (w: Word) => string, avoid: string, met: Set<string>, rng: Rng) => {
   const seen = new Set([avoid]);
   const take = (list: Word[]) => shuffle(list, rng).map(pick).filter((s) => s && !seen.has(s) && (seen.add(s), true));
-  const live = words.filter((w) => !w.deletedAt && w.id !== word.id);
+  const live = words.filter((w) => !w.deletedAt && w.id !== word.id && !alsoRight(word, w, skill));
   const known = take(live.filter((w) => met.has(w.id)));
   return known.length >= 3 ? known : [...known, ...take(live.filter((w) => !met.has(w.id)))];
 };
@@ -78,15 +79,16 @@ const uniqueOthers = (words: Word[], word: Word, pick: (w: Word) => string, avoi
 export function buildExercise(word: Word, skill: Skill, words: Word[], settings: Settings, rng: Rng, k: Known = KNOW_NOTHING): Exercise {
   const base = { skill, word, audioText: word.reading || word.text, options: [] as string[], optionsJa: false, typed: null as Exercise['typed'], help: readingHelp(word, k), optionHelp: {} as Record<string, string> };
   // the pool is already shuffled, met words first
+  const others = (pick: (w: Word) => string, avoid: string, from = words) => uniqueOthers(from, word, skill, pick, avoid, k.met, rng);
   const choices = (correct: string, pool: string[]) => shuffle([correct, ...pool.slice(0, 3)], rng);
   switch (skill) {
     case 'recognition': {
-      const options = choices(word.meaning, uniqueOthers(words, word, (w) => w.meaning, word.meaning, k.met, rng));
+      const options = choices(word.meaning, others((w) => w.meaning, word.meaning));
       if (options.length < 2) return { ...base, type: 'flashcard', prompt: word.text, promptKind: 'ja', hint: 'Do you know it?', answer: word.meaning };
       return { ...base, type: 'meaning-mc', prompt: word.text, promptKind: 'ja', hint: 'What does it mean?', options, answer: word.meaning };
     }
     case 'recall': {
-      const same = uniqueOthers(words, word, (w) => w.text, word.text, k.met, rng);
+      const same = others((w) => w.text, word.text);
       const near = same.filter((t) => Math.abs(Array.from(t).length - Array.from(word.text).length) <= 1);
       const metNear = near.filter((t) => words.some((w) => w.text === t && k.met.has(w.id)));
       const options = choices(word.text, metNear.length >= 3 ? metNear : same);
@@ -99,12 +101,12 @@ export function buildExercise(word: Word, skill: Skill, words: Word[], settings:
       base.help = ''; // the reading is the answer here
       if (settings.readingMode === 'kana') return { ...base, type: 'reading-type', prompt: word.text, promptKind: 'ja', hint: 'Type the reading in kana', typed: 'kana', answer: word.reading };
       if (settings.readingMode === 'romaji') return { ...base, type: 'romaji-type', prompt: word.text, promptKind: 'ja', hint: 'Type the reading in romaji (beginner mode)', typed: 'romaji', answer: word.reading };
-      const pool = uniqueOthers(words, word, (w) => w.reading, word.reading, k.met, rng);
+      const pool = others((w) => w.reading, word.reading);
       const wrong = pickDistractors(word.reading, pool, 3, rng);
       return { ...base, type: 'reading-mc', prompt: word.text, promptKind: 'ja', hint: 'How is it read?', options: shuffle([word.reading, ...wrong], rng), optionsJa: true, answer: word.reading };
     }
     case 'listening': {
-      const options = choices(word.meaning, uniqueOthers(words, word, (w) => w.meaning, word.meaning, k.met, rng));
+      const options = choices(word.meaning, others((w) => w.meaning, word.meaning));
       return { ...base, help: '', type: 'listening-mc', prompt: '', promptKind: 'audio', hint: 'Listen, then choose the meaning', options, answer: word.meaning };
     }
     case 'gap': {
@@ -114,22 +116,26 @@ export function buildExercise(word: Word, skill: Skill, words: Word[], settings:
       const { blank, filled } = gapped(sentence, word.text);
       const slot = slotOf(word);
       // wrong options fit the same grammatical slot, so only the meaning decides
-      const fits = words.filter((w) => slotOf(w) === slot && sentencesFor(w).length > 0);
-      const wrong = uniqueOthers(fits, word, (w) => w.text, word.text, k.met, rng).filter((t) => !sentence.ja.includes(t));
-      const options = choices(word.text, wrong);
+      const fits = words.filter((w) => slotOf(w) === slot && (isOwn(w) || sentencesFor(w).length > 0));
+      const wrong = others((w) => w.text, word.text, fits).filter((t) => !sentence.ja.includes(t));
+      const extra = shuffle(SLOT_FILLERS[slot] ?? [], rng).filter(([t, , meaning]) => t !== word.text && !wrong.includes(t) && !sentence.ja.includes(t) && !sameMeaning(word, { meaning }));
+      const options = choices(word.text, [...wrong, ...extra.map(([t]) => t)]);
       const optionHelp: Record<string, string> = {};
-      for (const o of options) { const w = o === word.text ? word : words.find((x) => x.text === o && !x.deletedAt); if (w) optionHelp[o] = readingHelp(w, k); }
+      for (const o of options) {
+        const w = o === word.text ? word : words.find((x) => x.text === o && !x.deletedAt), filler = extra.find(([t]) => t === o);
+        if (w) optionHelp[o] = readingHelp(w, k); else if (filler) optionHelp[o] = readingHelp({ id: '', text: filler[0], reading: filler[1] }, k);
+      }
       const shared = { ...base, help: '', prompt: blank, promptKind: 'sentence' as const, gloss: sentence.en, filled };
       if (options.length < 2) return { ...shared, type: 'flashcard', hint: 'Which word fits the gap?', answer: word.text };
       return { ...shared, type: 'gap-mc', hint: 'Which word fits the gap?', options, optionsJa: true, answer: word.text, optionHelp };
     }
     case 'sound': {
       // hear the word, pick how it is written. Wrong options sound alike where possible, so the ear has to do the work.
-      const pool = uniqueOthers(words, word, (w) => w.reading, word.reading, k.met, rng);
+      const pool = others((w) => w.reading, word.reading);
       const sounds = pickDistractors(word.reading, pool, 3, rng);
-      const textFor = (r: string) => words.find((w) => !w.deletedAt && w.id !== word.id && w.reading === r && w.text !== word.text)?.text;
+      const textFor = (r: string) => words.find((w) => !w.deletedAt && w.id !== word.id && w.reading === r && w.text !== word.text && !alsoRight(word, w, 'sound'))?.text;
       const wrong = [...new Set(sounds.map(textFor).filter((t): t is string => !!t))];
-      for (const t of uniqueOthers(words, word, (w) => w.text, word.text, k.met, rng)) if (wrong.length < 3 && !wrong.includes(t)) wrong.push(t);
+      for (const t of others((w) => w.text, word.text)) if (wrong.length < 3 && !wrong.includes(t)) wrong.push(t);
       const options = shuffle([word.text, ...wrong.slice(0, 3)], rng);
       if (options.length < 2) return { ...base, help: '', type: 'flashcard', prompt: '', promptKind: 'audio', hint: 'Do you know what you hear?', answer: word.meaning };
       return { ...base, help: '', type: 'sound-mc', prompt: '', promptKind: 'audio', hint: 'Listen, then choose the Japanese', options, optionsJa: true, answer: word.text };

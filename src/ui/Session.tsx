@@ -5,9 +5,10 @@ import { speak, speechSupported } from '../app/speech';
 import { Blossom, Icon } from '../app/icons';
 import { nearDiff } from '../domain/answer';
 import { mulberry32 } from '../domain/distractors';
+import { twinNote } from '../domain/fair';
 import { gradeTyped } from '../domain/grade';
 import { checkRomaji, previewKana } from '../domain/romaji';
-import type { PlanItem } from '../domain/session';
+import { typedLast, type PlanItem } from '../domain/session';
 import { streak } from '../domain/stats';
 import { isAudioSkill, type MistakeDetail, type Skill } from '../domain/types';
 import { ART } from './Today';
@@ -18,18 +19,21 @@ interface Q extends SessionItem { uid: number; firstTry: boolean; flash: boolean
 interface Feedback { correct: boolean; mistakes: MistakeDetail[]; variantNote: string | null; picked: string | null }
 
 let uid = 0;
-function initialQueue(items: SessionItem[]): Q[] {
+/** Tapping a button must not take the focus from the field, or the keyboard closes between two typed questions. */
+const keepFocus = (e: Event) => { if (document.activeElement?.tagName === 'INPUT') e.preventDefault(); };
+function initialQueue(items: SessionItem[], readingTyped: boolean): Q[] {
   const mk = (it: SessionItem, flash: boolean): Q => ({ ...it, uid: ++uid, firstTry: true, flash, second: false });
-  return [...items.filter((i) => i.kind === 'review').map((i) => mk(i, false)), ...items.filter((i) => i.kind === 'new').map((i) => mk(i, true))];
+  return [...typedLast(items.filter((i) => i.kind === 'review'), readingTyped).map((i) => mk(i, false)), ...items.filter((i) => i.kind === 'new').map((i) => mk(i, true))];
 }
 
 /** left: how many more questions wait after this round. */
 export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { title: string; items: SessionItem[]; left?: number; onMore: () => void; onClose: () => void; onAgain: (items: SessionItem[]) => void }) {
   const { repo, words, states, attempts, settings, reload, katakanaDone } = useApp();
   const usable = useMemo(() => items.filter((i) => !isAudioSkill(i.skill) || speechSupported()), [items]);
-  const [queue, setQueue] = useState<Q[]>(() => initialQueue(usable));
+  const [queue, setQueue] = useState<Q[]>(() => initialQueue(usable, settings.readingMode !== 'choice'));
   const [fb, setFb] = useState<Feedback | null>(null);
   const [typed, setTyped] = useState('');
+  const [nudge, setNudge] = useState<string | null>(null); // "right too, but not the word asked": nothing is recorded, type again
   const [busy, setBusy] = useState(false);
   const [combo, setCombo] = useState(0);
   const total = useRef(queue.length);
@@ -40,6 +44,9 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
   const shownAt = useRef(Date.now());
   const rng = useRef(mulberry32(Date.now()));
   const inputRef = useRef<HTMLInputElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const nudged = useRef(0); // the question that already had its nudge: one each
+  const answeredAt = useRef(0);
   const timer = useRef(0);
 
   const q = queue[0];
@@ -54,10 +61,12 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
   useEffect(() => { repo.startSession('practice').then((s) => { session.current = s.id; }); return () => window.clearTimeout(timer.current); }, []);
   useEffect(() => {
     shownAt.current = Date.now();
-    setTyped(''); setFb(null); setBusy(false);
+    setTyped(''); setFb(null); setNudge(null); setBusy(false);
     if (q && word && settings.autoPlay && (q.flash || (ex && ex.promptKind !== 'en' && ex.promptKind !== 'sentence'))) speak(word.reading || word.text, settings.speechRate);
     if (ex?.typed) setTimeout(() => inputRef.current?.focus(), 60);
   }, [q?.uid]);
+  // the answer appears under the field: with the keyboard open there is no room for both, so bring it into view
+  useEffect(() => { if (fb && ex?.typed && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }, [fb]);
 
   const advance = (requeue?: Q) => {
     window.clearTimeout(timer.current);
@@ -90,6 +99,8 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
     else if (ex.typed) {
       const r = gradeTyped(word, q.skill, value); correct = r.correct; mistakes = r.mistakes;
       if (r.correct && r.variant) variantNote = `Usual spelling: ${word.text}`;
+      const twin = r.correct || nudged.current === q.uid ? null : twinNote(word, q.skill, value, words);
+      if (twin) { nudged.current = q.uid; setNudge(twin); setTyped(''); setBusy(false); inputRef.current?.focus(); return; }
     } else {
       correct = value === ex.answer;
       if (!correct && q.skill === 'reading') mistakes = nearDiff(ex.answer, value);
@@ -102,6 +113,7 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
     });
     if (q.firstTry) { stats.current.answered++; if (correct) stats.current.firstOk++; else missed.current.set(`${q.wordId}|${q.skill}`, { wordId: q.wordId, skill: q.skill, kind: 'review', reason: 'Worth another look', promote: false }); }
     setCombo((c) => (correct && q.firstTry ? c + 1 : correct ? c : 0));
+    answeredAt.current = Date.now(); setNudge(null);
     setFb({ correct, mistakes, variantNote, picked: value });
     if (correct) {
       resolved.current++;
@@ -180,7 +192,7 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
   return (
     <Overlay>
       <Top progress={progress} count={count} onClose={close} label={q.second ? 'One more try' : q.reason} />
-      <div class="q"><div class="stage">
+      <div class="q" ref={scroller}><div class="stage">
         {combo >= 3 && <div style="text-align:center;margin-bottom:8px"><span class="combo" key={combo}><Blossom size={16} /> {combo} in a row</span></div>}
         <div class="qcard" key={q.uid}>
           {q.second && <span class="tag">One more try</span>}
@@ -206,12 +218,14 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
           </div>
         )}
         {ex.typed && (
-          <form class="opts" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) void submit(typed); }}>
-            <input ref={inputRef} class={`input${ex.typed === 'romaji' ? '' : ' ja'}`} lang={ex.typed === 'romaji' ? 'en' : 'ja'} value={typed} disabled={!!fb} autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck={false} enterkeyhint="done"
-              aria-label="Your answer" placeholder={ex.typed === 'romaji' ? 'romaji' : 'Japanese'} onInput={(e) => setTyped((e.target as HTMLInputElement).value)} />
+          // the field is never disabled or replaced: that closes the iPhone keyboard after every answer. Return also means Next.
+          <form class="opts" onSubmit={(e) => { e.preventDefault(); if (fb) { if (Date.now() - answeredAt.current > 400) next(); } else if (typed.trim()) void submit(typed); }}>
+            <input ref={inputRef} class={`input${ex.typed === 'romaji' ? '' : ' ja'}${fb ? ' done' : ''}`} lang={ex.typed === 'romaji' ? 'en' : 'ja'} value={typed} autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck={false} enterkeyhint="done"
+              aria-label="Your answer" placeholder={ex.typed === 'romaji' ? 'romaji' : 'Japanese'} onInput={(e) => { const el = e.target as HTMLInputElement; if (fb) el.value = typed; else setTyped(el.value); }} />
+            {nudge && !fb && <div class="nudge" role="status">{nudge}</div>}
             {showKana && <div class="m" lang="ja">{showKana}</div>}
-            {!fb && ex.typed !== 'romaji' && <div class="m">Use the Japanese keyboard. Romaji is not accepted here.</div>}
-            {!fb && <button class="btn primary" type="submit" disabled={!typed.trim() || busy}>Check</button>}
+            {!fb && !nudge && ex.typed !== 'romaji' && <div class="m">Use the Japanese keyboard. Romaji is not accepted here.</div>}
+            {!fb && <button class="btn primary" type="submit" onMouseDown={keepFocus} disabled={!typed.trim() || busy}>Check</button>}
           </form>
         )}
 
@@ -227,7 +241,7 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
           </div>
         )}
       </div></div>
-      <div class="foot">{needsNext && <button class="btn primary" onClick={next}>Next</button>}</div>
+      <div class="foot">{needsNext && <button class="btn primary" onMouseDown={ex.typed ? keepFocus : undefined} onClick={next}>Next</button>}</div>
     </Overlay>
   );
 }
