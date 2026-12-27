@@ -9,6 +9,7 @@ import { Repo } from '../data/repo';
 import { startOfDay } from '../domain/scheduler';
 import { kanaSummary, type KanaSummary } from '../domain/kanaPlan';
 import type { Attempt, SkillState, Word } from '../domain/types';
+import { wordSchedules, type WordDue } from '../domain/wordSchedule';
 import type { Profile } from './profiles';
 import { DEFAULTS, applyTheme, loadSettings, saveSettings, type Settings } from './settings';
 import { loadVoices, setPreferredVoice, setVoiceMode } from './speech';
@@ -19,6 +20,8 @@ interface Ctx {
   settings: Settings; setSettings: (p: Partial<Settings>) => void;
   reload: () => Promise<void>; toast: (text: string, action?: ToastMsg['action']) => void;
   profile: Profile; switchProfile: () => void;
+  /** When each word is due and how long it has been remembered, worked out from the answers. */
+  schedule: Map<string, WordDue>;
   /** How well each kana is known (new / learning / learned / mastered) and the counts per script. */
   kana: KanaSummary;
   /** Every hiragana learned (answered right at least once). Nothing is locked by it: words and kana are always open. */
@@ -42,6 +45,7 @@ export function AppProvider({ profile, onSwitch, children }: { profile: Profile;
     (async () => {
       const repo = new Repo(await openUserDb(dbName(import.meta.env.BASE_URL, profile.id)));
       await repo.seedLibrary(LIBRARY);
+      void repo.clearOutbox();
       void requestPersistence(); // ask the browser not to clear this data when space runs low
       const reload = async () => {
         const [words, states, attempts] = await Promise.all([repo.listWords(), repo.getStates(), repo.attemptsSince(0)]);
@@ -82,7 +86,7 @@ export function AppProvider({ profile, onSwitch, children }: { profile: Profile;
     if (!ctx) return null;
     const kana = kanaSummary(ctx.states, ctx.attempts);
     const done = (sc: 'hiragana' | 'katakana') => kana.learned[sc] === kana.total[sc];
-    return { ...ctx, settings, setSettings, toast, profile, switchProfile: onSwitch, kana, hiraganaDone: done('hiragana'), katakanaDone: done('katakana') };
+    return { ...ctx, settings, setSettings, toast, profile, switchProfile: onSwitch, schedule: wordSchedules(ctx.states, ctx.attempts), kana, hiraganaDone: done('hiragana'), katakanaDone: done('katakana') };
   }, [ctx, settings, setSettings, toast, profile, onSwitch]);
   if (!value) return <div class="shell"><div class="empty"><span class="j">単語帳</span>Opening {profile.name}'s notebook</div></div>;
   return (

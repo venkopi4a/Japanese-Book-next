@@ -4,7 +4,12 @@ import { useApp } from '../app/state';
 import { Blossom, Icon } from '../app/icons';
 import { topicCounts } from '../app/topics';
 import { DAY, startOfDay } from '../domain/scheduler';
-import { planToday, planWeak, wordsIntroducedToday } from '../domain/session';
+import { BUSY, ROUND, minutesFor, planToday, roundOf, wordsIntroducedToday } from '../domain/session';
+import { REVIEW_SESSION } from '../domain/kanaPlan';
+import { weakWordItems } from '../domain/wordForm';
+import { isWordDue } from '../domain/wordSchedule';
+import { speechSupported } from '../app/speech';
+import { useWordForms } from './WordForm';
 import { useKanaPlan, type StartKana } from './Kana';
 import { Journey } from './Stages';
 import { useWordPath, type StartWordLesson } from './WordPath';
@@ -17,7 +22,8 @@ const asSession = (items: { wordId: string; skill: any; kind: 'new' | 'review'; 
 const greeting = () => { const h = new Date().getHours(); return h < 5 || h >= 18 ? 'こんばんは' : h < 11 ? 'おはよう' : 'こんにちは'; };
 
 export function Today({ onStart, onLesson, onKana, onKanaTab, onWordsTab, onAdd, onSettings, onTopic }: { onStart: (title: string, items: SessionItem[]) => void; onLesson: StartWordLesson; onKana: StartKana; onKanaTab: () => void; onWordsTab: () => void; onAdd: () => void; onSettings: () => void; onTopic: (topic: string) => void }) {
-  const { words, states, attempts, settings, profile, hiraganaDone } = useApp();
+  const { words, states, attempts, settings, profile, hiraganaDone, schedule } = useApp();
+  const forms = useWordForms();
   const kanaPlan = useKanaPlan();
   const kanaFirst = !hiraganaDone;
   const path = useWordPath();
@@ -27,22 +33,25 @@ export function Today({ onStart, onLesson, onKana, onKanaTab, onWordsTab, onAdd,
     const day = startOfDay(now);
     const introducedToday = wordsIntroducedToday(states, day);
     const studied = states.map((s) => s.introducedAt);
-    const plan = planToday(words, states, { now, newLimit: settings.newLimit, introducedToday, romaji: settings.readingMode === 'romaji' });
+    const plan = planToday(words, states, schedule, { now, newLimit: settings.newLimit, introducedToday, romaji: settings.readingMode === 'romaji', audio: speechSupported() });
     const week = Array.from({ length: 7 }, (_, i) => { const t = startOfDay(now - (6 - i) * DAY); return { t, on: attempts.some((a) => startOfDay(a.ts) === t) || studied.some((x) => startOfDay(x) === t) }; });
-    return { plan, weak: planWeak(states, attempts), streak: streak(attempts, now, studied), week };
-  }, [words, states, attempts, settings.newLimit, settings.readingMode]);
+    const weak: SessionItem[] = weakWordItems(forms, attempts, 15, true).map((i) => ({ ...i, promote: isWordDue(schedule.get(i.wordId), now) }));
+    return { plan, weak, streak: streak(attempts, now, studied), week };
+  }, [words, states, attempts, schedule, forms, settings.newLimit, settings.readingMode]);
   const topics = useMemo(() => topicCounts(words), [words]);
   const { plan, weak } = d;
-  const next = weak.length > 0 ? { text: `${weak.length} ${weak.length === 1 ? 'skill keeps' : 'skills keep'} slipping. A short weak-words session will help.`, run: () => onStart('Weak words', asSession(weak.slice(0, 15))) } : null;
+  const next = weak.length > 0 ? { text: `${weak.length} ${weak.length === 1 ? 'word keeps' : 'words keep'} slipping. A short weak-words session will help.`, run: () => onStart('Weak words', weak) } : null;
   // Today's plan: a short list, in the order that helps most. Words and kana are both always open.
   const wordRev = plan.reviews.length, kanaRev = kanaPlan.reviews.length;
   const kl = kanaPlan.lesson;
   const wordsToday = wordsIntroducedToday(states, startOfDay(now));
   const rowsAll: PlanRow[] = [];
-  if (kanaRev > 0) rowsAll.push({ key: 'kr', icon: '↻', title: 'Review kana', sub: `${kanaRev} due`, note: kanaPlan.held ? 'Several were missed recently. Do this first.' : undefined, done: false, run: () => onKana({ kind: 'review', items: kanaPlan.reviews, title: 'Kana review' }), first: kanaPlan.held });
+  const [round, later] = roundOf(plan.reviews);
+  const pace = `${later.length ? `${ROUND} at a time, about` : 'about'} ${minutesFor(round)} min`;
+  if (kanaRev > 0) rowsAll.push({ key: 'kr', icon: '↻', title: 'Review kana', sub: `${kanaRev} due`, note: kanaPlan.held ? `Several were missed recently. Do these first${kanaRev > REVIEW_SESSION ? `, ${REVIEW_SESSION} at a time` : ''}.` : kanaRev > REVIEW_SESSION ? `${REVIEW_SESSION} at a time, about 1 min` : undefined, done: false, run: () => onKana({ kind: 'review', items: kanaPlan.reviews, title: 'Kana review' }), first: kanaPlan.held });
   if (kl) rowsAll.push({ key: 'kl', icon: 'あ', title: kanaPlan.lessonsToday > 0 && !kl.started ? 'Kana lesson done' : kl.started && kl.done < kl.row.chars.length ? 'Continue kana lesson' : `Kana lesson ${kl.index + 1}`, sub: kl.row.label, jp: true, note: kanaPlan.lessonsToday > 0 && !kl.started ? `Want more? Lesson ${kl.index + 1} is next` : kl.started && kl.done > 0 && kl.done < kl.row.chars.length ? `${kl.done} of ${kl.row.chars.length} done · about 2 min` : `${kl.row.chars.length} ${kl.row.script} · about 2 min`, done: kanaPlan.lessonsToday > 0, run: () => onKana({ kind: 'lesson', row: kl.row, index: kl.index }) });
   if (nextLesson) rowsAll.push({ key: 'wl', icon: '単', title: wordsToday >= 3 && nextLesson.done === 0 ? 'Word lesson done' : nextLesson.done > 0 ? 'Continue word lesson' : 'Word lesson', sub: nextLesson.lesson.words.map((w) => w.text).join('  '), jp: true, note: wordsToday >= 3 && nextLesson.done === 0 ? `Want more? ${nextLesson.lesson.unit} is next` : nextLesson.done > 0 ? `${nextLesson.done} of ${nextLesson.lesson.words.length} done · ${nextLesson.lesson.unit}` : `${nextLesson.lesson.unit} · about 2 min`, done: wordsToday >= 3, run: () => onLesson(nextLesson.lesson) });
-  if (wordRev > 0) rowsAll.push({ key: 'wr', icon: '↻', title: 'Review words', sub: `${wordRev} due${plan.overdue > 0 ? `, ${plan.overdue} overdue` : ''}`, done: false, run: () => onStart('Review', asSession(plan.reviews)), first: plan.overdue > 0 });
+  if (wordRev > 0) rowsAll.push({ key: 'wr', icon: '↻', title: 'Review words', sub: `${wordRev} due${plan.overdue > 0 ? `, ${plan.overdue === wordRev ? 'all' : plan.overdue} overdue` : ''}`, note: wordRev > BUSY ? `Do these first: ${pace}` : pace, done: false, run: () => onStart('Review', asSession(plan.reviews)), first: plan.overdue > 0 || wordRev > BUSY });
   // order: urgent reviews first, then the track you are on (kana until hiragana is learned, then words), then the rest
   const rank = (r: PlanRow) => (r.first ? 0 : r.key === 'kl' ? (kanaFirst ? 1 : 3) : r.key === 'wl' ? (kanaFirst ? 3 : 1) : 2);
   const rows = rowsAll.sort((x, y) => rank(x) - rank(y));

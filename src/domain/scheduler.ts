@@ -12,7 +12,7 @@ export function newState(wordId: string, skill: Skill, now: number): SkillState 
 }
 
 /**
- * The whole scheduling rule:
+ * How one skill moves (kana reviews are planned from this; words have one schedule per word, see wordSchedule.ts):
  * a wrong answer sends the skill back to box 0, due immediately;
  * a right answer moves it up one box, due after that box's interval.
  * Only first-try right answers count towards "correct": getting it right on a retry
@@ -37,13 +37,4 @@ export function reasonFor(s: SkillState, now: number): string {
   if (late > 0) return late === 1 ? 'Overdue by 1 day' : `Overdue by ${late} days`;
   if (s.lapses >= 2 && s.box < 3) return `Keeps slipping (${s.lapses} misses)`;
   return 'Due today';
-}
-
-export type Mastery = 'new' | 'learning' | 'known';
-
-/** Known = recognised reliably and every started skill is at least box 3. */
-export function masteryOf(states: SkillState[]): Mastery {
-  const rec = states.find((s) => s.skill === 'recognition');
-  if (!rec) return 'new';
-  return rec.box >= 4 && states.every((s) => s.box >= 3) ? 'known' : 'learning';
 }

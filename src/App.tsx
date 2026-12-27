@@ -8,7 +8,9 @@ import { Notebook } from './ui/Notebook';
 import { PhotoFlow } from './ui/PhotoFlow';
 import { Practice } from './ui/Practice';
 import { WordSession } from './ui/WordSession';
-import type { WordLesson } from './domain/wordPath';
+import { newWordsLesson, type WordLesson } from './domain/wordPath';
+import { roundOf } from './domain/session';
+import type { Word } from './domain/types';
 import { Progress } from './ui/Progress';
 import { Session, type SessionItem } from './ui/Session';
 import { SettingsSheet } from './ui/SettingsSheet';
@@ -20,13 +22,14 @@ const TABS: [Tab, string][] = [['today', 'Today'], ['kana', 'Kana'], ['notebook'
 
 export function App() {
   const [tab, setTab] = useState<Tab>('today');
-  const [session, setSession] = useState<{ title: string; items: SessionItem[]; key: number } | null>(null);
+  const [session, setSession] = useState<{ title: string; items: SessionItem[]; rest: SessionItem[]; key: number } | null>(null);
   const [word, setWord] = useState<{ id: string | null } | null>(null);
   const [settings, setSettings] = useState(false);
   const [pTopics, setPTopics] = useState<{ topics: string[]; key: number }>({ topics: [], key: 0 });
-  const start = (title: string, items: SessionItem[]) => items.length && setSession({ title, items, key: Date.now() });
+  const start = (title: string, all: SessionItem[]) => { const [items, rest] = roundOf(all); if (items.length) setSession({ title, items, rest, key: Date.now() }); };
   const [wordLesson, setWordLesson] = useState<{ lesson: WordLesson; key: number } | null>(null);
   const startLesson = (lesson: WordLesson) => setWordLesson({ lesson, key: Date.now() });
+  const learnNow = (added: Word[]) => { setLookup(false); if (added.length) startLesson(newWordsLesson(added)); };
   const [kana, setKana] = useState<{ mode: KanaMode; key: number } | null>(null);
   const startKana = (mode: KanaMode) => { if (mode.kind === 'lesson' || mode.items.length) setKana({ mode, key: Date.now() }); };
   const [addOpen, setAddOpen] = useState(false);
@@ -43,15 +46,15 @@ export function App() {
       <nav class="tabbar" aria-label="Main">
         {TABS.map(([k, label]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}><Icon name={k} />{label}</button>)}
       </nav>
-      {session && <Session key={session.key} title={session.title} items={session.items} onClose={() => setSession(null)} onAgain={(items) => setSession({ title: 'Missed words', items, key: Date.now() })} />}
+      {session && <Session key={session.key} title={session.title} items={session.items} left={session.rest.length} onMore={() => start(session.title, session.rest)} onClose={() => setSession(null)} onAgain={(items) => setSession({ ...session, title: 'Missed words', items, key: Date.now() })} />}
       {wordLesson && <WordSession key={wordLesson.key} lesson={wordLesson.lesson} onStart={startLesson} onClose={() => setWordLesson(null)} />}
       {kana && <KanaSession key={kana.key} mode={kana.mode} onStart={startKana} onClose={() => setKana(null)} />}
       {word && <WordSheet key={word.id ?? 'new'} wordId={word.id} onClose={() => setWord(null)} />}
       {addOpen && <AddSheet onClose={() => setAddOpen(false)} onType={() => { setAddOpen(false); setLookup(true); }}
         onPick={(files) => { setAddOpen(false); setFlow({ files, resume: false, key: Date.now() }); }}
         onResume={() => { setAddOpen(false); setFlow({ files: [], resume: true, key: Date.now() }); }} />}
-      {lookup && <LookupSheet onClose={() => setLookup(false)} onManual={() => { setLookup(false); setWord({ id: null }); }} />}
-      {flow && <PhotoFlow key={flow.key} files={flow.files} resume={flow.resume} onClose={() => setFlow(null)} onPractise={(items) => start('New words', items)} />}
+      {lookup && <LookupSheet onClose={() => setLookup(false)} onManual={() => { setLookup(false); setWord({ id: null }); }} onLearn={learnNow} />}
+      {flow && <PhotoFlow key={flow.key} files={flow.files} resume={flow.resume} onClose={() => setFlow(null)} onLearn={learnNow} />}
       {settings && <SettingsSheet onClose={() => setSettings(false)} />}
     </div>
   );

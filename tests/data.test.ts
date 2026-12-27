@@ -29,7 +29,7 @@ describe('starter library', () => {
 });
 
 describe('recording answers', () => {
-  it('writes the attempt, the new state and the sync queue together', async () => {
+  it('writes the attempt and the new state together', async () => {
     const [w] = await repo.addWords([{ text: '学生', reading: 'がくせい', meaning: 'student' }]);
     const s = await repo.startSession('today');
     const { attempt, state } = await repo.recordAnswer({ word: w!, skill: 'recognition', exercise: 'meaning-mc', shown: '学生', expected: 'student', submitted: 'teacher', correct: false, firstTry: true, sessionId: s.id });
@@ -37,7 +37,6 @@ describe('recording answers', () => {
     expect(attempt).toMatchObject({ submitted: 'teacher', boxBefore: null, correct: false });
     expect(await repo.attemptsSince(0)).toHaveLength(1);
     expect(await repo.getStates()).toHaveLength(1);
-    expect(await repo.outboxSize()).toBe(3); // the word, the attempt, the skill state
     await repo.recordAnswer({ word: w!, skill: 'recognition', exercise: 'meaning-mc', shown: '学生', expected: 'student', submitted: 'student', correct: true, firstTry: false, sessionId: s.id });
     expect((await repo.attemptsSince(0))).toHaveLength(2); // history is append-only
     expect((await repo.getStates())[0]).toMatchObject({ box: 1, correct: 0 });

@@ -8,8 +8,10 @@ import { Repo, blankWord } from '../src/data/repo';
 import { mulberry32 } from '../src/domain/distractors';
 import { levelFor, milestones } from '../src/domain/levels';
 import { DAY, newState, startOfDay } from '../src/domain/scheduler';
-import { planMistakes, planWeak, wordsIntroducedToday } from '../src/domain/session';
+import { planMistakes, wordsIntroducedToday } from '../src/domain/session';
 import { bestStreak, streak } from '../src/domain/stats';
+import { weakWordItems, wordForms } from '../src/domain/wordForm';
+import { wordSchedules } from '../src/domain/wordSchedule';
 import type { Attempt, Word } from '../src/domain/types';
 
 const NOW = new Date(2026, 10, 11, 10).getTime();
@@ -26,14 +28,13 @@ describe('teach first', () => {
     expect(s.box).toBe(0);
     expect(s.dueAt).toBe(startOfDay(NOW) + DAY);
     expect(await repo.attemptsSince(0)).toHaveLength(0);
-    expect(await repo.outboxSize()).toBe(1);
     expect(await repo.introducedToday(NOW)).toBe(1);
   });
   it('teaching the same word twice changes nothing', async () => {
     await repo.introduce('a', 'recognition', NOW);
     const again = await repo.introduce('a', 'recognition', NOW + DAY * 3);
     expect(again.introducedAt).toBe(NOW);
-    expect(await repo.outboxSize()).toBe(1);
+    expect(await repo.getStates()).toEqual([again]);
   });
   it('missing a kana right after its lesson card is not a lapse; missing it later is', async () => {
     await repo.introduce('kana:h:か', 'recognition', NOW);
@@ -54,7 +55,9 @@ describe('kana never leak into vocabulary plans', () => {
   const att = (wordId: string, correct: boolean): Attempt => ({ id: wordId + Math.random(), wordId, sessionId: 's', ts: NOW - 1000, exercise: 'kana-sound-mc', skill: 'recognition', shown: '', expected: '', submitted: '', correct, firstTry: true, boxBefore: 0, responseMs: 1, mistakes: [], options: null, appVersion: 't', deviceId: 'd' });
   it('weak words and mistakes ignore kana', () => {
     const states = [{ ...newState('kana:h:あ', 'recognition', NOW), lapses: 3 }];
-    expect(planWeak(states, [att('kana:h:あ', false), att('kana:h:あ', false), att('kana:h:あ', false)])).toHaveLength(0);
+    const misses = [att('kana:h:あ', false), att('kana:h:あ', false), att('kana:h:あ', false)];
+    expect(weakWordItems(wordForms(WORDS, misses), misses)).toHaveLength(0);
+    expect(wordSchedules(states, misses).size).toBe(0);
     expect(planMistakes([att('kana:h:あ', false)], 0)).toHaveLength(0);
   });
 });

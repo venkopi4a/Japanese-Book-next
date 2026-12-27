@@ -1,6 +1,7 @@
 import { useMemo } from 'preact/hooks';
 import { useApp } from '../app/state';
 import { weakWordItems, wordForms } from '../domain/wordForm';
+import { isWordDue } from '../domain/wordSchedule';
 import type { KanaTone } from '../domain/kanaPlan';
 import type { SessionItem } from './Session';
 
@@ -15,11 +16,11 @@ export function FormDot({ tone }: { tone: KanaTone | undefined }) {
 
 /** Counts of red / yellow / green words and a one-tap practice of the weak ones. */
 export function WordFormStrip({ onStart }: { onStart: (title: string, items: SessionItem[]) => void }) {
-  const { attempts } = useApp();
+  const { attempts, schedule } = useApp();
   const forms = useWordForms();
   const n = (t: KanaTone) => [...forms.values()].filter((f) => f.tone === t).length;
   const red = n('red'), yellow = n('yellow'), green = n('green');
-  const items = useMemo(() => weakWordItems(forms, attempts).map((i) => ({ ...i, promote: false })), [forms, attempts]);
+  const items = useMemo(() => weakWordItems(forms, attempts).map((i) => ({ ...i, promote: isWordDue(schedule.get(i.wordId), Date.now()) })), [forms, attempts, schedule]);
   if (red + yellow + green === 0) return null;
   return (
     <div class="formstrip" data-wordform="">

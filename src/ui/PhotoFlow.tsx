@@ -8,7 +8,7 @@ import { buildReview, confirmItem, editItem, manualItem, refreshDuplicates, remo
 import { activeRecogniser, recogniseAll } from '../recognise/provider';
 import { Cropper } from './Cropper';
 import { PhotoViewer } from './PhotoViewer';
-import type { SessionItem } from './Session';
+import { learnNowLabel } from '../domain/wordPath';
 
 interface Pic { id: string; file: File | null; blob: Blob | null; url: string | null; width: number; height: number; rotation: number; rect: Rect }
 const MAX_PHOTOS = 8;
@@ -16,7 +16,7 @@ const uid = () => globalThis.crypto.randomUUID();
 const newPic = (file: File): Pic => ({ id: uid(), file, blob: null, url: null, width: 0, height: 0, rotation: 0, rect: defaultRect });
 type Step = 'crop' | 'reading' | 'review' | 'saved';
 
-export function PhotoFlow({ files, resume, onClose, onPractise }: { files: File[]; resume: boolean; onClose: () => void; onPractise: (items: SessionItem[]) => void }) {
+export function PhotoFlow({ files, resume, onClose, onLearn }: { files: File[]; resume: boolean; onClose: () => void; onLearn: (added: Word[]) => void }) {
   const { repo, words, reload, toast } = useApp();
   const [pics, setPics] = useState<Pic[]>(() => files.slice(0, MAX_PHOTOS).map(newPic));
   const [step, setStep] = useState<Step>(resume ? 'review' : 'crop');
@@ -126,7 +126,7 @@ export function PhotoFlow({ files, resume, onClose, onPractise }: { files: File[
   };
 
   const editingItem = editing && editing !== 'new' ? items.find((i) => i.key === editing) ?? null : null;
-  const practise = () => { if (saved) onPractise(saved.added.map((w) => ({ wordId: w.id, skill: 'recognition' as const, kind: 'new' as const, reason: 'New word', promote: true }))); onClose(); };
+  const learn = () => { if (saved) onLearn(saved.added); onClose(); };
 
   // ---------- screens ----------
   if (step === 'saved' && saved) {
@@ -134,12 +134,12 @@ export function PhotoFlow({ files, resume, onClose, onPractise }: { files: File[
       <Shell>
         <div class="screen" style="padding-top:96px">
           <div class="j" style="font-size:36px;line-height:1.2">{saved.added.length} {saved.added.length === 1 ? 'word' : 'words'} added</div>
-          <div class="m" style="margin-top:6px">{topic.trim() ? `to ${topic.trim()}, ready for your next practice.` : 'to your notebook, ready for your next practice.'}</div>
+          <div class="m" style="margin-top:6px">{topic.trim() ? `to ${topic.trim()}, first in line for your next word lesson.` : 'to your notebook, first in line for your next word lesson.'}</div>
           <div class="list" style="margin-top:18px">{saved.added.map((w) => <div class="row" key={w.id}><span><span class="j" lang="ja" style="font-size:21px">{w.text}</span> <span class="m" lang="ja">{w.reading}</span></span><span class="m">{w.meaning}</span></div>)}</div>
           {(saved.skipped > 0 || saved.removed > 0) && <p class="m" style="margin-top:14px">{[saved.skipped ? `${saved.skipped} already in your notebook` : '', saved.removed ? `${saved.removed} removed` : ''].filter(Boolean).join(', ')}.</p>}
         </div>
         <div class="foot">
-          {saved.added.length > 0 && <button class="btn primary" onClick={practise}>Practise these words</button>}
+          {saved.added.length > 0 && <button class="btn primary" onClick={learn}>{learnNowLabel(saved.added.length)}</button>}
           <button class="btn accent" style="width:100%;margin-top:6px" onClick={onClose}>Done</button>
         </div>
       </Shell>

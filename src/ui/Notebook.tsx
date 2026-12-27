@@ -2,20 +2,20 @@ import { FormDot, useWordForms } from './WordForm';
 import { useMemo, useState } from 'preact/hooks';
 import { toKana } from 'wanakana';
 import { useApp } from '../app/state';
-import { topicCounts } from '../app/topics';
+import { inSelection, topicCounts } from '../app/topics';
 import { Icon } from '../app/icons';
 import { toHiragana } from '../domain/kana';
 import { romajiOf } from '../app/exercise';
-import { masteryOf } from '../domain/scheduler';
-import { planWeak } from '../domain/session';
+import { MY_WORDS, wordSummary } from '../domain/wordPath';
 import { SKILLS, type Skill, type SkillState, type Word } from '../domain/types';
 
-type Filter = 'all' | 'new' | 'learning' | 'known' | 'weak' | 'red' | 'fav';
+type Filter = 'all' | 'new' | 'learned' | 'mastered' | 'red' | 'fav';
 type Sort = 'topic' | 'newest' | 'reading';
-const FILTERS: [Filter, string][] = [['all', 'All'], ['new', 'New'], ['learning', 'Learning'], ['known', 'Known'], ['weak', 'Weak'], ['red', 'Needs work'], ['fav', 'Favourites']];
+const FILTERS: [Filter, string][] = [['all', 'All'], ['new', 'To learn'], ['learned', 'Learned'], ['mastered', 'Mastered'], ['red', 'Needs work'], ['fav', 'Favourites']];
 
+/** One square per skill: empty = not asked yet, half = missed or only just taught, full = right the last time. */
 export function Squares({ states }: { states: Map<Skill, SkillState> }) {
-  return <span aria-label="Skill progress">{SKILLS.map((s) => { const b = states.get(s)?.box; return <i key={s} class={`sq${b === undefined ? '' : b >= 3 ? ' k' : ' s'}`} />; })}</span>;
+  return <span aria-label="Skill progress">{SKILLS.map((s) => { const b = states.get(s)?.box; return <i key={s} class={`sq${b === undefined ? '' : b >= 1 ? ' k' : ' s'}`} />; })}</span>;
 }
 
 export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) => void; onAdd: () => void; onSettings: () => void }) {
@@ -32,20 +32,18 @@ export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) =
     for (const s of states) { if (!m.has(s.wordId)) m.set(s.wordId, new Map()); m.get(s.wordId)!.set(s.skill, s); }
     return m;
   }, [states]);
-  const weak = useMemo(() => new Set(planWeak(states, attempts).map((i) => i.wordId)), [states, attempts]);
+  const levels = useMemo(() => wordSummary(words, states, attempts).levels, [words, states, attempts]);
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const kana = needle ? toHiragana(toKana(needle)) : '';
     let list = words.filter((w) => {
-      const m = masteryOf([...(byWord.get(w.id)?.values() ?? [])]);
-      if (filter === 'new' && m !== 'new') return false;
-      if (filter === 'learning' && m !== 'learning') return false;
-      if (filter === 'known' && m !== 'known') return false;
-      if (filter === 'weak' && !weak.has(w.id)) return false;
+      const level = levels.get(w.id) ?? 'new';
+      if (filter === 'new' && level !== 'new' && level !== 'learning') return false;
+      if ((filter === 'learned' || filter === 'mastered') && level !== filter) return false;
       if (filter === 'red' && forms.get(w.id)?.tone !== 'red') return false;
       if (filter === 'fav' && !w.favourite) return false;
-      if (topic && w.topic !== topic) return false;
+      if (topic && !inSelection(w, [topic], [])) return false;
       if (!needle) return true;
       const hay = `${w.text} ${w.reading} ${toHiragana(w.reading)} ${w.meaning} ${w.topic ?? ''} ${w.unit ?? ''} ${w.note ?? ''}`.toLowerCase();
       return hay.includes(needle) || (kana !== '' && hay.includes(kana));
@@ -53,13 +51,13 @@ export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) =
     if (sort === 'newest') list = [...list].sort((a, b) => b.createdAt - a.createdAt);
     if (sort === 'reading') list = [...list].sort((a, b) => toHiragana(a.reading).localeCompare(toHiragana(b.reading), 'ja'));
     return list;
-  }, [words, byWord, weak, forms, q, filter, sort, topic]);
+  }, [words, levels, forms, q, filter, sort, topic]);
 
   const groups = useMemo(() => {
     if (sort !== 'topic') return [['', shown]] as [string, Word[]][];
     const m = new Map<string, Word[]>();
-    for (const w of shown) { const t = w.topic ?? 'No topic'; m.set(t, [...(m.get(t) ?? []), w]); }
-    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    for (const w of shown) { const t = w.topic ?? MY_WORDS; m.set(t, [...(m.get(t) ?? []), w]); }
+    return [...m.entries()].sort((a, b) => Number(b[0] === MY_WORDS) - Number(a[0] === MY_WORDS) || a[0].localeCompare(b[0]));
   }, [shown, sort]);
 
   const row = (w: Word) => (

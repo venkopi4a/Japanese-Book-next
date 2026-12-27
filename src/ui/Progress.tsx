@@ -3,11 +3,13 @@ import { useApp } from '../app/state';
 import { Blossom, Icon } from '../app/icons';
 import { kanaOf } from '../domain/kanaCourse';
 import { levelFor, milestones } from '../domain/levels';
-import { DAY, masteryOf, startOfDay } from '../domain/scheduler';
-import { planWeak } from '../domain/session';
+import { DAY, startOfDay } from '../domain/scheduler';
+import { weakWordItems, wordForms } from '../domain/wordForm';
+import { wordSummary } from '../domain/wordPath';
+import { isWordDue } from '../domain/wordSchedule';
 import { bestStreak, confusionPairs, retention, skillAccuracy, streak } from '../domain/stats';
 import { isKanaId } from '../domain/kanaCourse';
-import type { Skill, SkillState } from '../domain/types';
+import type { Skill } from '../domain/types';
 import type { SessionItem } from './Session';
 import { Journey } from './Stages';
 
@@ -23,20 +25,12 @@ const SKILL_INFO: Record<Skill, [string, string]> = {
 };
 
 export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (title: string, items: SessionItem[]) => void; onAdd: () => void; onSettings: () => void; onOpen: (id: string) => void }) {
-  const { words, states, attempts, profile, kana } = useApp();
+  const { words, states, attempts, profile, kana, schedule } = useApp();
   const now = Date.now();
   const d = useMemo(() => {
-    const vocabStates = states.filter((s) => !isKanaId(s.wordId));
     const vocabAttempts = attempts.filter((a) => !isKanaId(a.wordId));
-    const by = new Map<string, SkillState[]>();
-    for (const s of vocabStates) by.set(s.wordId, [...(by.get(s.wordId) ?? []), s]);
-    let mastered = 0, learned = 0, started = 0;
-    for (const w of words) {
-      const ws = by.get(w.id) ?? [];
-      const rec = ws.find((s) => s.skill === 'recognition');
-      if (!rec) continue;
-      if (masteryOf(ws) === 'known') mastered++; else if (rec.box >= 1) learned++; else started++;
-    }
+    const sum = wordSummary(words, states, attempts), learned = sum.learned; // mastered words are learned too
+    const started = words.filter((w) => schedule.has(w.id) && !['learned', 'mastered'].includes(sum.levels.get(w.id) ?? '')).length;
     const studied = states.map((s) => s.introducedAt);
     const dayCount = (t: number) => attempts.filter((a) => startOfDay(a.ts) === t).length + studied.filter((x) => startOfDay(x) === t).length;
     const today = startOfDay(now);
@@ -46,15 +40,15 @@ export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (tit
     const hira = kana.learned.hiragana, kata = kana.learned.katakana;
     const best = bestStreak(attempts, studied);
     return {
-      mastered, learned, started, hira, kata, calendar, best,
+      learned, started, hira, kata, calendar, best,
       streak: streak(attempts, now, studied),
-      level: levelFor(mastered + learned + hira + kata),
-      miles: milestones({ words: mastered + learned, hiragana: hira, hiraganaTotal: kanaOf('hiragana').length, katakana: kata, katakanaTotal: kanaOf('katakana').length, bestStreak: best, anyStudy: states.length > 0 }),
-      ret: retention(vocabAttempts), acc: skillAccuracy(vocabAttempts, now), conf: confusionPairs(vocabAttempts).slice(0, 5), weak: planWeak(states, attempts),
+      level: levelFor(learned + hira + kata),
+      miles: milestones({ words: learned, hiragana: hira, hiraganaTotal: kanaOf('hiragana').length, katakana: kata, katakanaTotal: kanaOf('katakana').length, bestStreak: best, anyStudy: states.length > 0 }),
+      ret: retention(vocabAttempts), acc: skillAccuracy(vocabAttempts, now), conf: confusionPairs(vocabAttempts).slice(0, 5), weak: weakWordItems(wordForms(words, attempts), attempts, 15, true).map((i) => ({ ...i, promote: isWordDue(schedule.get(i.wordId), now) })),
     };
-  }, [words, states, attempts, kana]);
+  }, [words, states, attempts, kana, schedule]);
   const lv = d.level;
-  const toNext = lv.to === null ? 0 : lv.to - (d.mastered + d.learned + d.hira + d.kata);
+  const toNext = lv.to === null ? 0 : lv.to - (d.learned + d.hira + d.kata);
   const maxDay = Math.max(1, ...d.calendar.map((x) => x.n));
 
   return (
@@ -70,7 +64,7 @@ export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (tit
           <div class="eyebrow" style="margin:0">{profile.name} · level {lv.n}</div>
           <div class="j" style="font-size:26px;line-height:1.2">{lv.name}</div>
           {lv.to !== null && <>
-            <div class="bar" style="margin:8px 0 4px"><i style={`width:${((d.mastered + d.learned + d.hira + d.kata - lv.from) / (lv.to - lv.from)) * 100}%`} /></div>
+            <div class="bar" style="margin:8px 0 4px"><i style={`width:${((d.learned + d.hira + d.kata - lv.from) / (lv.to - lv.from)) * 100}%`} /></div>
             <div class="m" style="font-size:13px">Learn {toNext} more to reach {lv.nextName}</div>
           </>}
         </div>
@@ -100,7 +94,7 @@ export function Progress({ onStart, onAdd, onSettings, onOpen }: { onStart: (tit
       <div class="section"><h2>Words to work on</h2>
         {d.weak.length === 0 ? <div class="m">Nothing is slipping right now.</div> : <>
           {d.weak.slice(0, 5).map((i) => { const w = words.find((x) => x.id === i.wordId); return w ? <button class="row tap" key={i.wordId + i.skill} onClick={() => onOpen(w.id)}><span><span class="j" lang="ja" style="font-size:21px">{w.text}</span> <span class="m" lang="ja">{w.reading}</span></span><span class="m">{SKILL_INFO[i.skill][0]}</span></button> : null; })}
-          <button class="btn primary" style="width:100%;margin-top:12px" onClick={() => onStart('Weak words', d.weak.slice(0, 15).map((i) => ({ ...i, promote: true })))}>Practise these</button>
+          <button class="btn primary" style="width:100%;margin-top:12px" onClick={() => onStart('Weak words', d.weak)}>Practise these</button>
         </>}
       </div>
 

@@ -31,5 +31,6 @@ describe('word form', () => {
     expect(items.find((i) => i.wordId === 'a')!.skill).toBe('recognition');
     const y = weakWordItems(wordForms(WORDS, [...at('b', 'yyy'), ...at('c', 'y')]), []);
     expect(y.map((i) => i.wordId)).toEqual(['c']);
+    expect(weakWordItems(wordForms(WORDS, [...at('a', 'nn'), ...at('c', 'y')]), [], 15, true).map((i) => i.wordId)).toEqual(['a']); // red only
   });
 });

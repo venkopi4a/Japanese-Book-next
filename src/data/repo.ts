@@ -4,13 +4,13 @@ import type { Attempt, ExerciseType, MistakeDetail, Skill, SkillState, Word } fr
 import { normaliseAnswer } from '../domain/kana';
 import type { ReviewItem } from '../import/review';
 import type { MergeResult, Snapshot } from './backup';
-import type { ImportDraft, JBDb, OutboxEntry, PhotoRecord, SessionRecord } from './db';
+import type { ImportDraft, JBDb, PhotoRecord, SessionRecord } from './db';
 import type { LibraryWord } from './library';
 
 /** Starter words whose text was wrong in an earlier version: libraryId → [wrong, right]. */
 export const LIBRARY_TEXT_FIXES: Record<string, [string, string]> = { t6mo0by: ['おはまえは', 'おなまえは'] };
 
-export const APP_VERSION = '0.27.0';
+export const APP_VERSION = '0.28.0';
 const uuid = () => globalThis.crypto.randomUUID();
 
 export type NewWord = Partial<Word> & Pick<Word, 'text' | 'reading' | 'meaning'>;
@@ -47,11 +47,10 @@ export class Repo {
     const seen = new Set(await this.meta<string[]>('librarySeen', []));
     const fresh = library.filter((l) => !seen.has(l.id));
     if (!fresh.length) return 0;
-    const tx = this.db.transaction(['words', 'meta', 'outbox'], 'readwrite');
+    const tx = this.db.transaction(['words', 'meta'], 'readwrite');
     fresh.forEach((l, i) => {
       const w = blankWord({ text: l.text, reading: l.reading, meaning: l.meaning, topic: l.topic, source: 'library', libraryId: l.id }, now + i);
       tx.objectStore('words').put(w);
-      tx.objectStore('outbox').add({ table: 'words', op: 'put', key: w.id, payload: w, createdAt: now });
       seen.add(l.id);
     });
     tx.objectStore('meta').put([...seen], 'librarySeen');
@@ -69,10 +68,9 @@ export class Repo {
 
   async addWords(input: NewWord[], now = Date.now()): Promise<Word[]> {
     const words = input.map((w, i) => blankWord(w, now + i));
-    const tx = this.db.transaction(['words', 'outbox'], 'readwrite');
+    const tx = this.db.transaction('words', 'readwrite');
     for (const w of words) {
       tx.objectStore('words').put(w);
-      tx.objectStore('outbox').add({ table: 'words', op: 'put', key: w.id, payload: w, createdAt: now });
     }
     await tx.done;
     return words;
@@ -84,12 +82,11 @@ export class Repo {
   }
 
   async updateWord(id: string, patch: Partial<Omit<Word, 'id'>>, now = Date.now()): Promise<Word> {
-    const tx = this.db.transaction(['words', 'outbox'], 'readwrite');
+    const tx = this.db.transaction('words', 'readwrite');
     const cur = await tx.objectStore('words').get(id);
     if (!cur) throw new Error(`No word ${id}`);
     const next = { ...cur, ...patch, id, updatedAt: now };
     await tx.objectStore('words').put(next);
-    await tx.objectStore('outbox').add({ table: 'words', op: 'put', key: id, payload: next, createdAt: now });
     await tx.done;
     return next;
   }
@@ -113,21 +110,20 @@ export class Repo {
    * so no attempt is written (statistics only ever come from real answers).
    */
   async introduce(wordId: string, skill: Skill, now = Date.now()): Promise<SkillState> {
-    const tx = this.db.transaction(['skillStates', 'outbox'], 'readwrite');
+    const tx = this.db.transaction('skillStates', 'readwrite');
     const existing = await tx.objectStore('skillStates').get([wordId, skill]);
     if (existing) { await tx.done; return existing; }
     const state = { ...newState(wordId, skill, now), dueAt: startOfDay(now) + DAY };
     await tx.objectStore('skillStates').put(state);
-    await tx.objectStore('outbox').add({ table: 'skillStates', op: 'put', key: `${wordId}|${skill}`, payload: state, createdAt: now });
     await tx.done;
     return state;
   }
 
-  /** Records one answer. The attempt, the new skill state and the sync queue entries are written together or not at all. */
+  /** Records one answer. The attempt and the new skill state are written together or not at all. */
   async recordAnswer(a: AnswerInput): Promise<{ attempt: Attempt; state: SkillState }> {
     const now = a.now ?? Date.now();
     const deviceId = await this.deviceId();
-    const tx = this.db.transaction(['skillStates', 'attempts', 'outbox'], 'readwrite');
+    const tx = this.db.transaction(['skillStates', 'attempts'], 'readwrite');
     const existing = await tx.objectStore('skillStates').get([a.word.id, a.skill]);
     const base = existing ?? newState(a.word.id, a.skill, now);
     const keep = a.promote === false && a.correct && existing;
@@ -141,12 +137,7 @@ export class Repo {
       options: a.options ?? null, appVersion: APP_VERSION, deviceId,
     };
     await tx.objectStore('attempts').add(attempt);
-    const out: Omit<OutboxEntry, 'id'>[] = [{ table: 'attempts', op: 'put', key: attempt.id, payload: attempt, createdAt: now }];
-    if (!keep) {
-      await tx.objectStore('skillStates').put(state);
-      out.push({ table: 'skillStates', op: 'put', key: `${state.wordId}|${state.skill}`, payload: state, createdAt: now });
-    }
-    for (const e of out) await tx.objectStore('outbox').add(e);
+    if (!keep) await tx.objectStore('skillStates').put(state);
     await tx.done;
     return { attempt, state };
   }
@@ -157,7 +148,8 @@ export class Repo {
     return s;
   }
 
-  outboxSize(): Promise<number> { return this.db.count('outbox'); }
+  /** Up to v0.27 every write was also queued for a sync that never came. The queue only took up space; the empty store stays so old databases open. */
+  clearOutbox() { return this.db.clear('outbox'); }
 
   // ---- photo import ----
   async savePhotos(photos: { id: string; blob: Blob; width: number; height: number }[], now = Date.now()): Promise<void> {

@@ -38,10 +38,10 @@ describe('fill the gap', () => {
     expect(got).toContain(mine.ja); expect(got).not.toContain('雑誌雑誌');
     expect(new Set(got).size).toBe(got.length);
   });
-  it('unlocks after recall box 2, and only if a sentence exists', () => {
-    const s = new Map<Skill, SkillState>([['recognition', st(magazine.id, 'recognition', 2)], ['recall', st(magazine.id, 'recall', 1)]]);
+  it('unlocks once recall was right, and only if a sentence exists', () => {
+    const s = new Map<Skill, SkillState>([['recognition', st(magazine.id, 'recognition', 2)], ['recall', st(magazine.id, 'recall', 0)]]);
     expect(unlockedSkills(magazine, s)).not.toContain('gap');
-    s.set('recall', st(magazine.id, 'recall', 2));
+    s.set('recall', st(magazine.id, 'recall', 1));
     expect(unlockedSkills(magazine, s)).toContain('gap');
     const none = { ...magazine, text: 'ほげ', examples: [] };
     expect(unlockedSkills(none, s)).not.toContain('gap');

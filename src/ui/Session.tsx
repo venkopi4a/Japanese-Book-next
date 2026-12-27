@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
-import { buildExercise, explainMistakes, romajiOf, type Exercise, type Known } from '../app/exercise';
+import { buildExercise, explainMistakes, readingsKnown, romajiOf, type Exercise, type Known } from '../app/exercise';
 import { speak, speechSupported } from '../app/speech';
 import { Blossom, Icon } from '../app/icons';
 import { nearDiff } from '../domain/answer';
@@ -23,7 +23,8 @@ function initialQueue(items: SessionItem[]): Q[] {
   return [...items.filter((i) => i.kind === 'review').map((i) => mk(i, false)), ...items.filter((i) => i.kind === 'new').map((i) => mk(i, true))];
 }
 
-export function Session({ title, items, onClose, onAgain }: { title: string; items: SessionItem[]; onClose: () => void; onAgain: (items: SessionItem[]) => void }) {
+/** left: how many more questions wait after this round. */
+export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { title: string; items: SessionItem[]; left?: number; onMore: () => void; onClose: () => void; onAgain: (items: SessionItem[]) => void }) {
   const { repo, words, states, attempts, settings, reload, katakanaDone } = useApp();
   const usable = useMemo(() => items.filter((i) => !isAudioSkill(i.skill) || speechSupported()), [items]);
   const [queue, setQueue] = useState<Q[]>(() => initialQueue(usable));
@@ -45,7 +46,7 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
   const word = q ? words.find((w) => w.id === q.wordId) : undefined;
   const known = useMemo<Known>(() => ({
     met: new Set(states.filter((s) => s.skill === 'recognition').map((s) => s.wordId)),
-    readingKnown: new Set(states.filter((s) => s.skill === 'reading' && s.box >= 2).map((s) => s.wordId)),
+    readingKnown: readingsKnown(states),
     katakanaDone,
   }), [q?.uid]);
   const ex: Exercise | null = useMemo(() => (q && word && !q.flash ? buildExercise(word, q.skill, words, settings, rng.current, known) : null), [q?.uid]);
@@ -99,7 +100,7 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
       correct, firstTry: q.firstTry, responseMs: Date.now() - shownAt.current, mistakes, options: ex.options.length ? ex.options : null,
       sessionId: session.current, promote: q.promote,
     });
-    if (q.firstTry) { stats.current.answered++; if (correct) stats.current.firstOk++; else missed.current.set(`${q.wordId}|${q.skill}`, { wordId: q.wordId, skill: q.skill, kind: 'review', reason: 'Worth another look', promote: true }); }
+    if (q.firstTry) { stats.current.answered++; if (correct) stats.current.firstOk++; else missed.current.set(`${q.wordId}|${q.skill}`, { wordId: q.wordId, skill: q.skill, kind: 'review', reason: 'Worth another look', promote: false }); }
     setCombo((c) => (correct && q.firstTry ? c + 1 : correct ? c : 0));
     setFb({ correct, mistakes, variantNote, picked: value });
     if (correct) {
@@ -121,7 +122,7 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
         <div class="topbar" style="position:absolute;right:0;left:0;top:0;justify-content:flex-end"><button class="icon-btn ring" aria-label="Close" onClick={close}><Icon name="close" /></button></div>
         <div class="q" style="margin-top:-34px">
           <div style="text-align:center">
-            <div class="j" style="font-size:34px;line-height:1.2">{done ? 'Session complete' : 'Nothing to practise'}</div>
+            <div class="j" style="font-size:34px;line-height:1.2">{!done ? 'Nothing to practise' : left ? 'Round complete' : 'Session complete'}</div>
             {done && <div class="m" style="margin-top:6px">{pct === 100 ? 'Every answer right first time. Beautiful.' : pct !== null && pct >= 70 ? 'Well done. That is how words stay.' : 'Good work. The tricky ones come back soon, and that is how they stick.'}</div>}
           </div>
           {done && (
@@ -139,8 +140,9 @@ export function Session({ title, items, onClose, onAgain }: { title: string; ite
           )}
         </div>
         <div class="foot">
-          {missed.current.size > 0 && <button class="btn primary" onClick={() => onAgain([...missed.current.values()])}>Practise these again</button>}
-          <button class={`btn ${missed.current.size > 0 ? 'accent' : 'primary'}`} style={missed.current.size > 0 ? 'width:100%;margin-top:6px' : ''} onClick={close}>Done</button>
+          {left > 0 && <button class="btn primary" name="next-round" onClick={onMore}>Keep going ({left} left)</button>}
+          {missed.current.size > 0 && <button class={`btn ${left ? 'accent' : 'primary'}`} style={left ? 'width:100%;margin-top:6px' : ''} onClick={() => onAgain([...missed.current.values()])}>Practise these again</button>}
+          <button class={`btn ${missed.current.size || left ? 'accent' : 'primary'}`} style={missed.current.size || left ? 'width:100%;margin-top:6px' : ''} onClick={close}>Done</button>
         </div>
       </Overlay>
     );

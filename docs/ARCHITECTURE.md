@@ -7,12 +7,15 @@
 - listening: hear it, choose the meaning
 - spelling: produce the correct Japanese spelling by typing (romaji is never accepted)
 
-Recognition comes first. The other skills unlock when recognition reaches box 2. Spelling unlocks after recall reaches box 2.
+Recognition comes first. The other skills unlock when recognition reaches box 2 (right on two visits). Spelling and fill-the-gap unlock once recall was right, sound once listening was right, dictation once sound was right.
 
 ## Scheduling
-Boxes 0 to 6 with intervals 0, 1, 2, 4, 8, 16, 32 days. A wrong answer returns the skill to box 0. A right answer moves it up one box.
+Words (since v0.28): one schedule per word, `src/domain/wordSchedule.ts`. It is worked out from the saved answers each time the app loads, so it is stored nowhere, old backups work and two merged phones get one merged schedule.
+Gaps are 1, 2, 4, 8, 16, 32 days. Right on a due day: one step up. Right on another day: no change. A miss: tomorrow, at half the step. Each due word gets one question (`nextSkill` in `session.ts`).
+A skill still has a box (0 to 6: up one when right on a due day, back to 0 when missed). For words the box only decides which skills are open and which is weakest; its `dueAt` is ignored.
+Kana keep the older rule: every kana skill has its own box and date, intervals 0, 1, 2, 4, 8, 16, 32 days.
 Only first-try right answers count as "correct". Each plan item carries a plain-language reason.
-Daily plan: due and overdue reviews first (most overdue first), then new words up to the daily limit (default 10).
+Daily plan: every due word once, longest overdue first, in mixed rounds of 20; then new words up to the daily limit (default 10), the learner's own first.
 
 ## Attempts
 Every answer is saved as an append-only attempt: word, skill, exercise, what was shown, expected and submitted answers,
@@ -20,7 +23,7 @@ correct, first try, box before, response time, mistake details (per character), 
 Attempts are never edited or deleted. Statistics are computed from them.
 
 ## Local storage and accounts
-One IndexedDB database per base path and per account (`jb:<base>:<user>`). Every write also queues an outbox entry for sync.
+One IndexedDB database per base path and per account (`jb:<base>:<user>`). The `outbox` store is a leftover from a sync that was dropped; it stays empty.
 Signing out wipes that account's local data. Two accounts never share a local database.
 
 ## Added in v0.5
@@ -28,9 +31,9 @@ Signing out wipes that account's local data. Two accounts never share a local da
 - Kana course (`src/domain/kanaCourse.ts`, `kanaPlan.ts`): hiragana then katakana, each 46 basic + 25 voiced + 33 combinations, taught in whole rows (default 15 kana a day). A lesson shows learn cards, then checks each kana by sight (pick the sound) and by sound (pick the kana); a miss gets one extra try at the end. No new rows while 5 or more kana are back at box 0.
 - Vocabulary waits until all hiragana is at recognition box 1 or higher, unless the person ticks "I already read hiragana".
 - Teach first: a new word is shown on a lesson card with reading, romaji, meaning and audio. `repo.introduce` starts it at box 0, due tomorrow. No attempt is written, because a lesson is not an answer.
-- Questions draw wrong options from words already met when at least three exist. Kanji show their kana until the reading is known (reading box 2+); katakana shows romaji until katakana is learned.
+- Questions draw wrong options from words already met when at least three exist. Kanji show their kana until the reading was right the last time it was asked; katakana shows romaji until katakana is learned.
 - Voice picker: Japanese voices ranked Premium > Enhanced > default, with a remembered choice and a fallback when the voice disappears.
-- Progress: level (everything learned), words ring (learned = recognition box 1+, mastered = known), kana bars, streak with best ever and a 4-week calendar, milestones. Lesson days count for the streak.
+- Progress: level (everything learned), words (levels from `wordSummary`), kana bars, streak with best ever and a 4-week calendar, milestones. Lesson days count for the streak.
 
 ## Added in v0.6: bite-sized kana lessons
 - A lesson is one row of the chart (at most 5 kana, 11 steps, about 2 minutes, with "step N of M" always shown): learn card then an immediate check for each kana, and a matching game at the end (the game is not recorded). A kana's listening skill starts in the next day's review, once its sight question has been answered.

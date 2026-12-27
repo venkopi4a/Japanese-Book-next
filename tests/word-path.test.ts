@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { blankWord } from '../src/data/repo';
 import { DAY, newState } from '../src/domain/scheduler';
 import type { Attempt, Word } from '../src/domain/types';
-import { MY_WORDS, lessonSizes, wordLessonInfo, wordLessonSteps, wordSummary, wordUnits } from '../src/domain/wordPath';
+import { inSelection, topicCounts } from '../src/app/topics';
+import { MY_WORDS, learnNowLabel, lessonSizes, newWordsLesson, wordLessonInfo, wordLessonSteps, wordSummary, wordUnits } from '../src/domain/wordPath';
 
 const NOW = new Date(2026, 10, 25, 10).getTime();
 let n = 0;
@@ -17,9 +18,24 @@ describe('word course', () => {
     expect(lessonSizes(13)).toEqual([5, 4, 4]);
     expect(lessonSizes(0)).toEqual([]);
   });
-  it('units run in beginner order; unknown topics after, alphabetical; words without a topic last', () => {
-    const words = [w('Grammar'), w('Zoo'), w(null), w('Greetings'), w('Apples'), w('People')];
-    expect(wordUnits(words).map((u) => u.name)).toEqual(['Greetings', 'People', 'Grammar', 'Apples', 'Zoo', MY_WORDS]);
+  it('the learner’s own words come first: My words, then their own topics, then the starter units in beginner order', () => {
+    const lib = (t: string) => ({ ...w(t), source: 'library' as const });
+    const words = [lib('Grammar'), lib('Greetings'), lib('Zoo'), lib('People'), w('Train trip'), w(null), w('Bakery'), w('People')];
+    expect(wordUnits(words).map((u) => u.name)).toEqual([MY_WORDS, 'Bakery', 'Train trip', 'Greetings', 'People', 'Grammar', 'Zoo']);
+    const mine = wordUnits(words)[0]!.lessons[0]!.words;
+    expect(mine.map((x) => x.topic)).toEqual([null, 'People']); // an own word in a starter topic is not buried in that unit
+    expect(wordLessonInfo(wordUnits(words), new Map()).find((x) => x.status === 'current')!.lesson.unit).toBe(MY_WORDS);
+  });
+  it('"Learn these now" makes one lesson of the words just added, five at most', () => {
+    const ws = Array.from({ length: 7 }, () => w(null));
+    expect(newWordsLesson(ws).words).toEqual(ws.slice(0, 5));
+    expect([1, 3, 5, 6].map(learnNowLabel)).toEqual(['Learn it now', 'Learn these 3 now', 'Learn these 5 now', 'Learn the first 5 now']);
+  });
+  it('topic filters: My words means every own word, whatever its topic', () => {
+    const own = w('Food'), starter = { ...w('Food'), source: 'library' as const }, loose = w(null);
+    expect(topicCounts([starter, own, loose])).toEqual([[MY_WORDS, 2], ['Food', 2]]);
+    expect(topicCounts([starter])).toEqual([['Food', 1]]);
+    expect([starter, own, loose].map((x) => inSelection(x, [MY_WORDS], []))).toEqual([false, true, true]);
   });
   it('lessons keep the order words were added and skip deleted words', () => {
     const ws = Array.from({ length: 6 }, () => w('Food'));

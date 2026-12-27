@@ -5,8 +5,11 @@ import { useApp } from '../app/state';
 import { Icon } from '../app/icons';
 import { inSelection, topicCounts, unitCounts } from '../app/topics';
 import { mulberry32, shuffle } from '../domain/distractors';
-import { DAY, isDue, startOfDay } from '../domain/scheduler';
-import { planMistakes, planToday, planWeak, unlockedSkills, wordsIntroducedToday } from '../domain/session';
+import { DAY, startOfDay } from '../domain/scheduler';
+import { isWordDue } from '../domain/wordSchedule';
+import { weakWordItems, wordForms } from '../domain/wordForm';
+import { speechSupported } from '../app/speech';
+import { planMistakes, planToday, unlockedSkills, wordsIntroducedToday } from '../domain/session';
 import { kanaOf } from '../domain/kanaCourse';
 import type { Skill, SkillState } from '../domain/types';
 import type { SessionItem } from './Session';
@@ -29,7 +32,7 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
   const [view, setView] = useState<'lessons' | 'practise' | 'grammar'>(initialTopics.length ? 'practise' : 'lessons');
   const [building, setBuilding] = useState(false);
   const path = useWordPath();
-  const { words, states, attempts, settings } = useApp();
+  const { words, states, attempts, settings, schedule } = useApp();
   const [topics, setTopics] = useState<string[]>(initialTopics);
   const [units, setUnits] = useState<string[]>([]);
   const now = Date.now();
@@ -43,7 +46,9 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
     const ids = new Set(pool.map((w) => w.id));
     const mine = <T extends { wordId: string }>(l: T[]) => l.filter((i) => ids.has(i.wordId));
     const introducedToday = wordsIntroducedToday(states, day);
-    const plan = planToday(pool, states, { now, newLimit: settings.newLimit, introducedToday, romaji: settings.readingMode === 'romaji' });
+    const plan = planToday(pool, states, schedule, { now, newLimit: settings.newLimit, introducedToday, romaji: settings.readingMode === 'romaji', audio: speechSupported() });
+    // a right answer moves a word's schedule only on a day the word is due
+    const asExtra = (l: { wordId: string; skill: Skill; kind: 'new' | 'review'; reason: string }[]): SessionItem[] => l.map((i) => ({ ...i, promote: isWordDue(schedule.get(i.wordId), now) }));
     const byWord = new Map<string, Map<Skill, SkillState>>();
     for (const s of states) { if (!byWord.has(s.wordId)) byWord.set(s.wordId, new Map()); byWord.get(s.wordId)!.set(s.skill, s); }
     const free = (skill: Skill): SessionItem[] => {
@@ -51,13 +56,13 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
       for (const w of pool) {
         const m = byWord.get(w.id);
         if (!m?.has('recognition') || !unlockedSkills(w, m, settings.readingMode === 'romaji').includes(skill)) continue;
-        const st = m.get(skill);
-        out.push({ wordId: w.id, skill, kind: 'review', reason: st && isDue(st, now) ? 'Due today' : 'Extra practice', promote: !st || isDue(st, now) });
+        const due = isWordDue(schedule.get(w.id), now);
+        out.push({ wordId: w.id, skill, kind: 'review', reason: due ? 'Due today' : 'Extra practice', promote: due });
       }
       return shuffle(out, mulberry32(Math.floor(now / 60000))).slice(0, 10);
     };
-    return { size: pool.length, plan, weak: mine(planWeak(states, attempts)), mistakes: mine(planMistakes(attempts, day - DAY)), free };
-  }, [words, states, attempts, settings.newLimit, settings.readingMode, topics, units]);
+    return { size: pool.length, plan, weak: asExtra(weakWordItems(wordForms(pool, attempts), attempts, 15, true)), mistakes: asExtra(mine(planMistakes(attempts, day - DAY)).slice(0, 15)), free };
+  }, [words, states, attempts, schedule, settings.newLimit, settings.readingMode, topics, units]);
   const today = [...d.plan.reviews, ...d.plan.news];
   const picked = topics.length + units.length > 0;
 
@@ -97,8 +102,8 @@ export function Practice({ onStart, onLesson, onAdd, onSettings, initialTopics }
       <div class="m" style="margin:8px 0 6px">{picked ? `${d.size} ${d.size === 1 ? 'word' : 'words'} in your selection` : `All ${d.size} words`}</div>
       <div class="list">
         {mode('Today', 'Reviews that are due, plus new words', wrap(today))}
-        {mode('Weak words', 'Skills that keep slipping', wrap(d.weak.slice(0, 15)))}
-        {mode('Mistakes', 'What you missed yesterday and today', wrap(d.mistakes.slice(0, 15)))}
+        {mode('Weak words', 'Words that keep slipping', d.weak)}
+        {mode('Mistakes', 'What you missed yesterday and today', d.mistakes)}
       </div>
       <div class="eyebrow" style="margin-top:26px">Sentences</div>
       <div class="list">

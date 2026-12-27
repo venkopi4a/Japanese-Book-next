@@ -1,11 +1,11 @@
 import { sentencesFor } from '../domain/sentences';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/state';
-import { buildExercise, readingHelp, romajiOf, type Exercise, type Known } from '../app/exercise';
+import { buildExercise, readingHelp, readingsKnown, romajiOf, type Exercise, type Known } from '../app/exercise';
 import { speak } from '../app/speech';
 import { Blossom, Icon } from '../app/icons';
 import { mulberry32, shuffle } from '../domain/distractors';
-import { isDue } from '../domain/scheduler';
+import { isWordDue } from '../domain/wordSchedule';
 import { LessonComplete, useOverall } from './Celebrate';
 import { wordLessonInfo, wordLessonSteps, wordSummary, wordUnits, type WordLesson, type WordStep } from '../domain/wordPath';
 import type { Word } from '../domain/types';
@@ -19,7 +19,7 @@ const tag = (s: WordStep): Step => ({ ...s, uid: ++uid, firstTry: true, second: 
  * kana lessons. Lesson cards are saved as they happen (repo.introduce), so leaving keeps progress.
  */
 export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; onClose: () => void; onStart: (l: WordLesson) => void }) {
-  const { repo, words, states, attempts, settings, reload, katakanaDone } = useApp();
+  const { repo, words, states, attempts, settings, reload, katakanaDone, schedule } = useApp();
   const rng = useRef(mulberry32(Date.now()));
   const levels = useMemo(() => wordSummary(words, states, attempts).levels, []);
   const [queue, setQueue] = useState<Step[]>(() => wordLessonSteps(lesson, levels).map(tag));
@@ -39,9 +39,9 @@ export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; 
   const auto = settings.autoPlay;
 
   const step = queue[0];
-  const known = (): Known => ({ met: met.current, readingKnown: new Set(states.filter((s) => s.skill === 'reading' && s.box >= 2).map((s) => s.wordId)), katakanaDone });
+  const known = (): Known => ({ met: met.current, readingKnown: readingsKnown(states), katakanaDone });
   const ex: Exercise | null = useMemo(() => (step?.kind === 'quiz' ? buildExercise(step.word, 'recognition', words, settings, rng.current, known()) : null), [step?.uid]);
-  const due = (w: Word) => { const s = states.find((x) => x.wordId === w.id && x.skill === 'recognition'); return !s || isDue(s, Date.now()); };
+  const due = (w: Word) => isWordDue(schedule.get(w.id), Date.now());
 
   useEffect(() => { repo.startSession('word-lesson').then((s) => { session.current = s.id; }); return () => window.clearTimeout(timer.current); }, []);
   useEffect(() => {
@@ -88,7 +88,7 @@ export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; 
   };
 
   const progress = Math.min(100, Math.round((done.current / Math.max(1, total.current)) * 100));
-  const title = `${lesson.unit} ${lesson.n}`;
+  const title = lesson.of > 1 ? `${lesson.unit} ${lesson.n}` : lesson.unit;
 
   // ---------- the end ----------
   if (!step) {
@@ -107,7 +107,7 @@ export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; 
           missed={[...missed.current.values()].map((w) => ({ main: w.text, sub: w.meaning }))}
           track={{ label: 'Words', learned: sum.learned, mastered: sum.mastered, total: sum.total }}
           overallBefore={overallBefore.current}
-          next={nextLesson ? { text: `Next: ${nextLesson.unit} ${nextLesson.n} · ${nextLesson.words.length} words`, start: () => onStart(nextLesson) } : undefined}
+          next={nextLesson ? { text: `Next: ${nextLesson.unit}${nextLesson.of > 1 ? ` ${nextLesson.n}` : ''} · ${nextLesson.words.length} words`, start: () => onStart(nextLesson) } : undefined}
           onDone={close} onClose={close}
         />
       </Overlay>

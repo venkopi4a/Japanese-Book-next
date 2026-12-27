@@ -21,15 +21,15 @@ describe('hearing ladder', () => {
     expect(SKILLS.filter(isAudioSkill).sort()).toEqual(['dictation', 'listening', 'sound']);
     expect(EXERCISE_FOR.sound).toBe('sound-mc'); expect(EXERCISE_FOR.dictation).toBe('dictation-type');
   });
-  it('sound opens after listening reaches box 2, dictation after sound reaches box 2', () => {
+  it('sound opens once listening was right, dictation once sound was right', () => {
     const base = new Map<Skill, SkillState>([['recognition', st('recognition', 2)]]);
     expect(unlockedSkills(WORDS[0]!, base)).not.toContain('sound');
-    base.set('listening', st('listening', 1));
+    base.set('listening', st('listening', 0));
     expect(unlockedSkills(WORDS[0]!, base)).not.toContain('sound');
-    base.set('listening', st('listening', 2));
+    base.set('listening', st('listening', 1));
     expect(unlockedSkills(WORDS[0]!, base)).toContain('sound');
     expect(unlockedSkills(WORDS[0]!, base)).not.toContain('dictation');
-    base.set('sound', st('sound', 2));
+    base.set('sound', st('sound', 1));
     expect(unlockedSkills(WORDS[0]!, base)).toContain('dictation');
   });
   it('sound question: audio prompt, four different written options, the right one among them', () => {

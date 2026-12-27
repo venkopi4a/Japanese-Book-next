@@ -3,6 +3,8 @@ import { useApp } from '../app/state';
 import { romajiOf } from '../app/exercise';
 import { buildIndex, lookup, warmUp, type DictIndex, type Match } from '../domain/lookup';
 import { ListAdd } from './ListAdd';
+import { learnNowLabel } from '../domain/wordPath';
+import type { Word } from '../domain/types';
 
 let cached: Promise<DictIndex> | null = null;
 /** The dictionary is a separate file (about 1 MB compressed), loaded the first time someone looks a word up and then kept for offline use. */
@@ -11,7 +13,7 @@ const loadIndex = () => (cached ??= import('../data/dictionary.json').then((m) =
 const keyOf = (text: string, reading: string) => `${text.normalize('NFKC')}|${reading.normalize('NFKC')}`;
 
 /** "Add a word": type the English, pick the Japanese. One tap adds it to the notebook. */
-export function LookupSheet({ onClose, onManual }: { onClose: () => void; onManual: () => void }) {
+export function LookupSheet({ onClose, onManual, onLearn }: { onClose: () => void; onManual: () => void; onLearn: (added: Word[]) => void }) {
   const { repo, words, reload, toast } = useApp();
   const [q, setQ] = useState('');
   const [ix, setIx] = useState<DictIndex | null>(null);
@@ -19,7 +21,7 @@ export function LookupSheet({ onClose, onManual }: { onClose: () => void; onManu
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [mode, setMode] = useState<'one' | 'list'>('one');
-  const [listAdded, setListAdded] = useState(0);
+  const [fresh, setFresh] = useState<Word[]>([]); // everything added while this sheet is open, for "Learn these now"
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { loadIndex().then((i) => { setIx(i); setTimeout(() => warmUp(i), 50); }, () => setFailed(true)); input.current?.focus(); }, []);
 
@@ -32,9 +34,9 @@ export function LookupSheet({ onClose, onManual }: { onClose: () => void; onManu
     const k = keyOf(m.text, m.reading);
     setBusy(k);
     try {
-      await repo.addWords([{ text: m.text, reading: m.reading, meaning: m.meaning, kind: m.kind, source: 'user' }]);
+      const [w] = await repo.addWords([{ text: m.text, reading: m.reading, meaning: m.meaning, kind: m.kind, source: 'user' }]);
       await reload();
-      setAdded((a) => new Set(a).add(k));
+      setAdded((a) => new Set(a).add(k)); setFresh((f) => [...f, w!]);
     } catch { toast('Could not add that word. Nothing was changed.'); }
     finally { setBusy(null); }
   };
@@ -45,13 +47,14 @@ export function LookupSheet({ onClose, onManual }: { onClose: () => void; onManu
       <div class="sheet" role="dialog" aria-modal="true" aria-label="Add a word">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
           <h2 style="font-size:22px;margin:0">Add a word</h2>
-          <button class="btn" onClick={onClose}>Done{added.size + listAdded ? ` (${added.size + listAdded} added)` : ''}</button>
+          <button class="btn" onClick={onClose}>Done{fresh.length ? ` (${fresh.length} added)` : ''}</button>
         </div>
         <div class="seg-toggle" role="group" aria-label="How many" style="margin:0 0 12px">
           <button aria-pressed={mode === 'one'} onClick={() => setMode('one')}>One word</button>
           <button aria-pressed={mode === 'list'} name="list-mode" onClick={() => setMode('list')}>A list</button>
         </div>
-        {mode === 'list' && <ListAdd ix={ix} onAdded={(n) => { setListAdded((x) => x + n); toast(`Added ${n} word${n === 1 ? '' : 's'} to your notebook.`); }} />}
+        {fresh.length > 0 && <button class="btn primary" name="learn-now" style="width:100%;margin:0 0 12px" onClick={() => onLearn(fresh.map((f) => words.find((w) => w.id === f.id) ?? f))}>{learnNowLabel(fresh.length)}</button>}
+        {mode === 'list' && <ListAdd ix={ix} onAdded={(l) => setFresh((f) => [...f, ...l])} />}
         {mode === 'one' && <>
         <input ref={input} class="input" type="search" name="english" aria-label="English word" placeholder="English or romaji: cat, to eat, neko" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} enterkeyhint="search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck={false} />
         <div style="margin-top:6px" aria-live="polite">

@@ -1,10 +1,12 @@
 import { isKanaId } from './kanaCourse';
 import { startOfDay } from './scheduler';
-import type { Attempt, SkillState, Word } from './types';
+import { isOwn, type Attempt, type SkillState, type Word } from './types';
 
 /**
  * The word course: every word belongs to a unit (its topic) and each unit is split into short lessons of 3-5 words.
- * Units run in a beginner order (greetings and people first, grammar last); topics added later follow alphabetically.
+ * The learner's own words come first, always: they were met in Duolingo or on a page this week, so they matter most now.
+ * That is the "My words" unit, then topics the learner made up. The starter units follow in a beginner order (greetings and
+ * people first, grammar last).
  * Lessons are worked out from the current words every time, so new words simply join their topic's lessons.
  */
 export const UNIT_ORDER = ['Greetings', 'People', 'Numbers', 'Time', 'Colors', 'Food', 'Clothing', 'Places', 'Travel', 'Adjectives', 'Verbs', 'Hobbies', 'Music', 'Reading', 'Frequency', 'Technology', 'Grammar'];
@@ -23,12 +25,14 @@ export function lessonSizes(n: number, max = MAX_LESSON): number[] {
 
 export function wordUnits(words: Word[]): WordUnit[] {
   const byTopic = new Map<string, Word[]>();
+  const starter = new Set(words.filter((w) => !w.deletedAt && !isOwn(w)).map((w) => w.topic?.trim()));
   for (const w of words) {
     if (w.deletedAt) continue;
-    const t = w.topic?.trim() || MY_WORDS;
+    const topic = w.topic?.trim();
+    const t = !topic || (isOwn(w) && starter.has(topic)) ? MY_WORDS : topic;
     (byTopic.get(t) ?? byTopic.set(t, []).get(t)!).push(w);
   }
-  const rank = (t: string) => { const i = UNIT_ORDER.indexOf(t); return i < 0 ? UNIT_ORDER.length + (t === MY_WORDS ? 1 : 0) : i; };
+  const rank = (t: string) => { const i = UNIT_ORDER.indexOf(t); return t === MY_WORDS ? -2 : starter.has(t) ? (i < 0 ? UNIT_ORDER.length : i) : -1; };
   return [...byTopic.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).map((name) => {
     const list = byTopic.get(name)!.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
     const sizes = lessonSizes(list.length);
@@ -37,6 +41,10 @@ export function wordUnits(words: Word[]): WordUnit[] {
     return { name, lessons };
   });
 }
+
+/** A lesson of just these words, for "Learn these now" right after adding them. The rest wait at the top of the path. */
+export const newWordsLesson = (words: Word[]): WordLesson => ({ id: 'just-added', unit: 'Just added', n: 1, of: 1, words: words.slice(0, MAX_LESSON) });
+export const learnNowLabel = (n: number) => (n === 1 ? 'Learn it now' : n <= MAX_LESSON ? `Learn these ${n} now` : `Learn the first ${MAX_LESSON} now`);
 
 /**
  * How well each word is known, from the answers (the same rule as kana):

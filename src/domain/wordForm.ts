@@ -17,12 +17,12 @@ export function wordForms(words: Word[], attempts: Attempt[]): Map<string, KanaF
 
 export interface WeakItem { wordId: string; skill: Skill; kind: 'review'; reason: string }
 
-/** Practice items for red words first, then yellow. Each uses the skill that was missed most recently (recognition if none). */
-export function weakWordItems(forms: Map<string, KanaForm>, attempts: Attempt[], limit = 15): WeakItem[] {
+/** Practice items for red words first, then yellow. Each uses the skill that was missed most recently (recognition if none). redOnly: just the ones that keep slipping. */
+export function weakWordItems(forms: Map<string, KanaForm>, attempts: Attempt[], limit = 15, redOnly = false): WeakItem[] {
   const lastMiss = new Map<string, Skill>();
   for (const a of [...attempts].sort((x, y) => x.ts - y.ts)) if (a.firstTry && !a.correct && !isKanaId(a.wordId)) lastMiss.set(a.wordId, a.skill);
   const rank = (t: string) => (t === 'red' ? 0 : 1);
-  return [...forms.entries()].filter(([, f]) => f.tone === 'red' || f.tone === 'yellow')
+  return [...forms.entries()].filter(([, f]) => f.tone === 'red' || (!redOnly && f.tone === 'yellow'))
     .sort((a, b) => rank(a[1].tone) - rank(b[1].tone))
     .slice(0, limit)
     .map(([wordId, f]) => ({ wordId, skill: lastMiss.get(wordId) ?? 'recognition', kind: 'review' as const, reason: f.tone === 'red' ? 'You have been missing this one lately' : 'Still getting this one steady' }));
