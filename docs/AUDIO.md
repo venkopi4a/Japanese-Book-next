@@ -11,7 +11,7 @@ iPhones only allow sound that starts from a tap, so the first tap anywhere unloc
 
 ## Two sets
 - **On every phone** (`public/audio`, `src/data/audio.json`): kana, kana example words, starter words, the ear drill and every built-in sentence. Precached.
-- **The voice pack** (`public/voice`, `src/data/voice.json`, since v0.30): about 3,000 common words, 1,400 of their everyday forms and one or two checked sentences each, @@MB MB. Never precached: the page asks the
+- **The voice pack** (`public/voice`, `src/data/voice.json`, since v0.30): about 3,000 common words, 1,200 of their everyday forms and one or two checked sentences for most of them, 52 MB (a notebook of 250 words needs about 2 MB). Never precached: the page asks the
   offline worker for the clips of the words in the notebook only (a few per word), and those stay on the phone. A clip's file name is a hash of its key (`clipName` = `name_of` in the script), so the app needs only the list of names.
   A word whose melody differs from another word with the same reading (橋, 箸) has its own clip under `written|reading`; `speakWord` asks for that one first.
 
@@ -47,12 +47,12 @@ Lux slurs the first sound of some words, the same way every time (へた as "pet
 a word or a form is used only when it is heard exactly, otherwise Kokoro says it (`spare`), and if that is not heard exactly either, it is left out and the phone voice is used.
 A sentence may be written down differently (1時半 for 一時半), but has to begin right. The judge was tested on 24 known-good recordings: it hears 22 of them right, so a few good clips are thrown away too.
 About 20 everyday words get a clip of their own because they would borrow the melody of a sound-alike (`EXTRA`: 紙 from 神, 箸 from 橋).
-Result of the v0.30 pack: @@RESULT
+Result of the v0.30 pack: 6,908 clips recorded, 6,540 used (3,021 words, 1,233 forms, 2,172 sentences and 114 of the app's own sentences). 201 of the 280 unclear ones that Kokoro tried are Kokoro's; about 180 more were not tried again and are left out, together with 113 sentences that begin wrong. Nobody has listened to them yet: when Venko says a word sounds wrong, redo it or take it out.
 
 ## Making the voice pack (Claude, not Venko)
 1. `npx rolldown scripts/voice-list.ts --file /tmp/voice-list.mjs --platform node && node /tmp/voice-list.mjs > items.json`
 2. Python 3.12 with style-bert-vits2, pyopenjtalk, fugashi + unidic-lite, faster-whisper; the Lux model and the BERT model it needs from Hugging Face.
-3. `make-voice.py pick`, `say`, `check`, `pack` (see the head of the script). Recording takes about 75 minutes on 4 cores; every step can be stopped and continued.
+3. `make-voice.py pick`, `say`, `check`, `fix`, `extra`, `spare`, `pack` (see the head of the script; look at the first results of a step before leaving it alone). Recording takes about 75 minutes on 4 cores; every step can be stopped and continued.
 4. When clips that phones already have were recorded again, raise the pack's number (`pack <work> 2`), otherwise phones keep the old take.
 
 ## Adding recordings to the first set (Claude, not Venko)
