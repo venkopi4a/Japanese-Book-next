@@ -101,7 +101,7 @@ def main():
             for suffix in ['.', '']:
                 for voice in WORD_VOICES:
                     for src in sources:
-                        ph = g2p(src)[0]
+                        ph = g2p(src); ph = ph if isinstance(ph, str) else ph[0]  # text or (text, tokens), depending on the version of misaki
                         audio, sr = kokoro.create(ph + suffix, voice=voice, speed=0.9, lang='ja', is_phonemes=True)
                         audio = trim(audio, sr)
                         t = heard(whisper, audio, sr)

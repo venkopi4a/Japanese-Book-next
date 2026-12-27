@@ -293,28 +293,25 @@ def spare(work, part=0, parts=1):
     heard = latest(work); listen, g2p = listener('medium', int(os.environ.get('THREADS', 4))), ja.JAG2P()
     kokoro = Kokoro(os.path.join(KIT, 'kokoro', 'model.onnx'), os.path.join(KIT, 'kokoro', 'voices.npz'))
     left = [x for x in json.load(open(os.path.join(work, 'todo.json')))[part::parts] if x['name'] in heard and x['name'] not in done and not sound(heard[x['name']], x) and (x['kind'] != 'sentence' or x.get('app'))]
-    said = {}
+    def phones(text): r = g2p(text); return r if isinstance(r, str) else r[0]   # misaki gives text or (text, tokens), depending on its version
     def take2(x, voice):
-        a, sr = kokoro.create(g2p(x['say'].rstrip('。'))[0] + '.', voice=voice, speed=.9, lang='ja', is_phonemes=True)
+        a, sr = kokoro.create(phones(x['say'].rstrip('。')) + '.', voice=voice, speed=.9, lang='ja', is_phonemes=True)
         return shape(ss.resample_poly(a, 147, 80).astype(np.float32))
-    def keep(x, a, h, voice): sf.write(os.path.join(work, 'wav', x['name'] + '.flac'), a, SR, format='FLAC'); note(log, x, True, h, 1); print(x['text'], voice, h[:30], flush=True)
-    for voice in ('jf_alpha', 'jf_tebukuro', 'jf_gongitsune'):
-        takes, rest = [(x, take2(x, voice)) for x in left], []
-        while takes:
-            group, secs = [], 0.0
-            while takes and len(group) < 10 and secs + len(takes[0][1]) / SR + .9 < 26: group.append(takes.pop(0)); secs += len(group[-1][1]) / SR + .9
-            pieces = [p for p in re.split(r'[\s。、,.！？!?]+', listen([a for _, a in group])) if p]
-            for i, (x, a) in enumerate(group):
-                h = pieces[i] if len(pieces) == len(group) else next((p for p in pieces if heard_ok(p, x)), '')
-                if heard_ok(h, x): keep(x, a, h, voice)
-                else: rest.append((x, a))
-        left = []
-        for x, a in rest:
-            h = listen([a])
-            if heard_ok(h, x): keep(x, a, h, voice)
-            else: left.append(x); said[x['name']] = h
-        print(f'-- {voice}: {len(left)} left', flush=True)
-    for x in left: note(log, x, False, said[x['name']], 3); print('NO', x['text'], said[x['name']][:30], flush=True)
+    left.sort(key=lambda x: (not x.get('app'), x['kind'] == 'form', x.get('rank', 0)))   # what is needed most first: it can be stopped at any time
+    kept = 0
+    for n in range(0, len(left), 10):
+        group = left[n:n + 10]; said = {}
+        for voice in ('jf_alpha', 'jf_tebukuro'):
+            takes = [(x, take2(x, voice)) for x in group]; group = []
+            pieces = [p for p in re.split(r'[\s。、,.！？!?]+', listen([a for _, a in takes])) if p]
+            for i, (x, a) in enumerate(takes):
+                h = pieces[i] if len(pieces) == len(takes) else next((p for p in pieces if heard_ok(p, x)), '')
+                if not heard_ok(h, x): h = listen([a])
+                if heard_ok(h, x): sf.write(os.path.join(work, 'wav', x['name'] + '.flac'), a, SR, format='FLAC'); note(log, x, True, h, 1); kept += 1
+                else: group.append(x); said[x['name']] = h
+            if not group: break
+        for x in group: note(log, x, False, said[x['name']], 2)
+        print(f'{min(n + 10, len(left))} of {len(left)}, {kept} kept, not', [(x['text'], said[x['name']][:12]) for x in group], flush=True)
 
 # ---- packing ---------------------------------------------------------------------------------------------------------
 def pack(work, version=1):
