@@ -15,6 +15,8 @@ VOICE_KIT = folder with sbv.py, m/lux, bert, w-small, w-medium. Each step can be
 """
 import hashlib, json, os, re, subprocess, sys, unicodedata
 import numpy as np
+# without these PyTorch keeps a plan for every new sentence length, about 100 MB each
+os.environ.setdefault('LRU_CACHE_CAPACITY', '1'); os.environ.setdefault('ONEDNN_PRIMITIVE_CACHE_CAPACITY', '1')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KIT = os.environ.get('VOICE_KIT', '.')
@@ -153,7 +155,7 @@ def take(voice, x, seed=0):
     assert sr == SR
     return shape(a)
 
-def say(work, workers, turn=40):
+def say(work, workers, turn=12):
     """Loads the voice once and forks the workers, so they share it. PyTorch never gives memory back, so a worker is replaced after a while."""
     sys.path.insert(0, KIT); from sbv import Sbv; import gc, soundfile as sf
     todo = json.load(open(os.path.join(work, 'todo.json'))); os.makedirs(os.path.join(work, 'wav'), exist_ok=True)
@@ -221,7 +223,7 @@ def check(work, part, parts):
         left = rest
     print(f'part {part}: done, {len(left)} for the second look', flush=True)
 
-def fix(work, most=60):
+def fix(work, most=30):
     """What was not heard right in a group: heard alone, and recorded again up to three times. Stops after a while, because
     PyTorch never gives memory back; exit code 3 = more to do, start it again."""
     import soundfile as sf
