@@ -90,7 +90,8 @@ export function Practise({ onStart, onKana, onSettings }: { onStart: (title: str
     </button>
   );
   const wordTile = (glyph: string, title: string, sub: string, items: SessionItem[], name?: string) => tile(glyph, title, sub, items.length, () => onStart(title, items), name);
-  const skill = (glyph: string, s: Skill, title: string, sub: string) => wordTile(glyph, title, sub, d.free(s), `skill-${s}`);
+  // a closed drill says what opens it
+  const skill = (glyph: string, s: Skill, title: string, sub: string, opens: string) => { const items = d.free(s); return wordTile(glyph, title, items.length ? sub : picked.length ? 'Nothing here for this topic yet' : opens, items, `skill-${s}`); };
   const audio = speechSupported();
   return (
     <div class="screen" ref={scroll}>
@@ -100,23 +101,23 @@ export function Practise({ onStart, onKana, onSettings }: { onStart: (title: str
 
       <button class="scope" name="choose-topics" onClick={() => setChoosing(true)}><span><small>Words from</small><b>{picked.length ? picked.join(', ') : 'All topics'}</b></span><span class="m">{d.size} {d.size === 1 ? 'word' : 'words'}<span class="chev" aria-hidden="true">›</span></span></button>
       <div class="drills">
-        {wordTile('今', 'Today', 'Due reviews, then new words', wrap(today), 'practise-today')}
-        {wordTile('直', 'Mistakes', 'Missed yesterday and today', d.mistakes, 'practise-mistakes')}
+        {wordTile('今', 'Today', today.length ? 'Due reviews, then new words' : 'Done for today', wrap(today), 'practise-today')}
+        {wordTile('直', 'Mistakes', d.mistakes.length ? 'Missed yesterday and today' : 'Nothing missed lately', d.mistakes, 'practise-mistakes')}
       </div>
 
       <h2 class="drill-h">Listen</h2>
       <div class="drills">
-        {skill('聞', 'listening', 'Listening', 'Hear it, pick the meaning')}
-        {skill('音', 'sound', 'Sound to word', 'Hear it, pick the Japanese')}
+        {skill('聞', 'listening', 'Listening', 'Hear it, pick the meaning', 'Opens after Recognition')}
+        {skill('音', 'sound', 'Sound to word', 'Hear it, pick the Japanese', 'Opens after Listening')}
         {audio && tile('文', 'Whole sentences', 'Catch what it says', null, () => setDrill('listen'), 'listen-sentences')}
         {tile('耳', 'Ear training', 'Long or short sound?', null, () => setDrill('ear'), 'long-or-short')}
-        {audio && tile('似', 'Look-alike kana', 'Hear it, pick the right one', lookalikes.length, () => onKana({ kind: 'review', items: lookalikes, title: 'Look-alikes' }), 'lookalike-drill')}
+        {audio && tile('似', 'Look-alike kana', lookalikes.length ? 'Hear it, pick the right one' : 'Opens once you know two that look alike', lookalikes.length, () => onKana({ kind: 'review', items: lookalikes, title: 'Look-alikes' }), 'lookalike-drill')}
       </div>
 
       <h2 class="drill-h">Write</h2>
       <div class="drills">
-        {skill('打', 'spelling', 'Spelling', 'Type the Japanese')}
-        {skill('写', 'dictation', 'Dictation', 'Hear it, type it')}
+        {skill('打', 'spelling', 'Spelling', 'Type the Japanese', 'Opens after Recall')}
+        {skill('写', 'dictation', 'Dictation', 'Hear it, type it', 'Opens after Sound to word')}
         {wordTile('変', 'Change the ending', d.forms.length ? 'Not, past, want to …' : d.anyForms ? 'Opens once you know a verb or an adjective' : 'Add a verb or an adjective first', d.forms, 'practise-forms')}
         {tile('筆', 'Write from memory', canWrite ? 'Kana, with your finger' : 'Opens with your first kana', canWrite ? Math.min(WRITE_ROUND, canWrite) : 0, () => setDrill('write'), 'write-kana')}
         {tile('作', 'Build sentences', 'Put the words in order', null, () => setDrill('build'), 'build-sentences')}
@@ -124,12 +125,12 @@ export function Practise({ onStart, onKana, onSettings }: { onStart: (title: str
 
       <h2 class="drill-h">Read</h2>
       <div class="drills">
-        {skill('読', 'recognition', 'Recognition', 'See it, pick the meaning')}
-        {skill('思', 'recall', 'Recall', 'Meaning first, pick the Japanese')}
-        {skill('仮', 'reading', 'Reading', 'See the word, give its reading')}
-        {skill('穴', 'gap', 'Fill the gap', 'Finish the sentence')}
+        {skill('読', 'recognition', 'Recognition', 'See it, pick the meaning', 'Opens with your first word')}
+        {skill('思', 'recall', 'Recall', 'Meaning first, pick the Japanese', 'Opens after Recognition')}
+        {skill('仮', 'reading', 'Reading', 'See the word, give its reading', 'Opens after Recognition')}
+        {skill('穴', 'gap', 'Fill the gap', 'Finish the sentence', 'Opens after Recall')}
         {tile('漢', 'Kanji in your words', kanjiCount < MIN_KANJI ? 'Opens with your first kanji words' : 'What each one means', kanjiCount < MIN_KANJI ? 0 : Math.min(10, kanjiCount), () => setDrill('kanji'), 'kanji-practice')}
-        {skill('飯', 'kanji', 'Look-alike kanji', 'Find the right spelling')}
+        {skill('飯', 'kanji', 'Look-alike kanji', 'Find the right spelling', 'Opens after Reading and Recall')}
       </div>
       <p class="m" style="margin-top:16px">Extra practice never moves a word forward on a day it is not due. A wrong answer still counts.</p>
 

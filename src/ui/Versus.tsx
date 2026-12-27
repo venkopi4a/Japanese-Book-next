@@ -6,9 +6,9 @@ export interface Side { text: string; reading?: string; meaning: string; say?: (
 /** After a wrong pick the card splits: what was asked on the left, what was picked on the right, each with its sound. */
 export function Versus({ asked, picked }: { asked: Side; picked: Side }) {
   const half = (label: string, s: Side) => (
-    <div class={`half${s.text.length > 5 ? ' long' : ''}`}>
+    <div class="half">
       <small>{label}</small>
-      <div class="w" lang="ja">{s.text}</div>
+      <div class="w" lang="ja" style={`--n:${s.text.length}`}>{s.text}</div>
       {s.reading && s.reading !== s.text && <div class="m" lang="ja">{s.reading}</div>}
       <div class="en">{s.meaning}</div>
       {s.say && <button type="button" class="say-inline" aria-label={`Hear ${s.text}`} onClick={s.say}><Icon name="speaker" size={18} /></button>}

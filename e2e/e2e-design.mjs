@@ -29,6 +29,8 @@ const seed = (count) => db(page, async ({ all, put, clear }, count) => {
 }, count);
 
 await step('tabs keep their place', async () => {
+  await tab('Practise');
+  ok('every closed drill says what opens it', await page.evaluate(() => { const l = [...document.querySelectorAll('.drill:disabled small')].map((x) => x.textContent); return l.length > 5 && l.every((x) => /^(Opens|Nothing|Done|Add a verb)/.test(x)); }), await page.evaluate(() => [...document.querySelectorAll('.drill:disabled small')].map((x) => x.textContent).join(' / ')));
   ok('four tabs and a + in the middle', (await page.$$eval('.tabbar button', (l) => l.map((x) => x.textContent.trim() || x.getAttribute('aria-label')))).join() === 'Today,Learn,Add a word,Practise,Notebook');
   await tab('Notebook');
   await page.evaluate(() => { document.querySelector('.tabs .screen').scrollTop = 900; }); await sleep(100);

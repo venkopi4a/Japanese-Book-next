@@ -11,7 +11,7 @@ import { listenRound, type ListenQuestion } from '../domain/listen';
 import { buildSentences } from '../domain/sentences';
 import { BuildSentence } from './BuildSentence';
 
-/** Words > Practise > Listen to sentences: 8 sentences by ear. Practice only, nothing is saved. */
+/** Practise > Listen to sentences: 8 sentences by ear. Practice only, nothing is saved. */
 export function ListenSentences({ onClose }: { onClose: () => void }) {
   const { words, states, profile } = useApp();
   const make = () => {

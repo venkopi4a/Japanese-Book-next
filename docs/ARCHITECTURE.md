@@ -67,6 +67,15 @@ Add > Look up a word searches `src/data/dictionary.json` (31,000 everyday words 
 - **Examples**: `src/data/word-sentences.json` says which sentence of `tatoeba.json` was checked and recorded for a word. `fillExamples` puts it first; words saved earlier get it once, and only while their examples are still the ones the app gave them.
 - **Mix-ups** (`src/domain/mixups.ts`): read from the stored wrong picks, nothing new is saved. **Look-alike kanji** (`src/domain/kanjiLook.ts`): `scripts/make-lookalikes.py` compares parts (KRADFILE) and drawn shapes; pairs that are two spellings of one word are left out.
 
+## v0.31: how the app moves
+- **Layers** (`src/ui/Layer.tsx`): `Page`, `Focus`, `Sheet`. Closing is just not rendering it any more: a copy of what was on the screen (`.ghost`, inert, no ids or names) slides away for 0.2 s while the app underneath already works. When one layer replaces another of its kind in the same moment, nothing slides.
+  Dragging: `src/domain/drag.ts` decides (pure, tested). Pages have `touch-action: pan-y`, so sideways is ours and up/down stays with the list. A sheet is only pulled when its list is at the top. Fields, drawing areas and rows that scroll sideways keep their touches.
+- **The + button** focuses a temporary field inside the tap (`wakeKeyboard`), because iPhones open the keyboard only during a tap; the real field takes over when the sheet is there. That sheet rises only a little (`soft`): an iPhone jumps when a field far off the screen gets the focus.
+- **Kept state** (`src/app/kept.ts`): scroll, view and filters of each tab, in memory only, cleared when another person starts.
+- **The sun** (`src/ui/Scene.tsx`): 0 to 1 from `planProgress`; every row of today's plan weighs the same, half done counts half. "Reviewed today" counts words that were due this morning (`wordsReviewedToday`), so extra practice does not move it. It moves after whatever covered Today has closed.
+- **What a round did** (`src/domain/moves.ts`): the schedule before the round next to the schedule after it. Nothing new is stored.
+- **Data format**: unchanged. One new small record per person, the order of the Notebook (`notebook-sort`, not in the backup).
+
 ## Planned for later stages
 Interface and design system (Stage 2), Supabase accounts, Row Level Security and sync (Stage 3),
 photo import through a secure server-side function (Stage 4), progress screens (Stage 5).

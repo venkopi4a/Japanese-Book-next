@@ -10,7 +10,7 @@ import { isGrammarDue, type GrammarQuiz } from '../domain/grammarReview';
 import { BuildSentence } from './BuildSentence';
 import { Hanamaru } from './Hanamaru';
 
-/** Words > Grammar: particles first, then the polite sentence endings. One short lesson each. */
+/** Learn > Grammar: particles first, then the polite sentence endings. One short lesson each. */
 export function GrammarList() {
   const { profile } = useApp();
   const [done, setDone] = useState(() => loadGrammar(profile.id));

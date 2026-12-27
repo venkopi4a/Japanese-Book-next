@@ -69,9 +69,16 @@ the unit tests still cover the rules behind them. Re-adding browser checks for t
 - Every recording was transcribed by Whisper; nobody has listened to all of them.
 - Not tested: a real iPhone, and whether the new questions feel like too much.
 
-### The 2-minute check on a real iPhone (from the Home Screen icon)
-1. Notebook > Add > Look up a word, type `tabemasu`. 食べる comes first and its Add button is not hidden by the keyboard.
+## How the app moves (v0.31.0)
+- Unit: `tests/design.test.ts` (dragging, the sun, what a round did, kana rows, brush, writing from memory, one set of timings and nothing that loops).
+- Browser: `e2e-design.mjs` with a simulated finger: tabs keep their place, swipe back (short drag, long drag, flick, scrolling), pull a sheet down, + opens into typing, flower on right and split card on wrong, round end, sun, strip, folded lessons, writing from memory, reduced motion. All other suites follow the new tabs.
+- Not tested: a real iPhone. A simulated finger cannot show whether a swipe fights with iOS's own gestures or whether the animations are smooth there.
+
+### The 3-minute check on a real iPhone (from the Home Screen icon)
+1. Tap +. The keyboard opens by itself. Type `tabemasu`: 食べる comes first and its Add button is not hidden by the keyboard.
 2. Same screen, A list: type three words, tap Look them up, tap one of the menus on the right. The page must not zoom in.
-3. Words > Practise > Practise a skill > Spelling. Answer two in a row: the keyboard stays open in between, and Check and Next stay above it.
-4. Get one wrong on purpose: the right answer and Next are both visible.
-5. Kana > Review chart > あ: does it sound natural, not robotic?
+3. Pull that sheet down by its handle: it closes, and the page behind does not scroll along.
+4. Notebook > any word, then swipe right from the left half of the screen: back to the same place in the list.
+5. Practise > Spelling. Answer two in a row: the keyboard stays open in between, and Check and Next stay above it.
+6. Get one wrong on purpose: the right answer and Next are both visible.
+7. Learn > Kana > See the chart > あ, and a word of your own: do they sound natural, not robotic?

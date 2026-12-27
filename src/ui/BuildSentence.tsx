@@ -13,7 +13,7 @@ import { buildSentences } from '../domain/sentences';
 /**
  * "Build it": the English sentence is shown and the Japanese is put together by tapping word tiles in order.
  * Tapping a placed tile sends it back. Check compares the spelled-out sentence, so two identical tiles (と … と)
- * may be placed in either order. Used by grammar lessons and reviews and by Words > Practise.
+ * may be placed in either order. Used by grammar lessons and reviews and by Practise.
  * heard: the sentence is played instead of shown in English. note: a reminder shown after a wrong answer.
  */
 export function BuildSentence({ q, last, heard, tag, note, onDone }: { q: BuildQuestion; last: boolean; heard?: boolean; tag?: string; note?: preact.ComponentChildren; onDone: (right: boolean) => void }) {
@@ -61,7 +61,7 @@ export function BuildSentence({ q, last, heard, tag, note, onDone }: { q: BuildQ
   );
 }
 
-/** Words > Practise > Build sentences: a round of 8 sentences built from tiles. Practice only, nothing is saved. */
+/** Practise > Build sentences: a round of 8 sentences built from tiles. Practice only, nothing is saved. */
 export function BuildPractice({ onClose }: { onClose: () => void }) {
   const { words, states } = useApp();
   const [round] = useState(() => {

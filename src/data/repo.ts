@@ -15,7 +15,7 @@ export const LIBRARY_MEANING_FIXES: Record<string, [string, string]> = {
   cet605l: ['this (topic particle)', 'as for … (topic particle)'], s53ei3r: ['happy / bright', 'bright, cheerful'],
 };
 
-export const APP_VERSION = '0.30.0';
+export const APP_VERSION = '0.31.0';
 const uuid = () => globalThis.crypto.randomUUID();
 
 export type NewWord = Partial<Word> & Pick<Word, 'text' | 'reading' | 'meaning'>;

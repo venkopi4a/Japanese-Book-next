@@ -8,7 +8,7 @@ import { speakWord, speechSupported } from '../app/speech';
 import { mulberry32 } from '../domain/distractors';
 import { kanjiRound, type KanjiQuestion } from '../domain/kanjiPractice';
 
-/** Words > Practise > Kanji in your words: ten questions about kanji the learner already met inside words. Nothing is saved. */
+/** Practise > Kanji in your words: ten questions about kanji the learner already met inside words. Nothing is saved. */
 export function KanjiPractice({ onClose }: { onClose: () => void }) {
   const { words, states, settings } = useApp();
   const { table, failed } = useKanjiTable(true);

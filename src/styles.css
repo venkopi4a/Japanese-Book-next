@@ -334,6 +334,7 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .hint-box { width: 100%; background: var(--sf); border: 1px solid var(--ru); border-radius: 14px; padding: 12px 14px; font-size: 15px; text-align: left; }
 .hint-box b { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--mu); }
 .example { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--sf2); border: 0; border-radius: 14px; padding: 10px 14px; }
+.example + .example { margin-top: 8px; }
 .example .j { font-size: 24px; }
 .example .m { flex: 1; font-size: 14px; }
 .sound-btn { width: 104px; height: 104px; flex: none; margin-inline: auto; padding: 0; border-radius: 50%; background: var(--sk2); border-color: var(--sk); color: var(--ink); }
@@ -630,8 +631,9 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .half + .half { border-left: 1px dashed var(--ru); background: var(--warn-bg); }
 @keyframes half-in { from { transform: scaleX(.8); opacity: 0 } }
 .half > small { font-size: 12px; font-weight: 700; color: var(--ok); } .half + .half > small { color: var(--warn); }
-.half .w { font-family: var(--serif); font-weight: 700; font-size: clamp(24px, 9vw, 38px); line-height: 1.2; overflow-wrap: anywhere; max-width: 100%; }
-.half.long .w { font-size: 22px; }
+.half .w { font-family: var(--serif); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; max-width: 100%; }
+.half .w { font-size: clamp(17px, calc((50vw - 44px) / var(--n)), 38px); }
+.half + .half .say-inline { border-color: var(--warn); }
 .half .en { font-family: inherit; font-weight: 600; font-size: 15px; line-height: 1.3; margin-top: 2px; overflow-wrap: anywhere; }
 .half .say-inline { margin-top: 6px; width: 44px; height: 44px; }
 .kb .half { padding: 10px 8px 6px; }

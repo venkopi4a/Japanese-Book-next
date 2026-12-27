@@ -1,7 +1,7 @@
 # Roadmap: the 15 improvements Venko picked (2026-12-27)
 
 From the full review of v0.26.0 (tests, real-browser probes, a simulated 120 days of use). Venko picked **all 15**.
-Everything is free: no server, no paid service. Milestones 1-3 were one pull request each. On 2026-12-27 Venko asked to skip milestone 4 and to build 5-8 one after the other in a single pull request (v0.30.0).
+Everything is free: no server, no paid service. Milestones 1-3 were one pull request each. On 2026-12-27 Venko asked to skip milestone 4 and to build 5-8 one after the other in a single pull request (v0.30.0). The same day he picked all twelve ideas of a design review; they went into the same pull request as v0.31.0.
 
 | Milestone | Version | Items | State |
 |---|---|---|---|
@@ -13,6 +13,7 @@ Everything is free: no server, no paid service. Milestones 1-3 were one pull req
 | 6 Sentence listening, grammar on a schedule | 0.30 | 9, 10 | done |
 | 7 Natural voice for own words | 0.30 | 11 | done |
 | 8 Repeating mistakes, kanji practice | 0.30 | 14, 15 | done |
+| Design: how the app looks, moves and is found | 0.31 | the 12 ideas of the design review | done |
 
 ## The items, with the evidence
 1. **One review schedule per word instead of eight.** *Done in 0.28* (final rule on the real code: 24 due on day 30, 48 on day 120, 531 of 600 words typed right; 66 due and 534 typed at 80% right). Eight skills, each with its own boxes, cost about 34 questions per word. Simulated at 5 new words a day and

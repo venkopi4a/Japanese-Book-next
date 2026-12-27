@@ -10,7 +10,7 @@ import type { Word } from '../domain/types';
 
 export const useMixUps = (): MixUp[] => { const { words, attempts } = useApp(); return useMemo(() => mixUps(words, attempts, Date.now()), [words, attempts]); };
 
-/** Words > Practise: the pairs that keep being taken for each other. Nothing is shown when there are none. */
+/** Practise: the pairs that keep being taken for each other. Nothing is shown when there are none. */
 export function MixUpList({ pairs, onOpen }: { pairs: MixUp[]; onOpen: (p: MixUp) => void }) {
   if (!pairs.length) return null;
   return (

@@ -18,7 +18,7 @@ function offlineWorker(): Plugin {
       const built = Object.values(bundle);
       const entry = built.find((f) => f.type === 'chunk' && f.isEntry)?.fileName;
       if (!entry || !bundle['index.html']) this.error('The offline worker needs index.html and the start script.');
-      const extras = ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'favicon-32.png', 'art-banner.jpg'];
+      const extras = ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'favicon-32.png'];
       // the app's own voice recordings: names stay the same when a word is recorded again, so changes are seen by content
       const audio = Object.fromEntries((existsSync('public/audio') ? readdirSync('public/audio') : []).filter((f) => f.endsWith('.m4a')).sort()
         .map((f) => [`audio/${f}`, hash(readFileSync(`public/audio/${f}`))]));

@@ -7,7 +7,7 @@ import type { Word } from '../domain/types';
 const keyOf = (text: string, reading: string) => `${text.normalize('NFKC')}|${reading.normalize('NFKC')}`;
 
 /**
- * Add > A list: paste or type several words (one per line, or separated by commas), in English, romaji or Japanese.
+ * + > A list: paste or type several words (one per line, or separated by commas), in English, romaji or Japanese.
  * Each is looked up in the built-in dictionary and the best match is pre-picked; the learner can pick another match
  * or untick a row, then adds them all at once. Words already in the notebook are shown but not ticked.
  */

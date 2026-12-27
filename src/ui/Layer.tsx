@@ -50,7 +50,7 @@ function followFinger(node: HTMLElement, mover: HTMLElement, axis: Axis, onClose
     if (!s) return;
     const t = e.touches[0]!, dx = t.clientX - s.x, dy = t.clientY - s.y;
     if (!s.on) {
-      if (!e.cancelable) { s = null; return; } // the list is already scrolling: it keeps the finger
+      if (axis === 'y' && !e.cancelable) { s = null; return; } // the list is already scrolling: it keeps the finger. A swipe back also works while the page is still gliding.
       const what = dragIntent(axis, dx, dy);
       if (what === 'leave' || (what === 'drag' && s.scroller && s.scroller.scrollTop > 0)) { s = null; return; }
       if (what === 'wait') { if (axis === 'y' && dy > Math.abs(dx) && s.scroller!.scrollTop <= 0) e.preventDefault(); return; } // pulling a list that is at its top: do not let it bounce first
