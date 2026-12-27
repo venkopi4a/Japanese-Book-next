@@ -22,10 +22,12 @@ await page.evaluateOnNewDocument(() => {
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = (n) => page.screenshot({ path: `${OUT}/${n}.png` });
-const txt = () => page.evaluate(() => document.body.innerText);
+const txt = () => page.evaluate(() => [...document.body.querySelectorAll(':scope > :not(.ghost, script)')].map((e) => e.innerText).join('\n'));
 const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-const click = async (t, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled), t, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
-const tab = async (n) => { await page.evaluate((n) => [...document.querySelectorAll('.tabbar button')].find((e) => e.textContent.trim().endsWith(n))?.click(), n); await sleep(250); };
+const click = async (t, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled && !e.closest('.ghost')), t, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
+const go = (n, sel) => page.evaluate((n, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().endsWith(n))?.click(), n, sel);
+/** Kana, Words and Grammar are views of the Learn tab; the chart is one link further. */
+const tab = async (n) => { const inside = ['Kana', 'Words', 'Grammar', 'Chart'].includes(n); await go(inside ? 'Learn' : n, '.tabbar button'); await sleep(250); if (inside) { await go(n === 'Chart' ? 'Kana' : n, '.seg-toggle button'); await sleep(250); } if (n === 'Chart' && await page.$('button[name=open-chart]')) { await page.click('button[name=open-chart]'); await sleep(250); } };
 const allOf = (store) => page.evaluate(async (store) => { const d = await new Promise((res) => { const r = indexedDB.open('jb:/Japanese-Book-next/:local'); r.onsuccess = () => res(r.result); }); return new Promise((res) => { const q = d.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result); }); }, store);
 const step = async (n, f) => { try { await f(); } catch (e) { ok(n, false, 'threw: ' + e.message); } };
 
@@ -38,9 +40,10 @@ const results = () => page.evaluate(() => [...document.querySelectorAll('[data-r
 const typeQ = async (t) => { await page.focus('input[name=english]'); await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control'); await page.keyboard.press('Backspace'); await page.type('input[name=english]', t); await sleep(700); };
 
 await step('open the lookup from the Add menu', async () => {
-  await tab('Notebook'); await click('Add'); await sleep(300);
-  ok('the menu says "Look up a word"', /Look up a word/.test(await txt()));
-  await click('Look up a word'); await page.waitForSelector('input[name=english]'); await sleep(400);
+  await tab('Notebook'); await page.click('.tab-add');
+  await page.waitForSelector('input[name=english]');
+  ok('+ opens straight into typing', await page.evaluate(() => document.activeElement?.name === 'english'));
+  await sleep(400);
   ok('it shows a hint and the English box', /English letters/.test(await txt()));
   ok('the box has focus', await page.evaluate(() => document.activeElement?.getAttribute('name') === 'english'));
   await shot('l01-empty');
@@ -82,7 +85,7 @@ await step('a word already in the notebook cannot be added twice', async () => {
   const r = await results();
   ok('猫 shows "Added"', /Added/.test(r[0] || ''));
   await click('Done'); await sleep(300);
-  await click('Add'); await sleep(300); await click('Look up a word'); await page.waitForSelector('input[name=english]'); await sleep(300);
+  await page.click('.tab-add'); await page.waitForSelector('input[name=english]'); await sleep(300);
   await typeQ('cat');
   const r2 = await results();
   ok('reopened: 猫 shows "In notebook" and is disabled', /In notebook/.test(r2[0] || '') && await page.evaluate(() => document.querySelector('[data-result] button').disabled), r2[0]);
@@ -144,7 +147,7 @@ await step('no match and the by-hand fallback', async () => {
   await typeQ('qzxqzx');
   ok('it says there is no match', /No match for/.test(await txt()));
   await shot('l04-nomatch');
-  await click('Can'); await sleep(400);
+  await click('Add it by hand'); await sleep(500);
   ok('"Add it by hand" opens the old form', /Add word/.test(await txt()));
 });
 
@@ -152,7 +155,7 @@ await step('the dictionary works offline', async () => {
   await page.reload({ waitUntil: 'networkidle0' }); await sleep(2500); // let the service worker finish precaching
   await page.setOfflineMode(true);
   await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {}); await page.waitForSelector('.tabbar', { timeout: 15000 }); await sleep(500);
-  await tab('Notebook'); await click('Add'); await sleep(300); await click('Look up a word'); await page.waitForSelector('input[name=english]'); await sleep(400);
+  await tab('Notebook'); await page.click('.tab-add'); await page.waitForSelector('input[name=english]'); await sleep(400);
   await typeQ('dog');
   const r = await results();
   ok('offline: "dog" gives 犬', /^犬 いぬ inu/.test(r[0] || ''), r[0]);
@@ -162,14 +165,15 @@ await step('the dictionary works offline', async () => {
 await step('own words first, and "Learn these now"', async () => {
   await click('Done'); await sleep(300); await tab('Today');
   ok('the next word lesson on Today is made of the words added, not the starter list', await page.evaluate(() => { const r = document.querySelector('[data-plan=wl]').textContent; return /My words/.test(r) && /猫/.test(r) && /食べる/.test(r); }), await page.evaluate(() => document.querySelector('[data-plan=wl]').textContent));
-  ok('My words is the first topic to practise', await page.evaluate(() => /^My words5$/.test(document.querySelector('.chips .chip').textContent)), await page.evaluate(() => document.querySelector('.chips').textContent));
   await shot('l06-today-own-first');
   await tab('Words'); await sleep(200);
   ok('My words is the first unit', await page.evaluate(() => /My words/.test(document.querySelector('.wpath .unit').textContent)));
   await shot('l07-path-own-first');
-  await click('Practise', '.seg-toggle button'); await sleep(200); await click('My words', '.chip'); await sleep(200);
-  ok('Practise can be limited to my own words', /5 words in your selection/.test(await txt()));
-  await tab('Notebook'); await click('Add'); await sleep(300); await click('Look up a word'); await page.waitForSelector('input[name=english]'); await sleep(300);
+  await tab('Practise'); await page.click('button[name=choose-topics]'); await sleep(400);
+  ok('My words is the first topic to practise', await page.evaluate(() => /^My words\s*5$/.test(document.querySelectorAll('.sheet .chip')[1].textContent)), await page.evaluate(() => document.querySelector('.sheet .chips').textContent));
+  await click('My words', '.sheet .chip'); await sleep(200); await click('Done', '.sheet button'); await sleep(400);
+  ok('Practise can be limited to my own words', /My words\s+5 words/.test(await txt()));
+  await tab('Notebook'); await page.click('.tab-add'); await page.waitForSelector('input[name=english]'); await sleep(300);
   ok('nothing to learn before something is added', !(await page.$('[name=learn-now]')));
   await page.click('button[name=list-mode]'); await sleep(200);
   await page.type('textarea[name=word-list]', 'dog\nmoon'); await page.click('button[name=look-up-list]'); await sleep(500); await page.click('button[name=add-list]'); await sleep(700);

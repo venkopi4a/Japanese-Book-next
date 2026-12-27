@@ -93,12 +93,10 @@ await step('an answer that is also right is a hint, not a miss', async () => {
 await step('looking words up with the keyboard open', async () => {
   await click(page, 'Notebook', '.tabbar button'); await sleep(200);
   ok('no small fields in the notebook', (await small()).length === 0, (await small()).join(', '));
-  await click(page, 'Add'); await sleep(300);
-  const first = await page.evaluate(() => document.querySelector('.sheet .btn').textContent);
-  ok('looking up is the first way to add', /^Look up a word/.test(first), first);
-  ok('the texts in the menu fit', await page.evaluate(() => [...document.querySelectorAll('.sheet .btn')].every((x) => x.scrollWidth <= x.clientWidth)));
-  await shot(page, 't05-add-menu');
-  await click(page, 'Look up a word'); await page.waitForSelector('input[name=english]'); await page.click('input[name=english]'); await keyboard(true);
+  await page.click('.tab-add'); await page.waitForSelector('input[name=english]'); await sleep(400);
+  ok('+ puts the cursor in the field at once', (await focused()) === 'English word', await focused());
+  ok('the texts in the sheet fit', await page.evaluate(() => [...document.querySelectorAll('.sheet .btn')].every((x) => x.scrollWidth <= x.clientWidth)));
+  await shot(page, 't05-add'); await keyboard(true);
   await page.type('input[name=english]', 'tabemasu'); await sleep(900);
   const sheet = await box('.sheet'), field = await box('input[name=english]');
   ok('the sheet ends where the keyboard starts', sheet.bottom <= KEYBOARD_TOP && field.top >= 0 && field.bottom < KEYBOARD_TOP, JSON.stringify({ sheet, field }));

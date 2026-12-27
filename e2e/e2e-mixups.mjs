@@ -37,7 +37,7 @@ await step('reviews', async () => {
       // 学校: wrong once, then right
       const wrongNow = !card;
       const picked = await page.evaluate((wrong) => { const o = [...document.querySelectorAll('.opt')].find((e) => (e.textContent.startsWith('school')) !== wrong); o.click(); return o.textContent; }, wrongNow); await sleep(600);
-      if (wrongNow) { ok('a wrong pick says which word that was', /You picked .+: /.test(await sheet()) && (await sheet()).includes(picked), picked); await shot(page, 'x01-picked'); await click(page, 'Next'); } await sleep(700);
+      if (wrongNow) { ok('a wrong pick is shown next to the right word', await page.evaluate((p) => { const v = document.querySelector('[data-versus]'); return !!v && /Asked/.test(v.innerText) && /You picked/.test(v.innerText) && v.innerText.includes(p); }, picked), picked); await shot(page, 'x01-picked'); await click(page, 'Next'); } await sleep(700);
     }
   }
   ok('both came up', card && kanji);
@@ -47,7 +47,7 @@ await step('reviews', async () => {
 });
 
 await step('side by side', async () => {
-  await click(page, 'Words', '.tabbar button'); await sleep(300); await click(page, 'Practise'); await sleep(300);
+  await click(page, 'Practise', '.tabbar button'); await sleep(300);
   ok('the pair is listed', /You mix these up/.test(await text(page)) && /2 times/.test(await page.$eval('[data-mixups]', (e) => e.innerText))); await shot(page, 'x05-practise');
   await page.click('[data-mixups] .row'); await sleep(500);
   ok('both words are shown together', (await page.$$('.pair-card')).length === 2); await shot(page, 'x06-pair');

@@ -22,10 +22,12 @@ await page.evaluateOnNewDocument(() => {
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = (n) => page.screenshot({ path: `${OUT}/${n}.png` });
-const txt = () => page.evaluate(() => document.body.innerText);
+const txt = () => page.evaluate(() => [...document.body.querySelectorAll(':scope > :not(.ghost, script)')].map((e) => e.innerText).join('\n'));
 const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-const click = async (t, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled), t, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
-const tab = async (n) => { await page.evaluate((n) => [...document.querySelectorAll('.tabbar button')].find((e) => e.textContent.trim().endsWith(n))?.click(), n); await sleep(250); };
+const click = async (t, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled && !e.closest('.ghost')), t, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
+const go = (n, sel) => page.evaluate((n, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().endsWith(n))?.click(), n, sel);
+/** Kana, Words and Grammar are views of the Learn tab; the chart is one link further. */
+const tab = async (n) => { const inside = ['Kana', 'Words', 'Grammar', 'Chart'].includes(n); await go(inside ? 'Learn' : n, '.tabbar button'); await sleep(250); if (inside) { await go(n === 'Chart' ? 'Kana' : n, '.seg-toggle button'); await sleep(250); } if (n === 'Chart' && await page.$('button[name=open-chart]')) { await page.click('button[name=open-chart]'); await sleep(250); } };
 const allOf = (store) => page.evaluate(async (store) => { const d = await new Promise((res) => { const r = indexedDB.open('jb:/Japanese-Book-next/:local'); r.onsuccess = () => res(r.result); }); return new Promise((res) => { const q = d.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result); }); }, store);
 const step = async (n, f) => { try { await f(); } catch (e) { ok(n, false, 'threw: ' + e.message); } };
 

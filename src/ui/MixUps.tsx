@@ -72,7 +72,7 @@ export function MixUpDrill({ pair, onClose }: { pair: Pick<MixUp, 'a' | 'b'>; on
             <div class="hint">{q.kind === 'sound' ? 'Which one do you hear?' : q.kind === 'word' ? 'What does it mean?' : 'Which one is it?'}</div>
             {picked === q.word && <Hanamaru />}
           </div>
-          <div class="opts">
+          <div class="opts" key={`o${i}`}>
             {both.map((w) => <button key={w.id} class={`opt${q.kind === 'word' ? '' : ' ja'}${!picked ? '' : w === q.word ? ' good' : w === picked ? ' bad' : ' dim'}`} lang={q.kind === 'word' ? undefined : 'ja'} disabled={!!picked} onClick={() => pick(w)}>{q.kind === 'word' ? w.meaning : w.text}</button>)}
           </div>
         </div></div>

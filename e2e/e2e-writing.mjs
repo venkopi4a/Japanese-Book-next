@@ -22,10 +22,12 @@ await page.evaluateOnNewDocument(() => {
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = (n) => page.screenshot({ path: `${OUT}/${n}.png` });
-const txt = () => page.evaluate(() => document.body.innerText);
+const txt = () => page.evaluate(() => [...document.body.querySelectorAll(':scope > :not(.ghost, script)')].map((e) => e.innerText).join('\n'));
 const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-const click = async (t, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled), t, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
-const tab = async (n) => { await page.evaluate((n) => [...document.querySelectorAll('.tabbar button')].find((e) => e.textContent.trim().endsWith(n))?.click(), n); await sleep(250); };
+const click = async (t, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled && !e.closest('.ghost')), t, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
+const go = (n, sel) => page.evaluate((n, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().endsWith(n))?.click(), n, sel);
+/** Kana, Words and Grammar are views of the Learn tab; the chart is one link further. */
+const tab = async (n) => { const inside = ['Kana', 'Words', 'Grammar', 'Chart'].includes(n); await go(inside ? 'Learn' : n, '.tabbar button'); await sleep(250); if (inside) { await go(n === 'Chart' ? 'Kana' : n, '.seg-toggle button'); await sleep(250); } if (n === 'Chart' && await page.$('button[name=open-chart]')) { await page.click('button[name=open-chart]'); await sleep(250); } };
 const allOf = (store) => page.evaluate(async (store) => { const d = await new Promise((res) => { const r = indexedDB.open('jb:/Japanese-Book-next/:local'); r.onsuccess = () => res(r.result); }); return new Promise((res) => { const q = d.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result); }); }, store);
 const step = async (n, f) => { try { await f(); } catch (e) { ok(n, false, 'threw: ' + e.message); } };
 
@@ -75,7 +77,7 @@ await step('lesson card', async () => {
 });
 
 await step('chart detail', async () => {
-  await tab('Kana'); await click('Review chart', '.seg-toggle button'); await sleep(200);
+  await tab('Chart'); await sleep(200);
   ok('the chart explains where hiragana comes from', /Where hiragana comes from/i.test(await txt()));
   await page.evaluate(() => [...document.querySelectorAll('.kcell[aria-label]')].find((e) => e.getAttribute('aria-label').startsWith('い '))?.click()); await sleep(400);
   await page.waitForSelector('.kana-detail .stroke-box path.stk'); await sleep(2300);
@@ -98,7 +100,7 @@ await step('chart detail', async () => {
   ok('a combination explains how to write the small kana', /small one about half the size/.test(tc) && !(await page.$('.kana-detail .stroke-box')));
   await shot('w04-combo-detail');
   await page.evaluate(() => document.querySelector('.kana-detail button[aria-label="Close"]')?.click()); await sleep(250);
-  await click('Katakana', '.chip'); await sleep(200);
+  await click('Katakana', '.seg-toggle button'); await sleep(200);
   await page.evaluate(() => [...document.querySelectorAll('.kcell[aria-label]')].find((e) => e.getAttribute('aria-label').startsWith('シ '))?.click()); await sleep(400);
   await page.waitForSelector('.kana-detail .stroke-box path.stk');
   { const t = await txt(); ok('katakana show strokes, the kanji origin 之 and a picture hook', (await page.$$eval('.kana-detail .stroke-box path.stk', (e) => e.length)) >= 1 && /Why it looks like this/i.test(t) && /之/.test(t) && /Remember it as/i.test(t)); }
@@ -107,7 +109,7 @@ await step('chart detail', async () => {
 });
 
 await step('tracing', async () => {
-  await tab('Kana'); await click('Review chart', '.seg-toggle button'); await click('Hiragana', '.chip'); await sleep(200);
+  await tab('Chart'); await click('Hiragana', '.seg-toggle button'); await sleep(200);
   await page.evaluate(() => [...document.querySelectorAll('.kcell[aria-label]')].find((e) => e.getAttribute('aria-label').startsWith('あ '))?.click()); await sleep(400);
   ok('the kana sheet offers "Try writing it"', /Try writing it/.test(await txt()));
   await click('Try writing it'); await sleep(400); await page.waitForSelector('.trace-box');
@@ -115,21 +117,21 @@ await step('tracing', async () => {
   await shot('w07-trace-start');
   // wrong: starts in the wrong place
   await drag(await strokeScreen('あ', 0, { dy: 45 }));
-  ok('a stroke from the wrong place is refused with a hint, and stays on stroke 1', /Start at the number/.test(await tmsg()) && (await page.$$eval('.trace-box .stk', (e) => e.length)) === 0, await tmsg());
+  ok('a stroke from the wrong place is refused with a hint, and stays on stroke 1', /Start at the number/.test(await tmsg()) && (await page.$$eval('.trace-box .ink.fresh', (e) => e.length)) === 0, await tmsg());
   // wrong: drawn backwards
   await drag(await strokeScreen('あ', 0, { rev: true }));
   ok('a stroke drawn backwards is refused, and after two misses the stroke is shown', /other way/.test(await tmsg()) && !!(await page.$('.trace-box .tr-help')), await tmsg());
   await shot('w08-trace-help');
   // right: stroke 1, with a small wobble
   await drag(await strokeScreen('あ', 0, { dx: 3, dy: -2 }));
-  ok('a good stroke is kept and the next one is asked for', /Stroke 2 of 3|Next stroke/.test(await tmsg()) && (await page.$$eval('.trace-box .stk', (e) => e.length)) === 1, await tmsg());
+  ok('a good stroke is kept and the next one is asked for', /Stroke 2 of 3|Next stroke/.test(await tmsg()) && (await page.$$eval('.trace-box .ink.fresh', (e) => e.length)) === 1, await tmsg());
   ok('the help disappears after a good stroke', !(await page.$('.trace-box .tr-help')));
   // a straight line instead of the curve of stroke 3 is refused later; first do stroke 2 properly
   await drag(await strokeScreen('あ', 1));
   await drag(await strokeScreen('あ', 2, { straight: true }));
-  ok('a straight shortcut for the looping stroke is refused', /shape|guide|whole|end/i.test(await tmsg()) && (await page.$$eval('.trace-box .stk', (e) => e.length)) === 2, await tmsg());
+  ok('a straight shortcut for the looping stroke is refused', /shape|guide|whole|end/i.test(await tmsg()) && (await page.$$eval('.trace-box .ink.fresh', (e) => e.length)) === 2, await tmsg());
   await drag(await strokeScreen('あ', 2));
-  ok('finishing the last stroke says well done', /Well done/.test(await tmsg()) && (await page.$$eval('.trace-box .stk', (e) => e.length)) === 3, await tmsg());
+  ok('finishing the last stroke says well done', /Well done/.test(await tmsg()) && (await page.$$eval('.trace-box .ink.fresh', (e) => e.length)) === 3, await tmsg());
   await shot('w09-trace-done');
   // from memory: hide the guide and go again
   await click('Again, from memory'); await sleep(200);

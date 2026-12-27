@@ -34,8 +34,8 @@ await step('a due verb asks for its first form', async () => {
 });
 
 await step('the drill in Practise', async () => {
-  await click(page, 'Words', '.tabbar button'); await sleep(300); await click(page, 'Practise'); await sleep(300);
-  await click(page, 'Change the ending'); await sleep(500);
+  await click(page, 'Practise', '.tabbar button'); await sleep(300);
+  await page.click('button[name=practise-forms]'); await sleep(500);
   const seen = {};
   for (let i = 0; i < 4 && (await page.$(answer)); i++) {
     const w = await page.$eval('.qcard .ja', (e) => e.textContent), cue = await page.$eval('.qcard .cue', (e) => e.textContent), before = (await mine()).length;
@@ -54,7 +54,7 @@ await step('the drill in Practise', async () => {
   }
   ok('both words were asked', seen.hint && (await mine()).length === 4, String((await mine()).length));
   await sleep(300); await click(page, 'Done'); await sleep(400);
-  const due = await page.evaluate(() => document.body.innerText);
+  const due = await page.evaluate(() => [...document.body.querySelectorAll(':scope > :not(.ghost, script)')].map((e) => e.innerText).join('\n'));
   ok('back in Practise', /Change the ending/.test(due));
 });
 

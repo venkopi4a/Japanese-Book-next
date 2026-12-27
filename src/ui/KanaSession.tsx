@@ -189,7 +189,7 @@ export function KanaSession({ mode, onClose, onStart }: { mode: KanaMode; onClos
           <div class="hint">{listening ? 'Listen, then tap the kana you hear' : 'Which sound is this?'}</div>
           {right && <Hanamaru />}
         </div>}
-        <div class="opts grid2">
+        <div class="opts grid2" key={`o${step.uid}`}>
           {question.options.map((o) => {
             const cls = !picked ? '' : o === question.answer ? ' good' : o === picked ? ' bad' : ' dim';
             return <button key={o} class={`opt${listening ? ' ja kana-opt' : ' sound-opt'}${cls}`} lang={listening ? 'ja' : undefined} disabled={!!picked} onClick={() => answer(o)}>{o}</button>;

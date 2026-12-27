@@ -58,7 +58,7 @@ await step('with no word due, grammar gets its own row', async () => {
 });
 
 await step('listening to sentences', async () => {
-  await click(page, 'Words', '.tabbar button'); await sleep(300); await click(page, 'Practise'); await sleep(300);
+  await click(page, 'Practise', '.tabbar button'); await sleep(300);
   await page.click('[name=listen-sentences]'); await sleep(500);
   let meaning = 0, builds = 0;
   for (let i = 0; i < 8; i++) {

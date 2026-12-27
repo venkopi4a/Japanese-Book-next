@@ -168,7 +168,7 @@ export function WordSession({ lesson, onClose, onStart }: { lesson: WordLesson; 
         </div>}
         {ex.type === 'flashcard'
           ? <div class="opts grid2"><button class="opt" disabled={!!picked} onClick={() => answer(ex.answer)}>I knew it</button><button class="opt" disabled={!!picked} onClick={() => answer('')}>I didn't</button></div>
-          : <div class="opts">{ex.options.map((o) => {
+          : <div class="opts" key={`o${step.uid}`}>{ex.options.map((o) => {
             const cls = !picked ? '' : o === ex.answer ? ' good' : o === picked ? ' bad' : ' dim';
             return <button key={o} class={`opt${cls}`} disabled={!!picked} onClick={() => answer(o)}>{o}</button>;
           })}</div>}

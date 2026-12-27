@@ -67,7 +67,7 @@ export function LookupSheet({ onClose, onManual, onPhoto, onResume, onLearn }: {
         <div style="margin-top:6px" aria-live="polite">
           {failed && <p class="m">The dictionary could not load. Check your connection once, then try again.</p>}
           {!failed && !ix && typed && <p class="m">Loading the dictionary…</p>}
-          {ix && !typed && <p class="m">Type it in English (<b>cat</b>, <b>to eat</b>) or the Japanese word in English letters (<b>neko</b>, <b>tabemasu</b>), then pick the right one.</p>}
+          {!typed && <p class="m">Type it in English (<b>cat</b>, <b>to eat</b>) or the Japanese word in English letters (<b>neko</b>, <b>tabemasu</b>), then pick the right one.</p>}
           {ix && typed && !results.length && <p class="m">No match for “{debounced.trim()}”. Check the spelling, try a simpler word (cat instead of kitten), or add it by hand below.</p>}
           {results.map((m) => {
             const k = keyOf(m.text, m.reading);

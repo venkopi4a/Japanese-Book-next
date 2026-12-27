@@ -163,6 +163,9 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 /* let go before it was far enough: back to where it was. While a finger moves it, nothing may ease */
 .overlay.page, .sheet { transition: transform var(--t-mid) var(--out); }
 .dragging { transition: none !important; }
+/* sideways belongs to the swipe back, up and down to the list; the handle of a sheet is only for pulling */
+.overlay.page, .overlay.page .screen, .overlay.page .q { touch-action: pan-y; }
+.grab { touch-action: none; }
 .ghost { pointer-events: none; }
 .ghost, .ghost * { animation: none !important; transition: none !important; }
 .overlay > .inner { width: 100%; max-width: 560px; height: 100%; display: flex; flex-direction: column; position: relative; }
@@ -682,3 +685,4 @@ textarea.input { padding: 12px 14px; min-height: 84px; resize: vertical; }
 .write-ask .roma-big { font-size: 44px; }
 .write-ask .sound-btn { width: 60px; height: 60px; margin: 0; }
 .word-row > span:first-child { flex: 0 1 auto; min-width: 45%; } .word-row > span:last-child { min-width: 0; }
+.showing { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: 4px 0 -10px; color: var(--mu); font-size: 14px; }

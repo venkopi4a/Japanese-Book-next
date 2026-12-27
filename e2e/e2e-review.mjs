@@ -80,11 +80,11 @@ await step('a word shows its one review date', async () => {
 await step('editing a word keeps every example', async () => {
   await db(page, async ({ all, put }) => {
     const w = (await all('words'))[0], now = Date.now();
-    await put('words', [{ ...w, id: 'own1', text: '傘', reading: 'かさ', meaning: 'umbrella', kind: 'noun', topic: null, source: 'user', libraryId: null, createdAt: now, updatedAt: now, examples: [{ ja: '傘があります。', en: 'There is an umbrella.' }, { ja: 'これは傘です。', en: 'This is an umbrella.' }] }]);
+    await put('words', [{ ...w, id: 'own1', text: '雨傘', reading: 'あまがさ', meaning: 'umbrella', kind: 'noun', topic: null, source: 'user', libraryId: null, createdAt: now, updatedAt: now, examples: [{ ja: '傘があります。', en: 'There is an umbrella.' }, { ja: 'これは傘です。', en: 'This is an umbrella.' }] }]);
   });
   await open(); await click(page, 'Notebook', '.tabbar button'); await sleep(300);
-  await page.type('input[type=search], input[placeholder^=Search]', '傘'); await sleep(300);
-  await click(page, '傘', '.screen button, .screen .word-row, .screen [role=button]'); await sleep(400);
+  await page.type('input[type=search], input[placeholder^=Search]', '雨傘'); await sleep(300);
+  await click(page, '雨傘', '.screen button, .screen .word-row, .screen [role=button]'); await sleep(400);
   await click(page, 'Edit'); await sleep(300);
   ok('both examples can be edited', (await page.$$('input[name^=example-]')).length === 2);
   await page.type('input[name=meaning]', ' (rain)'); await click(page, 'Save'); await sleep(500);
@@ -113,7 +113,7 @@ await step('a deleted person leaves nothing behind', async () => {
   await page.evaluate(() => { const x = [...document.querySelectorAll('.sheet .btn.danger')].find((x) => /Delete/.test(x.textContent)); setTimeout(() => x.click(), 50); });
   await sleep(2500); await page.waitForSelector('input[name=person]');
   await page.type('input[name=person]', 'Krisi'); await click(page, 'Start'); await page.waitForSelector('.tabbar'); await sleep(500);
-  await click(page, 'Words', '.tabbar button'); await sleep(200); await click(page, 'Grammar', '.seg-toggle button'); await sleep(300);
+  await click(page, 'Learn', '.tabbar button'); await sleep(200); await click(page, 'Grammar', '.seg-toggle button'); await sleep(300);
   ok('a new person starts with no grammar scores', !/Best/.test(await text(page)));
 });
 

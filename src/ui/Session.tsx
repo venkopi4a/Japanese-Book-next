@@ -272,7 +272,7 @@ export function Session({ title, items, left = 0, onMore, onClose, onAgain }: { 
 
         {ex.type === 'flashcard' && !fb && <div class="opts"><button class="opt" onClick={() => submit('yes')}>I knew it</button><button class="opt" onClick={() => submit('no')}>I didn’t</button></div>}
         {ex.options.length > 0 && (
-          <div class="opts">
+          <div class="opts" key={`o${q.uid}`}>
             {ex.options.map((o) => {
               const cls = !fb ? '' : o === ex.answer ? ' good' : o === fb.picked ? ' bad' : ' dim';
               return <button key={o} class={`opt${ex.optionsJa ? ' ja' : ''}${cls}`} lang={ex.optionsJa ? 'ja' : undefined} disabled={!!fb} onClick={() => submit(o)}>{o}{ex.optionHelp[o] && <small class="ohelp" lang="ja">{ex.optionHelp[o]}</small>}</button>;

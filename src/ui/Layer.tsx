@@ -50,12 +50,13 @@ function followFinger(node: HTMLElement, mover: HTMLElement, axis: Axis, onClose
     if (!s) return;
     const t = e.touches[0]!, dx = t.clientX - s.x, dy = t.clientY - s.y;
     if (!s.on) {
+      if (!e.cancelable) { s = null; return; } // the list is already scrolling: it keeps the finger
       const what = dragIntent(axis, dx, dy);
       if (what === 'leave' || (what === 'drag' && s.scroller && s.scroller.scrollTop > 0)) { s = null; return; }
-      if (what === 'wait') return;
+      if (what === 'wait') { if (axis === 'y' && dy > Math.abs(dx) && s.scroller!.scrollTop <= 0) e.preventDefault(); return; } // pulling a list that is at its top: do not let it bounce first
       s.on = true; mover.classList.add('dragging');
     }
-    e.preventDefault(); // the page stays put while the layer moves
+    if (e.cancelable) e.preventDefault(); // the page stays put while the layer moves
     s.moved = Math.max(0, axis === 'x' ? dx : dy); put(s.moved);
   };
   const end = (e: TouchEvent) => {

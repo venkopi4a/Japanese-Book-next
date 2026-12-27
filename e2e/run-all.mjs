@@ -22,7 +22,7 @@ if (variant.status) { console.log(variant.out + variant.err); process.exit(1); }
 await chromium.executablePath();
 
 // longest first; every suite has its own port, its own browser and its own data
-const queue = ['e2e-kana.mjs', 'e2e-photo.mjs', 'e2e.mjs', 'offline.mjs', 'e2e-review.mjs', 'e2e-typing.mjs', 'e2e-writing.mjs', 'e2e-forms.mjs', 'e2e-sentences.mjs', 'e2e-mixups.mjs', 'e2e-voice.mjs', 'e2e-lookup.mjs', 'e2e-backup.mjs', 'e2e-fail.mjs'];
+const queue = ['e2e-kana.mjs', 'e2e-photo.mjs', 'e2e.mjs', 'offline.mjs', 'e2e-review.mjs', 'e2e-typing.mjs', 'e2e-design.mjs', 'e2e-writing.mjs', 'e2e-forms.mjs', 'e2e-sentences.mjs', 'e2e-mixups.mjs', 'e2e-voice.mjs', 'e2e-lookup.mjs', 'e2e-backup.mjs', 'e2e-fail.mjs'];
 const jobs = Number(process.env.E2E_JOBS) || Math.max(1, Math.min(3, os.cpus().length - 1));
 let failed = 0, total = 0;
 await Promise.all(Array.from({ length: jobs }, async () => {

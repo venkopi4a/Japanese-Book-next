@@ -1,5 +1,5 @@
 import { FormDot, useWordForms } from './WordForm';
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { readPerson, writePerson } from '../app/personStore';
 import { useKept, useKeptScroll } from '../app/kept';
 import { byKanaRow } from '../domain/kanaRows';
@@ -94,6 +94,12 @@ export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) =
     return [...m.entries()].sort((a, b) => Number(b[0] === MY_WORDS) - Number(a[0] === MY_WORDS) || a[0].localeCompare(b[0]));
   }, [shown, sort]);
 
+  const filtered = filter !== 'all' || !!topic || !!q.trim();
+  const showAll = () => { setFilter('all'); setTopic(''); setQ(''); };
+  // the filter that is on can be further along the row than fits
+  const chips = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { const on = chips.current?.querySelector<HTMLElement>('[aria-pressed=true]'); if (on && filter !== 'all') chips.current!.scrollLeft = on.offsetLeft - chips.current!.offsetLeft - 60; }, []);
+
   const strip = sort === 'reading' && groups.length > 2 && shown.length > 12;
   const row = (w: Word) => (
     <button key={w.id} class="row tap word-row" onClick={() => onOpen(w.id)}>
@@ -106,11 +112,12 @@ export function Notebook({ onOpen, onAdd, onSettings }: { onOpen: (id: string) =
     <div class={`screen${strip ? ' with-strip' : ''}`} ref={scroll}>
       <div class="head"><h1>Notebook</h1><button class="icon-btn ring" aria-label="Settings" onClick={onSettings}><Icon name="gear" size={20} /></button></div>
       <input class="input" type="search" aria-label="Search" placeholder={`Search ${words.length} words`} value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} enterkeyhint="search" autocapitalize="off" autocorrect="off" />
-      <div class="chips" style="margin-top:10px">
+      <div class="chips" style="margin-top:10px" ref={chips}>
         <Pick label="Sort" value={sort} onChange={(v) => setSort(v as Sort)} options={[['reading', 'あ to わ'], ['newest', 'Newest'], ['topic', 'By topic']]} />
         <Pick label="Topic" value={topic} on={!!topic} onChange={setTopic} options={[['', 'All topics'], ...topics.map(([t, n]) => [t, `${t} (${n})`] as [string, string])]} />
         {FILTERS.map(([k, l]) => <button key={k} class="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>)}
       </div>
+      {filtered && words.length > 0 && <div class="showing"><span>{shown.length} of {words.length} words</span><button class="link" name="show-all" onClick={showAll}>Show all</button></div>}
       {words.length === 0 ? (
         <div class="empty"><span class="j">単</span>Your notebook is empty.<br />Add the first word you met in Duolingo.<div style="margin-top:16px"><button class="btn primary" style="max-width:240px" onClick={onAdd}>Add words</button></div></div>
       ) : shown.length === 0 ? (

@@ -43,8 +43,8 @@ export async function phone(browser, { settings = { kanaSkip: true, autoplay: fa
   }, settings);
   return page;
 }
-export const click = async (page, text, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled), text, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
-export const text = (page) => page.evaluate(() => document.body.innerText);
+export const click = async (page, text, sel = 'button') => { const h = await page.evaluateHandle((t, sel) => [...document.querySelectorAll(sel)].find((e) => e.textContent.trim().startsWith(t) && !e.disabled && !e.closest('.ghost')), text, sel); const el = h.asElement(); if (!el) return false; await el.click(); return true; };
+export const text = (page) => page.evaluate(() => [...document.body.querySelectorAll(':scope > :not(.ghost, script)')].map((e) => e.innerText).join('\n'));
 export const shot = (page, name) => page.screenshot({ path: `${OUT}/${DARK ? 'dark-' : ''}${name}.png` });
 /** Runs f({ all, put, clear }, arg) against the person's database. */
 export const db = (page, f, arg) => page.evaluate(async (src, arg) => {

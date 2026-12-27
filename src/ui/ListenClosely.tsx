@@ -53,7 +53,7 @@ export function ListenClosely({ onClose }: { onClose: () => void }) {
               <div class="hint">Which one did you hear?</div>
             {picked === q.answer && <Hanamaru />}
             </div>
-            <div class="opts grid2">
+            <div class="opts grid2" key={`o${i}`}>
               {q.options.map((o) => {
                 const cls = !picked ? '' : o === q.answer ? ' good' : o === picked ? ' bad' : ' dim';
                 return <button key={o} class={`opt ja kana-opt${cls}`} lang="ja" disabled={!!picked} onClick={() => pick(o)}>{o}</button>;

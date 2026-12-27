@@ -35,7 +35,7 @@ export function KanjiPractice({ onClose }: { onClose: () => void }) {
             <div class="hint">{q.kind === 'meaning' ? 'What does this kanji mean?' : q.kind === 'look' ? 'Which kanji is it?' : 'Which word is written with it?'}</div>
             {picked && right && <Hanamaru />}
           </div>
-          <div class={`opts${q.kind === 'look' ? ` grammar-opts${q.options.length === 4 ? ' four' : ''}` : ''}`}>
+          <div key={`o${seed}-${i}`} class={`opts${q.kind === 'look' ? ` grammar-opts${q.options.length === 4 ? ' four' : ''}` : ''}`}>
             {q.options.map((o) => <button key={o.key} class={`opt${o.ja ? ' ja' : ''}${q.kind === 'look' ? ' kana-opt' : ''}${!picked ? '' : o.key === q.answer ? ' good' : o.key === picked ? ' bad' : ' dim'}`} lang={o.ja ? 'ja' : undefined} disabled={!!picked}
               onClick={() => { setPicked(o.key); if (o.key === q.answer) setScore((s) => s + 1); }}>{o.key}{o.small && <small class="ohelp">{o.small}</small>}</button>)}
           </div>
