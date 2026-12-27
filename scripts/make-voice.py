@@ -8,7 +8,8 @@ that is not heard as the right word is made again, and one that is far off is le
 
   python make-voice.py pick  <items.json> <work dir>          one or two checked example sentences per word (Tatoeba)
   python make-voice.py say   <work dir> <workers>             records what is missing (the workers share one loaded voice)
-  python make-voice.py check <work dir> <part> <parts>        listens to every clip, records failures again
+  python make-voice.py check <work dir> <part> <parts>        listens to every clip
+  python make-voice.py fix   <work dir>                       records again what was not heard right (repeat while it exits with 3)
   python make-voice.py pack  <work dir>                       writes public/voice, src/data/voice.json, src/data/word-sentences.json
 VOICE_KIT = folder with sbv.py, m/lux, bert, w-small, w-medium. Each step can be stopped and started again.
 """
@@ -171,27 +172,31 @@ def say(work, workers, turn=40):
 # ---- listening -------------------------------------------------------------------------------------------------------
 def heard_ok(h, x): return bool(h) and (key_of(h) == key_of(x['text']) or romaji(h) == romaji(x['want']) or romaji(h) == romaji(x['text']))
 
-def check(work, part, parts):
-    """Three rounds, so the slow listener only gets what is in doubt: the small model hears clips in groups; what it does not hear
-    right goes to the medium model, again in groups; what is still off is heard alone and recorded again, up to three times."""
-    import scipy.signal as ss; from math import gcd; from faster_whisper import WhisperModel; import soundfile as sf
-    todo = json.load(open(os.path.join(work, 'todo.json')))[part::parts]; threads = int(os.environ.get('THREADS', 2))
-    log = os.path.join(work, f'heard-{part}-{parts}.jsonl'); done = set()
-    if os.path.exists(log): done = {json.loads(l)['name'] for l in open(log)}
+def heard_so_far(work):
+    import glob; return {d['name'] for f in glob.glob(os.path.join(work, 'heard-*.jsonl')) for d in map(json.loads, open(f))}
+
+def listener(size, threads):
+    import scipy.signal as ss; from math import gcd; from faster_whisper import WhisperModel
     g = gcd(SR, 16000); to16 = lambda a: ss.resample_poly(a, 16000 // g, SR // g).astype(np.float32)
-    path = lambda x: os.path.join(work, 'wav', x['name'] + '.flac')
-    def listener(size):
-        W = WhisperModel(os.path.join(KIT, 'w-' + size), device='cpu', compute_type='int8', cpu_threads=threads)
-        def listen(clips, gap=.9):
-            q = np.zeros(int(gap * 16000), np.float32); a = [q[:6400]]
-            for c in clips: a += [to16(c), q]
-            segs, _ = W.transcribe(np.concatenate(a), language='ja', beam_size=5 if size == 'medium' else 2, without_timestamps=True, max_new_tokens=220, condition_on_previous_text=False, temperature=0)
-            return ''.join(s.text for s in segs).strip()
-        return listen
-    out = open(log, 'a')
-    def write(x, ok, h, tries): out.write(json.dumps({'name': x['name'], 'key': x['key'], 'ok': ok, 'heard': h, 'tries': tries}, ensure_ascii=False) + '\n'); out.flush()
-    off = lambda h, x: dist(romaji(h), romaji(x['want'] if x['kind'] != 'sentence' else x['text'])) if h else 99
-    close = lambda h, x: off(h, x) <= max(1, len(romaji(x['want'])) * .34)
+    W = WhisperModel(os.path.join(KIT, 'w-' + size), device='cpu', compute_type='int8', cpu_threads=threads)
+    def listen(clips, gap=.9):
+        q = np.zeros(int(gap * 16000), np.float32); a = [q[:6400]]
+        for c in clips: a += [to16(c), q]
+        segs, _ = W.transcribe(np.concatenate(a), language='ja', beam_size=5 if size == 'medium' else 2, without_timestamps=True, max_new_tokens=220, condition_on_previous_text=False, temperature=0)
+        return ''.join(s.text for s in segs).strip()
+    return listen
+
+def off(h, x): return dist(romaji(h), romaji(x['want'] if x['kind'] != 'sentence' else x['text'])) if h else 99
+def close(h, x): return off(h, x) <= max(1, len(romaji(x['want'])) * .34)
+def note(log, x, ok, h, tries):
+    with open(log, 'a') as f: f.write(json.dumps({'name': x['name'], 'key': x['key'], 'ok': ok, 'heard': h, 'tries': tries}, ensure_ascii=False) + '\n')
+
+def check(work, part, parts):
+    """Two rounds of listening in groups, so the slow listener only gets what is in doubt: the small model first, then the medium one.
+    What is still off is left for fix(). Can run in parts, side by side."""
+    todo = json.load(open(os.path.join(work, 'todo.json')))[part::parts]; threads = int(os.environ.get('THREADS', 2))
+    log = os.path.join(work, f'heard-{part}-{parts}.jsonl'); done = heard_so_far(work)
+    path = lambda x: os.path.join(work, 'wav', x['name'] + '.flac'); write = lambda *v: note(log, *v)
     def groups(items):
         batch, secs = [], 0.0
         for x in items:
@@ -201,7 +206,7 @@ def check(work, part, parts):
         if batch: yield batch
     left = [x for x in todo if x['name'] not in done and os.path.exists(path(x))]
     for size in ('small', 'medium'):
-        listen, rest, n = listener(size), [], 0
+        listen, rest, n = listener(size, threads), [], 0
         for batch in groups(left):
             pieces = [p for p in re.split(r'[\s。、,.！？!?]+', listen([a for _, a in batch])) if p]
             same = len(pieces) == len(batch)
@@ -214,19 +219,27 @@ def check(work, part, parts):
             n += len(batch)
             if n % 300 < len(batch): print(f'part {part}: {size} heard {n} of {len(left)}, {len(rest)} in doubt', flush=True)
         left = rest
-    voice, lost = None, []
+    print(f'part {part}: done, {len(left)} for the second look', flush=True)
+
+def fix(work, most=60):
+    """What was not heard right in a group: heard alone, and recorded again up to three times. Stops after a while, because
+    PyTorch never gives memory back; exit code 3 = more to do, start it again."""
+    import soundfile as sf
+    threads = int(os.environ.get('THREADS', 4)); done = heard_so_far(work); path = lambda x: os.path.join(work, 'wav', x['name'] + '.flac')
+    left = [x for x in json.load(open(os.path.join(work, 'todo.json'))) if x['name'] not in done and os.path.exists(path(x))]
+    listen, voice, lost, takes = listener('medium', threads), None, [], 0
     for i, x in enumerate(left):
+        if takes >= most: print(f'{len(left) - i} left, left out {lost}', flush=True); sys.exit(3)
         a = load_wav(path(x)); h = listen([a]); tries, best = 1, (off(h, x), h, a)
         while not heard_ok(best[1], x) and not (tries > 1 and close(best[1], x)) and tries < 4:
             if voice is None: sys.path.insert(0, KIT); from sbv import Sbv; voice = Sbv(threads, ('lux',))
-            b = take(voice, x, tries); h = listen([b]); tries += 1
+            b = take(voice, x, tries); h = listen([b]); tries += 1; takes += 1
             if off(h, x) < best[0] or heard_ok(h, x): best = (off(h, x), h, b)
         good = heard_ok(best[1], x); near = close(best[1], x)
         if best[2] is not a: sf.write(path(x), best[2], SR, format='FLAC')
-        write(x, True if good else 'near' if near else False, best[1], tries)
+        note(os.path.join(work, 'heard-fix.jsonl'), x, True if good else 'near' if near else False, best[1], tries)
         if not good and not near: lost.append(x['text'] + ' heard as ' + best[1])
-        if i % 25 == 24: print(f'part {part}: alone {i + 1} of {len(left)}, left out {len(lost)}', flush=True)
-    print(f'part {part}: done, left out {len(lost)}', lost[:40], flush=True)
+    print('all heard, left out', lost, flush=True)
 
 # ---- packing ---------------------------------------------------------------------------------------------------------
 def pack(work, version=1):
@@ -263,4 +276,5 @@ if __name__ == '__main__':
     if cmd == 'pick': pick(a[0], a[1])
     elif cmd == 'say': say(a[0], int(a[1]))
     elif cmd == 'check': check(a[0], int(a[1]), int(a[2]))
+    elif cmd == 'fix': fix(a[0])
     elif cmd == 'pack': pack(a[0], int(a[1]) if len(a) > 1 else 1)

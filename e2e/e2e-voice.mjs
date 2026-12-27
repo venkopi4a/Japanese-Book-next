@@ -30,7 +30,7 @@ await step('without internet', async () => {
   for (const t of ['橋', '箸']) {
     await page.evaluate((t) => [...document.querySelectorAll('.row')].find((r) => r.textContent.includes(t)).click(), t); await sleep(500);
     await page.evaluate(() => { window.played = []; document.querySelector('.overlay [aria-label="Play audio"], .sheet [aria-label="Play audio"]').click(); }); await sleep(300);
-    sounds.push((await page.evaluate(() => window.played)).at(-1)?.split('/').slice(-2).join('/')); await page.evaluate(() => document.querySelector('[aria-label="Close"], [aria-label="Back"]').click()); await sleep(300);
+    sounds.push((await page.evaluate(() => window.played)).at(-1)?.split('/').slice(-2).join('/')); await click(page, 'Back'); await sleep(300);
   }
   ok('bridge and chopsticks each play their own clip', sounds.every((s) => s?.startsWith('voice/')) && sounds[0] !== sounds[1], sounds.join(' '));
   const part = await page.evaluate(async (B, f) => { const r = await fetch(`${B}${f}`, { headers: { Range: 'bytes=0-1' } }); return { status: r.status, bytes: (await r.arrayBuffer()).byteLength, type: r.headers.get('content-type') }; }, BASE, sounds[0]);
